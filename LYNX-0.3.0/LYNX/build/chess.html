@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="generator" content="LYNX 0.3.0">
+  <title>LYNX Chess — Full Rules</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    .lynx-row { display: flex; align-items: center; gap: 1rem; }
+    .lynx-column, .lynx-stack { display: flex; flex-direction: column; gap: 1rem; }
+    #lynx-runtime-error { position: fixed; z-index: 2147483647; right: 1rem; bottom: 1rem; max-width: min(42rem, calc(100vw - 2rem)); max-height: 40vh; overflow: auto; margin: 0; padding: 1rem; border: 1px solid #ff7b7b; border-radius: .7rem; color: #ffeaea; background: #5b1010; white-space: pre-wrap; font: 13px/1.5 ui-monospace, monospace; }
+    
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 1.25rem;
+      color: #f8fafc;
+      background: radial-gradient(circle at top, #334155, #0f172a 72%);
+      font-family: Inter, system-ui, sans-serif;
+    }
+    
+    .game {
+      width: min(74rem, 100%);
+      margin: auto;
+    }
+    
+    .header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    
+    h1 {
+      margin: 0;
+      font-family: Georgia, serif;
+      font-size: clamp(2rem, 6vw, 3.6rem);
+    }
+    
+    .subtitle {
+      margin: .25rem 0 0;
+      color: #cbd5e1;
+    }
+    
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(18rem, 44rem) minmax(16rem, 1fr);
+      gap: 1rem;
+      align-items: start;
+    }
+    
+    .panel {
+      padding: 1rem;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 1rem;
+      background: rgba(15,23,42,.82);
+      box-shadow: 0 1.5rem 4rem rgba(0,0,0,.3);
+    }
+    
+    .status {
+      margin: 0 0 .8rem;
+      padding: .8rem 1rem;
+      border-radius: .75rem;
+      color: #e2e8f0;
+      background: rgba(255,255,255,.08);
+      font-weight: 800;
+      text-align: center;
+    }
+    
+    .board {
+      overflow: hidden;
+      border: .4rem solid #704629;
+      border-radius: .55rem;
+    }
+    
+    .board-row {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+    }
+    
+    .square {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 100%;
+      aspect-ratio: 1;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      font-family: "DejaVu Sans", "Segoe UI Symbol", serif;
+      font-size: clamp(1.65rem, 6.6vw, 3.5rem);
+      line-height: 1;
+      cursor: pointer;
+    }
+    
+    .light {
+      background: #f0d9b5;
+    }
+    
+    .dark {
+      background: #b58863;
+    }
+    
+    .selected {
+      box-shadow: inset 0 0 0 .34rem #facc15;
+    }
+    
+    .legal-target {
+      box-shadow: inset 0 0 0 .3rem rgba(34,197,94,.72);
+    }
+    
+    .capture-target {
+      box-shadow: inset 0 0 0 .34rem rgba(239,68,68,.8);
+    }
+    
+    .checked {
+      background: #ef4444;
+      animation: pulse 1s infinite alternate;
+    }
+    
+    @keyframes pulse {
+      from {
+        filter: brightness(.9);
+      }
+      
+      to {
+        filter: brightness(1.18);
+      }
+    }
+    
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: .55rem;
+      margin-top: .8rem;
+    }
+    
+    button.control, .promotion button {
+      padding: .7rem;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: .65rem;
+      color: white;
+      background: #475569;
+      font: inherit;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    
+    button.primary {
+      background: #7c3aed;
+    }
+    
+    button.danger {
+      background: #b91c1c;
+    }
+    
+    button:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+    
+    .promotion {
+      margin-top: .8rem;
+      padding: .8rem;
+      border-radius: .75rem;
+      background: #312e81;
+      text-align: center;
+    }
+    
+    .promotion-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: .5rem;
+    }
+    
+    .promotion button {
+      font-size: 1.6rem;
+    }
+    
+    .side-panel {
+      display: grid;
+      gap: 1rem;
+    }
+    
+    .facts {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: .5rem;
+    }
+    
+    .fact {
+      padding: .7rem;
+      border-radius: .6rem;
+      background: rgba(255,255,255,.06);
+    }
+    
+    .fact p {
+      margin: 0;
+      color: #94a3b8;
+      font-size: .78rem;
+    }
+    
+    .fact strong {
+      display: block;
+      margin-top: .15rem;
+    }
+    
+    .moves {
+      max-height: 23rem;
+      overflow: auto;
+      margin: 0;
+      padding-left: 1.4rem;
+    }
+    
+    .moves li {
+      margin: .3rem 0;
+      font-family: ui-monospace, monospace;
+    }
+    
+    .rule-note {
+      color: #94a3b8;
+      font-size: .82rem;
+    }
+    
+    @media (max-width: 800px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="lynx-root"></div>
+  <script>
+(() => {
+  "use strict";
+  const __root = document.getElementById("lynx-root");
+  let createChessGame = (function createChessGame(){ const F='abcdefgh',O=s=>s==='w'?'b':'w',C=p=>!p?'':p===p.toUpperCase()?'w':'b',T=p=>p?p.toUpperCase():'',I=(r,c)=>r>=0&&r<8&&c>=0&&c<8,S=(r,c)=>F[c]+(8-r),PS=s=>typeof s==='string'&&/^[a-h][1-8]$/.test(s)?{r:8-Number(s[1]),c:F.indexOf(s[0])}:null,SN=s=>s==='w'?'White':'Black'; const start=()=>[['r','n','b','q','k','b','n','r'],['p','p','p','p','p','p','p','p'],...Array.from({length:4},()=>Array(8).fill('')),['P','P','P','P','P','P','P','P'],['R','N','B','Q','K','B','N','R']]; const g={board:start(),turn:'w',selected:null,targets:[],castling:{K:1,Q:1,k:1,q:1},enPassant:null,halfmove:0,fullmove:1,history:[],positions:{},result:null,pendingPromotion:null,drawOfferBy:null,status:'White to move.',flipped:false}; const clone=b=>b.map(x=>x.slice()); const king=(b,s)=>{let k=s==='w'?'K':'k';for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]===k)return{r,c};return null}; const attacked=(b,r,c,by)=>{let pr=r+(by==='w'?1:-1),p=by==='w'?'P':'p';for(let d of[-1,1])if(I(pr,c+d)&&b[pr][c+d]===p)return true;let n=by==='w'?'N':'n';for(let[d,e]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])if(I(r+d,c+e)&&b[r+d][c+e]===n)return true;let k=by==='w'?'K':'k';for(let d=-1;d<=1;d++)for(let e=-1;e<=1;e++)if((d||e)&&I(r+d,c+e)&&b[r+d][c+e]===k)return true;for(let[d,e,a]of[[-1,0,'RQ'],[1,0,'RQ'],[0,-1,'RQ'],[0,1,'RQ'],[-1,-1,'BQ'],[-1,1,'BQ'],[1,-1,'BQ'],[1,1,'BQ']]){let x=r+d,y=c+e;while(I(x,y)){let q=b[x][y];if(q){if(C(q)===by&&a.includes(T(q)))return true;break}x+=d;y+=e}}return false}; const check=(b,s)=>{let k=king(b,s);return !k||attacked(b,k.r,k.c,O(s))}; const after=(st,m,prom='Q')=>{let b=clone(st.board),s=C(m.piece);b[m.from.r][m.from.c]='';if(m.ep)b[m.to.r+(s==='w'?1:-1)][m.to.c]='';let p=m.piece;if(m.promotion)p=s==='w'?prom.toUpperCase():prom.toLowerCase();b[m.to.r][m.to.c]=p;if(m.castle){let r=m.to.r;if(m.castle==='K'){b[r][5]=b[r][7];b[r][7]=''}else{b[r][3]=b[r][0];b[r][0]=''}}return b}; const raw=(st,r,c,castle=true)=>{let b=st.board,p=b[r][c],s=C(p),out=[];if(!p)return out;let add=(x,y,z={})=>{if(!I(x,y))return false;let q=b[x][y];if(q&&C(q)===s||q&&T(q)==='K')return false;out.push({from:{r,c},to:{r:x,c:y},piece:p,capture:q||'',...z});return!q},slide=ds=>{for(let[d,e]of ds){let x=r+d,y=c+e;while(I(x,y)){if(!add(x,y))break;x+=d;y+=e}}},t=T(p); if(t==='P'){let d=s==='w'?-1:1,h=s==='w'?6:1,l=s==='w'?0:7;if(I(r+d,c)&&!b[r+d][c]){out.push({from:{r,c},to:{r:r+d,c},piece:p,capture:'',promotion:r+d===l});if(r===h&&!b[r+2*d][c])out.push({from:{r,c},to:{r:r+2*d,c},piece:p,capture:'',double:1})}for(let e of[-1,1]){let x=r+d,y=c+e;if(!I(x,y))continue;if(b[x][y]&&C(b[x][y])===O(s)&&T(b[x][y])!=='K')out.push({from:{r,c},to:{r:x,c:y},piece:p,capture:b[x][y],promotion:x===l});else if(st.enPassant&&st.enPassant.r===x&&st.enPassant.c===y)out.push({from:{r,c},to:{r:x,c:y},piece:p,capture:s==='w'?'p':'P',ep:1})}} else if(t==='N')for(let[d,e]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(r+d,c+e);else if(t==='B')slide([[-1,-1],[-1,1],[1,-1],[1,1]]);else if(t==='R')slide([[-1,0],[1,0],[0,-1],[0,1]]);else if(t==='Q')slide([[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]]);else if(t==='K'){for(let d=-1;d<=1;d++)for(let e=-1;e<=1;e++)if(d||e)add(r+d,c+e);if(castle&&!check(b,s)){let h=s==='w'?7:0,kr=s==='w'?'K':'k',qr=s==='w'?'Q':'q',rook=s==='w'?'R':'r',enemy=O(s);if(r===h&&c===4){if(st.castling[kr]&&b[h][7]===rook&&!b[h][5]&&!b[h][6]&&!attacked(b,h,5,enemy)&&!attacked(b,h,6,enemy))out.push({from:{r,c},to:{r:h,c:6},piece:p,capture:'',castle:'K'});if(st.castling[qr]&&b[h][0]===rook&&!b[h][1]&&!b[h][2]&&!b[h][3]&&!attacked(b,h,3,enemy)&&!attacked(b,h,2,enemy))out.push({from:{r,c},to:{r:h,c:2},piece:p,capture:'',castle:'Q'})}}}return out}; const legal=(st,r,c)=>raw(st,r,c).filter(m=>!check(after(st,m),C(m.piece))),all=(st,s=st.turn)=>{let a=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(C(st.board[r][c])===s)a.push(...legal(st,r,c));return a}; const dead=b=>{let a=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]&&T(b[r][c])!=='K')a.push({p:b[r][c],r,c});if(!a.length)return true;if(a.some(x=>'PRQ'.includes(T(x.p))))return false;if(a.length===1)return'BN'.includes(T(a[0].p));return a.every(x=>T(x.p)==='B')&&new Set(a.map(x=>(x.r+x.c)%2)).size===1}; const epKey=st=>{if(!st.enPassant)return'-';let s=st.turn,p=s==='w'?'P':'p',r=st.enPassant.r+(s==='w'?1:-1);for(let d of[-1,1]){let c=st.enPassant.c+d;if(I(r,c)&&st.board[r][c]===p&&legal(st,r,c).some(m=>m.ep))return S(st.enPassant.r,st.enPassant.c)}return'-'},key=st=>st.board.map(r=>r.map(x=>x||'.').join('')).join('/')+' '+st.turn+' '+Object.keys(st.castling).filter(x=>st.castling[x]).join('')+' '+epKey(st),rep=st=>st.positions[key(st)]||0,claim=st=>rep(st)>=3?'threefold repetition':st.halfmove>=100?'the fifty-move rule':''; const amb=(st,m)=>{if('PK'.includes(T(m.piece)))return'';let a=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++)if((r!==m.from.r||c!==m.from.c)&&C(st.board[r][c])===st.turn&&T(st.board[r][c])===T(m.piece)&&legal(st,r,c).some(x=>x.to.r===m.to.r&&x.to.c===m.to.c))a.push({r,c});if(!a.length)return'';if(!a.some(x=>x.c===m.from.c))return F[m.from.c];if(!a.some(x=>x.r===m.from.r))return''+(8-m.from.r);return S(m.from.r,m.from.c)},san=(st,m,p)=>m.castle?(m.castle==='K'?'O-O':'O-O-O'):(T(m.piece)==='P'?((m.capture||m.ep)?F[m.from.c]:''):T(m.piece)+amb(st,m))+((m.capture||m.ep)?'x':'')+S(m.to.r,m.to.c)+(m.promotion?'='+p:''); const finish=st=>{let a=all(st),ch=check(st.board,st.turn);if(!a.length){st.result=ch?{type:'checkmate',winner:O(st.turn)}:{type:'stalemate',winner:''};st.status=ch?SN(O(st.turn))+' wins by checkmate.':'Draw by stalemate.';return ch?'#':''}if(dead(st.board)){st.result={type:'dead-position',winner:''};st.status='Draw: checkmate is impossible.';return''}if(rep(st)>=5){st.result={type:'fivefold-repetition',winner:''};st.status='Draw by fivefold repetition.';return''}if(st.halfmove>=150){st.result={type:'seventy-five-move',winner:''};st.status='Draw by the seventy-five-move rule.';return''}st.status=SN(st.turn)+' to move'+(ch?' — check.':'.');return ch?'+':''}; const commit=(st,m,p='Q')=>{if(st.result)return false;let side=st.turn,base=san(st,m,p),capt=m.capture||m.ep;st.board=after(st,m,p);if(T(m.piece)==='K'){if(side==='w')st.castling.K=st.castling.Q=0;else st.castling.k=st.castling.q=0}if(T(m.piece)==='R'){if(m.from.r===7&&m.from.c===0)st.castling.Q=0;if(m.from.r===7&&m.from.c===7)st.castling.K=0;if(m.from.r===0&&m.from.c===0)st.castling.q=0;if(m.from.r===0&&m.from.c===7)st.castling.k=0}if(m.to.r===7&&m.to.c===0)st.castling.Q=0;if(m.to.r===7&&m.to.c===7)st.castling.K=0;if(m.to.r===0&&m.to.c===0)st.castling.q=0;if(m.to.r===0&&m.to.c===7)st.castling.k=0;st.enPassant=m.double?{r:(m.from.r+m.to.r)/2,c:m.from.c}:null;st.halfmove=T(m.piece)==='P'||capt?0:st.halfmove+1;if(side==='b')st.fullmove++;st.turn=O(side);st.selected=null;st.targets=[];st.pendingPromotion=null;st.drawOfferBy=null;let k=key(st);st.positions[k]=(st.positions[k]||0)+1;let suffix=finish(st);st.history.push({number:side==='w'?st.fullmove-(st.turn==='w'?1:0):st.fullmove-1,side,san:base+suffix});return true}; g.click=(r,c)=>{if(g.result||g.pendingPromotion)return;let p=g.board[r][c];if(!g.selected){if(C(p)!==g.turn){g.status='Select a '+SN(g.turn).toLowerCase()+' piece.';return}g.selected={r,c};g.targets=legal(g,r,c);g.status=(T(p)==='P'?'Pawn':({N:'Knight',B:'Bishop',R:'Rook',Q:'Queen',K:'King'})[T(p)])+' selected.';return}if(g.selected.r===r&&g.selected.c===c){g.selected=null;g.targets=[];g.status=SN(g.turn)+' to move.';return}if(C(p)===g.turn){g.selected={r,c};g.targets=legal(g,r,c);return}let m=g.targets.find(x=>x.to.r===r&&x.to.c===c);if(!m){g.status='That move is not legal.';return}if(m.promotion){g.pendingPromotion=m;g.status='Choose a promotion piece.';return}commit(g,m)}; g.promote=p=>{if(g.pendingPromotion&&'QRBN'.includes(p))commit(g,g.pendingPromotion,p)};g.play=(a,b,p='Q')=>{a=PS(a);b=PS(b);p=String(p).toUpperCase();if(!a||!b||!'QRBN'.includes(p)||g.pendingPromotion)return false;let m=legal(g,a.r,a.c).find(x=>x.to.r===b.r&&x.to.c===b.c);return m?commit(g,m,p):false};g.canClaimDraw=()=>!!claim(g);g.claimDraw=()=>{let r=claim(g);if(r&&!g.result){g.result={type:r,winner:''};g.status='Draw claimed by '+r+'.';return true}return false};g.offerDraw=()=>{if(!g.result){g.drawOfferBy=g.turn;g.status=SN(g.turn)+' offers a draw.'}};g.acceptDraw=()=>{if(g.drawOfferBy&&!g.result){g.result={type:'agreement',winner:''};g.status='Draw by agreement.'}};g.declineDraw=()=>{if(g.drawOfferBy&&!g.result){g.drawOfferBy=null;g.status='Draw offer declined. '+SN(g.turn)+' to move.'}};g.resign=()=>{if(!g.result){g.result={type:'resignation',winner:O(g.turn)};g.status=SN(O(g.turn))+' wins by resignation.'}};g.isTarget=(r,c)=>g.targets.some(m=>m.to.r===r&&m.to.c===c);g.isCaptureTarget=(r,c)=>g.targets.some(m=>m.to.r===r&&m.to.c===c&&(m.capture||m.ep));g.isCheckedKing=(r,c)=>T(g.board[r][c])==='K'&&C(g.board[r][c])===g.turn&&check(g.board,g.turn);g.squareClass=(r,c)=>'square '+((r+c)%2?'dark':'light')+(g.selected&&g.selected.r===r&&g.selected.c===c?' selected':'')+(g.isTarget(r,c)?(g.isCaptureTarget(r,c)?' capture-target':' legal-target'):'')+(g.isCheckedKing(r,c)?' checked':'');g.displayRows=()=>g.flipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];g.displayCols=()=>g.flipped?[7,6,5,4,3,2,1,0]:[0,1,2,3,4,5,6,7];g.symbol=p=>({K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'})[p]||'';g.toggleFlip=()=>g.flipped=!g.flipped;g.positions[key(g)]=1;return g});
+  let game = (createChessGame());
+  
+  
+  
+  let __handlers = [], __bindings = new Map(), __eventSiteCounts = new Map(), __bindSiteCounts = new Map(), __globalCleanups = [], __scheduled = false, __rendering = false, __currentEvent = null;
+  const __debounceTimers = new Map(), __throttleTimes = new Map(), __onceFired = new Set();
+  const __esc = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+  const __classNames = (...values) => { const out = []; const add = value => { if (!value) return; if (Array.isArray(value)) { value.forEach(add); return; } if (typeof value === "object") { Object.keys(value).forEach(key => { if (value[key]) out.push(key); }); return; } String(value).split(/\s+/).filter(Boolean).forEach(item => out.push(item)); }; values.forEach(add); return [...new Set(out)].join(" "); };
+  const __attr = (name, value) => { if (value === false || value === null || value === undefined) return ""; if (value === true) return " " + name; if (name === "class") value = __classNames(value); if (name === "style" && value && typeof value === "object") value = Object.entries(value).filter(([,v]) => v !== null && v !== undefined && v !== false).map(([k,v]) => k.replace(/[A-Z]/g, m => "-" + m.toLowerCase()) + ":" + v).join(";"); return " " + name + '="' + __esc(value) + '"'; };
+  const __list = value => Array.isArray(value) ? value : (value == null ? [] : (typeof value[Symbol.iterator] === "function" ? Array.from(value) : Object.entries(value)));
+  const __event = config => { const id = __handlers.length, occurrence = __eventSiteCounts.get(config.site) || 0; __eventSiteCounts.set(config.site, occurrence + 1); config.key = config.site + ":" + occurrence; __handlers.push(config); return config.target === "element" ? " data-lynx-event-" + id : ""; };
+  const __bind = config => { const occurrence = __bindSiteCounts.get(config.site) || 0; __bindSiteCounts.set(config.site, occurrence + 1); const key = config.site + ":" + occurrence; __bindings.set(key, config); return " data-lynx-bind=\"" + key + "\""; };
+  const __dispatch = (name, detail, origin) => (origin && origin.dispatchEvent ? origin : __root).dispatchEvent(new CustomEvent(name, { detail, bubbles: true }));
+  const __queueRender = () => { if (__scheduled) return; __scheduled = true; queueMicrotask(() => { __scheduled = false; __safeRender(); }); };
+  const __report = error => { console.error("LYNX runtime error", error); let panel = document.getElementById("lynx-runtime-error"); if (!panel && document.body) { panel = document.createElement("pre"); panel.id = "lynx-runtime-error"; panel.setAttribute("role", "alert"); document.body.appendChild(panel); } if (panel) panel.textContent = "LYNX runtime error: " + (error && error.message ? error.message : String(error)); try { if (__root) __root.dispatchEvent(new CustomEvent("lynx:error", { detail: error, bubbles: true })); } catch (_) {} };
+  const __clearError = () => { const panel = document.getElementById("lynx-runtime-error"); if (panel && panel.remove) panel.remove(); };
+  const __passes = (entry, event) => { const mods = entry.modifiers; if (mods.includes("self") && event.target !== event.currentTarget) return false; if (mods.includes("ctrl") && !event.ctrlKey) return false; if (mods.includes("shift") && !event.shiftKey) return false; if (mods.includes("alt") && !event.altKey) return false; if (mods.includes("meta") && !event.metaKey) return false; const keyboardEvent = /^key(?:down|up|press)$/i.test(entry.type); if (keyboardEvent) { const keyMap = {"enter":"Enter","escape":"Escape","esc":"Escape","space":" ","tab":"Tab","up":"ArrowUp","down":"ArrowDown","left":"ArrowLeft","right":"ArrowRight","delete":"Delete","backspace":"Backspace"}; const eventKey = event.key === "Esc" ? "Escape" : event.key === "Spacebar" ? " " : event.key; for (const key of Object.keys(keyMap)) if (mods.includes(key) && eventKey !== keyMap[key]) return false; } else { const buttons = { left: 0, middle: 1, right: 2 }; for (const key of Object.keys(buttons)) if (mods.includes(key) && event.button !== buttons[key]) return false; } return true; };
+  const __invoke = (entry, event) => { const key = entry.key; if (!__passes(entry, event) || (entry.modifiers.includes("once") && __onceFired.has(key))) return; if (entry.modifiers.includes("prevent") && event.cancelable !== false) event.preventDefault(); if (entry.modifiers.includes("stop")) event.stopPropagation(); const run = () => { if (entry.modifiers.includes("once")) __onceFired.add(key); const previousEvent = __currentEvent; __currentEvent = event; try { entry.handler(event); __queueRender(); } catch (error) { __report(error); } finally { __currentEvent = previousEvent; } }; if (entry.debounce) { clearTimeout(__debounceTimers.get(key)); __debounceTimers.set(key, setTimeout(() => { __debounceTimers.delete(key); run(); }, entry.debounce)); return; } if (entry.throttle) { const now = Date.now(), last = __throttleTimes.get(key) || 0; if (now - last < entry.throttle) return; __throttleTimes.set(key, now); } run(); };
+  function __safeRender() { if (__rendering) return; if (!__root) { __report(new Error("LYNX root element was not found.")); return; } try { __rendering = true; __clearError(); __render(); } catch (error) { __report(error); } finally { __rendering = false; } }
+  function __render() {
+    const __activeElement = document.activeElement; const __activeBindKey = __activeElement && __activeElement.getAttribute ? __activeElement.getAttribute("data-lynx-bind") : null; const __selection = __activeElement && typeof __activeElement.selectionStart === "number" ? [__activeElement.selectionStart, __activeElement.selectionEnd] : null;
+    __globalCleanups.forEach(fn => fn()); __globalCleanups = []; __handlers = []; __bindings = new Map(); __eventSiteCounts = new Map(); __bindSiteCounts = new Map();
+    
+    __root.innerHTML = `<main class="game"><div class="header"><div><h1>LYNX Chess</h1><p class="subtitle">Legal chess with check, mate, castling, en passant, promotion, and draw rules.</p></div><button class="control"${__event({ site: "event:161", type: "click", target: "element", modifiers: [], debounce: 0, throttle: 0, handler: event => { game.toggleFlip(); } })}><p>Flip board</p></button></div><div class="layout"><section class="panel"><p class="status">${__esc(game.status)}</p><div class="board">${__list(game.displayRows()).map((row, index) => `<div class="board-row">${__list(game.displayCols()).map((col, index) => `<button${__attr("class", __classNames("", (game.squareClass(row, col))))}${__attr("aria-label", ("Square " + "abcdefgh"[col] + (8-row)))}${__attr("disabled", (Boolean(game.result || game.pendingPromotion)))}${__event({ site: "event:176", type: "click", target: "element", modifiers: [], debounce: 0, throttle: 0, handler: event => { game.click(row, col); } })}>${__esc(game.symbol(game.board[row][col]))}</button>`).join("")}</div>`).join("")}</div>${((game.pendingPromotion) ? `<div class="promotion"><p>Choose the promotion piece</p><div class="promotion-row"><button${__event({ site: "event:184", type: "click", target: "element", modifiers: [], debounce: 0, throttle: 0, handler: event => { game.promote("Q"); } })}><p>Queen</p></button><button${__event({ site: "event:188", type: "click", target: "element", modifiers: [], debounce: 0, throttle: 0, handler: event => { game.promote("R"); } })}><p>Rook</p></button><button${__event({ site: "event:192", type: "click", target: "element", modifiers: [], debounce: 0, throttle: 0, handler: event => { game.promote("B"); } })}><p>Bishop</p></button><button${__event({ site: "event:196", type: "click", target: "element", modifiers: [], debounce: 0, throttle: 0, handler: event => { game.promote("N"); } })}><p>Knight</p></button></div></div>` : ``)}<div class="controls"><button class="control primary"${__attr("disabled", (Boolean(game.result || !game.canClaimDraw())))}${__event({ site: "event:203", type: "click", target: "element", modifiers: [], debounce: 0, throttle: 0, handler: event => { game.claimDraw(); } })}><p>Claim draw</p></button><button class="control"${__attr("disabled", (Boolean(game.result || game.drawOfferBy)))}${__event({ site: "event:208", type: "click", target: "element", modifiers: [], debounce: 0, throttle: 0, handler: event => { game.offerDraw(); } })}><p>Offer draw</p></button><button class="control danger"${__attr("disabled", (Boolean(game.result)))}${__event({ site: "event:213", type: "click", target: "element", modifiers: [], debounce: 0, throttle: 0, handler: event => { game.resign(); } })}><p>Resign</p></button><button class="control"${__event({ site: "event:217", type: "click", target: "element", modifiers: [], debounce: 0, throttle: 0, handler: event => { game = createChessGame(); } })}><p>New game</p></button></div>${((game.drawOfferBy && !game.result) ? `<div class="promotion"><p>A draw was offered.</p><div class="promotion-row"><button${__event({ site: "event:226", type: "click", target: "element", modifiers: [], debounce: 0, throttle: 0, handler: event => { game.acceptDraw(); } })}><p>Accept</p></button><button${__event({ site: "event:230", type: "click", target: "element", modifiers: [], debounce: 0, throttle: 0, handler: event => { game.declineDraw(); } })}><p>Decline</p></button></div></div>` : ``)}</section><aside class="side-panel"><section class="panel"><h2>Game state</h2><div class="facts"><div class="fact"><p>Turn</p><strong>${__esc(game.turn === 'w' ? 'White' : 'Black')}</strong></div><div class="fact"><p>Full move</p><strong>${__esc(game.fullmove)}</strong></div><div class="fact"><p>Halfmove clock</p><strong>${__esc(game.halfmove)}</strong></div><div class="fact"><p>Moves recorded</p><strong>${__esc(game.history.length)}</strong></div></div><p class="rule-note">A threefold repetition or fifty-move draw must be claimed. Fivefold repetition, seventy-five moves, stalemate, and dead positions are automatic.</p></section><section class="panel"><h2>Move history</h2>${((game.history.length === 0) ? `<p>No moves yet.</p>` : `<ol class="moves">${__list(game.history).map((move, index) => `<li>${__esc(move.number)}. ${__esc(move.side === 'w' ? 'White' : 'Black')} ${__esc(move.san)}</li>`).join("")}</ol>`)}</section></aside></div></main>`;
+    for (let id = 0; id < __handlers.length; id += 1) { const entry = __handlers[id]; const listener = event => __invoke(entry, event); const options = { capture: entry.modifiers.includes("capture"), passive: entry.modifiers.includes("passive") }; if (entry.target === "element") { const element = __root.querySelector("[data-lynx-event-" + id + "]"); if (element) element.addEventListener(entry.type, listener, options); } else { const target = entry.target === "window" ? window : document; target.addEventListener(entry.type, listener, options); __globalCleanups.push(() => target.removeEventListener(entry.type, listener, options)); } }
+    __root.querySelectorAll("[data-lynx-bind]").forEach(element => { const key = element.getAttribute("data-lynx-bind"), binding = __bindings.get(key); if (!binding) return; const property = binding.property === "auto" ? (element.type === "checkbox" || element.type === "radio" ? "checked" : "value") : binding.property; const value = binding.getter(); if (element[property] !== value && String(element[property]) !== String(value ?? "")) element[property] = value ?? ""; const eventName = binding.modifiers.includes("lazy") || property === "checked" || element.tagName === "SELECT" ? "change" : "input"; element.addEventListener(eventName, () => { let next = element[property]; if (binding.modifiers.includes("trim") && typeof next === "string") next = next.trim(); if (binding.modifiers.includes("number")) next = next === "" ? null : Number(next); binding.setter(next); __queueRender(); }); });
+    if (__activeBindKey !== null) { const next = __root.querySelector('[data-lynx-bind="' + __activeBindKey + '"]'); if (next) { next.focus(); if (__selection && typeof next.setSelectionRange === "function") try { next.setSelectionRange(__selection[0], __selection[1]); } catch (_) {} } }
+  }
+  __safeRender();
+  try {  } catch (error) { __report(error); }
+})();
+  </script>
+</body>
+</html>

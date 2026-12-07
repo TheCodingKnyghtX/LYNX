@@ -1,0 +1,43 @@
+page "LYNX Toolkit Plugin Demo"
+use "lynx-toolkit"
+state name = "Developer"
+state saved = false
+styles:
+  body:
+    margin: 0
+    padding: 2rem
+    font-family: system-ui, sans-serif
+    color: #172033
+    background: #eef2ff
+  main:
+    width: min(44rem, 100%)
+    margin: auto
+  input, button:
+    padding: .75rem 1rem
+    border-radius: .65rem
+    font: inherit
+  button:
+    border: 0
+    color: white
+    background: #4f46e5
+    cursor: pointer
+view:
+  main:
+    title: "Plugin-powered LYNX"
+    panel:
+      badge: "lynx-toolkit active"
+      text: "This panel, badge, toolbar, toast, and copy action came from a plugin."
+      field:
+        @placeholder: "Your name"
+        bind value.trim: name
+      toolbar:
+        button: "Save"
+          on click:
+            set saved = true
+            toast "Saved for " + name
+        button: "Copy greeting"
+          on click:
+            copy "Hello, " + name
+            toast "Greeting copied"
+      if saved:
+        text: "Saved successfully."

@@ -1,0 +1,51 @@
+page "LYNX Events and Forms"
+state email = ""
+state age = 18
+state accepted = false
+state message = "Waiting for input"
+
+component Notice(text, kind = "info"):
+  p:
+    @class: {"notice " + kind}
+    text: "{text}"
+
+styles:
+  body:
+    font-family: system-ui, sans-serif
+    max-width: 42rem
+    margin: 3rem auto
+    padding: 1rem
+  form:
+    display: grid
+    gap: .8rem
+  input:
+    padding: .7rem
+  .notice:
+    padding: .8rem
+    background: #e0f2fe
+  .success:
+    background: #dcfce7
+
+view:
+  main:
+    title: "Event and binding demo"
+    form:
+      on submit.prevent:
+        set message = accepted ? "Saved " + email : "Accept the terms first"
+      field:
+        @type: "email"
+        @placeholder: "name@example.com"
+        bind value.trim.lazy: email
+      field:
+        @type: "number"
+        bind value.number: age
+      label:
+        field:
+          @type: "checkbox"
+          bind checked: accepted
+        text: "Accept terms"
+      button: "Save"
+        @type: "submit"
+    Notice:
+      prop text: "{message}; age {age}"
+      prop kind: {accepted ? "success" : "info"}

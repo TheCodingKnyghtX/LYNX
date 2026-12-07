@@ -1,0 +1,62 @@
+page "LYNX Task List"
+state draft = ""
+state items = ["Learn LYNX", "Build something useful"]
+
+styles:
+  body:
+    margin: 0
+    background: #101522
+    color: #eef2ff
+    font-family: system-ui, sans-serif
+  main:
+    width: min(44rem, calc(100% - 2rem))
+    margin: 4rem auto
+  .panel:
+    padding: 1.5rem
+    border: 1px solid #303a52
+    border-radius: 1rem
+    background: #182033
+  form:
+    display: grid
+    grid-template-columns: 1fr auto
+    gap: 0.75rem
+  input:
+    min-width: 0
+    padding: 0.8rem
+    border-radius: 0.6rem
+    border: 1px solid #46516b
+    background: #101522
+    color: white
+  button:
+    padding: 0.8rem 1rem
+    border: 0
+    border-radius: 0.6rem
+    cursor: pointer
+  li:
+    margin: 0.7rem 0
+  .remove:
+    margin-left: 0.75rem
+
+view:
+  main:
+    title: "Tasks"
+    section.panel:
+      form:
+        on submit:
+          prevent
+          if (draft.trim()) { items = [...items, draft.trim()]; draft = ""; }
+        field:
+          @placeholder: "What needs doing?"
+          bind: draft
+        button: "Add"
+          @type: "submit"
+      if items.length === 0:
+        text: "Nothing here yet."
+      else:
+        ul:
+          each item, itemIndex in items:
+            li: "{item}"
+              button.remove: "Remove"
+                @type: "button"
+                on click:
+                  items = items.filter((_, index) => index !== itemIndex)

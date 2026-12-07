@@ -1,0 +1,259 @@
+page "LYNX Keyboard Tester"
+lang "en"
+
+state lastKey = "No key yet"
+state lastCode = "No code yet"
+state lastPhase = "Waiting"
+state pressCount = 0
+state releaseCount = 0
+state repeatCount = 0
+state downCodes = []
+state history = []
+state focusValue = ""
+state keyboardRows = [[{"label":"Esc","code":"Escape","width":1.25},{"label":"F1","code":"F1"},{"label":"F2","code":"F2"},{"label":"F3","code":"F3"},{"label":"F4","code":"F4"},{"label":"F5","code":"F5"},{"label":"F6","code":"F6"},{"label":"F7","code":"F7"},{"label":"F8","code":"F8"},{"label":"F9","code":"F9"},{"label":"F10","code":"F10"},{"label":"F11","code":"F11"},{"label":"F12","code":"F12"},{"label":"PrtSc","code":"PrintScreen","width":1.2},{"label":"Del","code":"Delete"}],[{"label":"`","code":"Backquote"},{"label":"1","code":"Digit1"},{"label":"2","code":"Digit2"},{"label":"3","code":"Digit3"},{"label":"4","code":"Digit4"},{"label":"5","code":"Digit5"},{"label":"6","code":"Digit6"},{"label":"7","code":"Digit7"},{"label":"8","code":"Digit8"},{"label":"9","code":"Digit9"},{"label":"0","code":"Digit0"},{"label":"-","code":"Minus"},{"label":"=","code":"Equal"},{"label":"Backspace","code":"Backspace","width":2}],[{"label":"Tab","code":"Tab","width":1.5},{"label":"Q","code":"KeyQ"},{"label":"W","code":"KeyW"},{"label":"E","code":"KeyE"},{"label":"R","code":"KeyR"},{"label":"T","code":"KeyT"},{"label":"Y","code":"KeyY"},{"label":"U","code":"KeyU"},{"label":"I","code":"KeyI"},{"label":"O","code":"KeyO"},{"label":"P","code":"KeyP"},{"label":"[","code":"BracketLeft"},{"label":"]","code":"BracketRight"},{"label":"\\","code":"Backslash","width":1.5}],[{"label":"Caps","code":"CapsLock","width":1.8},{"label":"A","code":"KeyA"},{"label":"S","code":"KeyS"},{"label":"D","code":"KeyD"},{"label":"F","code":"KeyF"},{"label":"G","code":"KeyG"},{"label":"H","code":"KeyH"},{"label":"J","code":"KeyJ"},{"label":"K","code":"KeyK"},{"label":"L","code":"KeyL"},{"label":";","code":"Semicolon"},{"label":"'","code":"Quote"},{"label":"Enter","code":"Enter","width":2.2}],[{"label":"Shift","code":"ShiftLeft","width":2.3,"kind":"mod"},{"label":"Z","code":"KeyZ"},{"label":"X","code":"KeyX"},{"label":"C","code":"KeyC"},{"label":"V","code":"KeyV"},{"label":"B","code":"KeyB"},{"label":"N","code":"KeyN"},{"label":"M","code":"KeyM"},{"label":",","code":"Comma"},{"label":".","code":"Period"},{"label":"/","code":"Slash"},{"label":"Shift","code":"ShiftRight","width":2.7,"kind":"mod"},{"label":"↑","code":"ArrowUp"}],[{"label":"Ctrl","code":"ControlLeft","width":1.4,"kind":"mod"},{"label":"Meta","code":"MetaLeft","width":1.4,"kind":"mod"},{"label":"Alt","code":"AltLeft","width":1.4,"kind":"mod"},{"label":"Space","code":"Space","width":6.2},{"label":"Alt","code":"AltRight","width":1.4,"kind":"mod"},{"label":"Meta","code":"MetaRight","width":1.4,"kind":"mod"},{"label":"Ctrl","code":"ControlRight","width":1.4,"kind":"mod"},{"label":"←","code":"ArrowLeft"},{"label":"↓","code":"ArrowDown"},{"label":"→","code":"ArrowRight"}]]
+state codeOf = (keyEvent) => keyEvent.code || (keyEvent.key === " " ? "Space" : keyEvent.key)
+state keyClass = (key) => "key" + (downCodes.includes(key.code) ? " active" : "") + (key.kind === "mod" ? " modifier" : "")
+
+computed activeSummary = downCodes.length ? downCodes.join(" + ") : "No keys held"
+
+action recordDown(keyEvent):
+  set lastKey = keyEvent.key === " " ? "Space" : keyEvent.key
+  set lastCode = codeOf(keyEvent)
+  set lastPhase = "keydown"
+  set pressCount = pressCount + 1
+  set repeatCount = repeatCount + (keyEvent.repeat ? 1 : 0)
+  set downCodes = downCodes.includes(codeOf(keyEvent)) ? downCodes : [...downCodes, codeOf(keyEvent)]
+  set history = [{ key: keyEvent.key === " " ? "Space" : keyEvent.key, code: codeOf(keyEvent), repeat: keyEvent.repeat ? "repeat" : "new" }, ...history].slice(0, 10)
+
+action recordUp(keyEvent):
+  set lastKey = keyEvent.key === " " ? "Space" : keyEvent.key
+  set lastCode = codeOf(keyEvent)
+  set lastPhase = "keyup"
+  set releaseCount = releaseCount + 1
+  set downCodes = downCodes.filter((code) => code !== codeOf(keyEvent))
+
+action clearHeldKeys():
+  set downCodes = []
+  set lastPhase = "focus lost — held keys cleared"
+
+action resetTester():
+  set lastKey = "No key yet"
+  set lastCode = "No code yet"
+  set lastPhase = "Waiting"
+  set pressCount = 0
+  set releaseCount = 0
+  set repeatCount = 0
+  set downCodes = []
+  set history = []
+  set focusValue = ""
+
+styles:
+  :root:
+    color-scheme: dark
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif
+    background: #08111f
+  body:
+    margin: 0
+    min-height: 100vh
+    padding: clamp(1rem, 3vw, 2rem)
+    color: #eaf2ff
+    background: radial-gradient(circle at top, #18304b, #08111f 65%)
+  main:
+    width: min(78rem, 100%)
+    margin: auto
+  h1:
+    margin: 0
+    font-size: clamp(2rem, 6vw, 3.6rem)
+  .intro:
+    color: #b7c6dc
+  .notice:
+    padding: .8rem 1rem
+    border: 1px solid #35506f
+    border-radius: .75rem
+    color: #cfe7ff
+    background: rgba(14, 32, 53, .82)
+  .capture:
+    margin: 1rem 0
+    padding: 1rem
+    border: 2px solid #4d6685
+    border-radius: 1rem
+    background: rgba(10, 25, 43, .9)
+    &:focus-within:
+      border-color: #50e3c2
+      box-shadow: 0 0 0 4px rgba(80, 227, 194, .14)
+  input:
+    width: 100%
+    padding: .9rem 1rem
+    border: 1px solid #54708f
+    border-radius: .7rem
+    color: white
+    background: #07101d
+    font: inherit
+  .keyboard-wrap:
+    overflow-x: auto
+    margin-top: 1rem
+    padding: .75rem
+    border: 1px solid #2c4561
+    border-radius: 1rem
+    background: rgba(3, 11, 21, .78)
+  .keyboard:
+    min-width: 64rem
+    display: grid
+    gap: .42rem
+  .key-row:
+    display: flex
+    gap: .42rem
+  .key:
+    --w: 1
+    flex: var(--w) 1 0
+    min-width: 2.65rem
+    height: 3.15rem
+    display: grid
+    place-items: center
+    padding: .25rem
+    border: 1px solid #52657a
+    border-bottom-width: 4px
+    border-radius: .55rem
+    color: #dce8f7
+    background: linear-gradient(#26384c, #172638)
+    box-shadow: 0 .25rem .55rem rgba(0,0,0,.32)
+    font-size: .78rem
+    font-weight: 750
+    text-align: center
+    transition: transform 70ms ease, color 70ms ease, background 70ms ease, box-shadow 70ms ease
+  .modifier:
+    color: #d8ccff
+  .active:
+    transform: translateY(3px) scale(.98)
+    border-color: #81ffe6
+    border-bottom-width: 1px
+    color: #04130f
+    background: linear-gradient(#8dffe8, #49d8bd)
+    box-shadow: 0 0 1.2rem rgba(80, 227, 194, .75)
+  .active-line:
+    min-height: 2rem
+    margin: .75rem 0 0
+    color: #81ffe6
+    font-family: ui-monospace, monospace
+    font-weight: 800
+  .stats:
+    display: grid
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr))
+    gap: .75rem
+    margin: 1rem 0
+  .stat:
+    padding: .9rem
+    border: 1px solid #324a66
+    border-radius: .75rem
+    background: rgba(14, 29, 48, .84)
+  .stat strong:
+    display: block
+    margin-top: .3rem
+    color: #79e8d2
+    font-family: ui-monospace, monospace
+    overflow-wrap: anywhere
+  .bottom-grid:
+    display: grid
+    grid-template-columns: minmax(0, 1.2fr) minmax(16rem, .8fr)
+    gap: 1rem
+  .panel:
+    padding: 1rem
+    border: 1px solid #324a66
+    border-radius: .85rem
+    background: rgba(14, 29, 48, .84)
+  .history:
+    margin: 0
+    padding: 0
+    list-style: none
+  .history li:
+    display: grid
+    grid-template-columns: 1fr 1fr auto
+    gap: .5rem
+    padding: .5rem 0
+    border-bottom: 1px solid #263d57
+    font-family: ui-monospace, monospace
+  button:
+    padding: .75rem 1rem
+    border: 1px solid #7567eb
+    border-radius: .7rem
+    color: white
+    background: #5b50cc
+    font: inherit
+    font-weight: 800
+    cursor: pointer
+    &:hover:
+      background: #7165e5
+  @media (max-width: 720px):
+    .bottom-grid:
+      grid-template-columns: 1fr
+
+view:
+  main:
+    on document keydown:
+      recordDown(event)
+    on document keyup:
+      recordUp(event)
+    on window blur:
+      clearHeldKeys()
+
+    title: "Keyboard Tester"
+    text.intro: "Press keys to light up the matching physical key. The map uses event.code and a common US keyboard layout."
+    text.notice: "Click the input below or use Studio's Focus preview button first. Some browser and operating-system shortcuts may never reach the page."
+
+    section.capture:
+      text: "Keyboard capture field"
+      field:
+        @placeholder: "Click here, then type or hold multiple keys"
+        @aria-label: "Keyboard capture field"
+        bind: focusValue
+
+    section.keyboard-wrap:
+      div.keyboard:
+        each row, rowIndex in keyboardRows:
+          div.key-row:
+            each key, keyIndex in row:
+              div:
+                @class: {keyClass(key)}
+                @style: {{ "--w": key.width || 1 }}
+                @title: {key.code}
+                text: "{key.label}"
+      text.active-line: "Held: {activeSummary}"
+
+    section.stats:
+      div.stat:
+        text: "Last key"
+        strong: "{lastKey}"
+      div.stat:
+        text: "Physical code"
+        strong: "{lastCode}"
+      div.stat:
+        text: "Event phase"
+        strong: "{lastPhase}"
+      div.stat:
+        text: "Keydowns / keyups"
+        strong: "{pressCount} / {releaseCount}"
+      div.stat:
+        text: "Repeat events"
+        strong: "{repeatCount}"
+      div.stat:
+        text: "Keys currently held"
+        strong: "{downCodes.length}"
+
+    div.bottom-grid:
+      section.panel:
+        subtitle: "Recent keydowns"
+        if history.length === 0:
+          text: "No keys recorded yet."
+        else:
+          ul.history:
+            each item, itemIndex in history:
+              li:
+                span: "{item.key}"
+                span: "{item.code}"
+                span: "{item.repeat}"
+      section.panel:
+        subtitle: "Controls"
+        text: "Reset clears the map, counters, capture field, and history."
+        button: "Reset tester"
+          on click:
+            resetTester()

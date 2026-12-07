@@ -1,0 +1,25 @@
+{
+  "name": "lynx-web-language-prototype",
+  "version": "0.3.0",
+  "description": "An experimental indentation-based web language with components, state, events, and trusted plugins.",
+  "main": "compiler/lynx.js",
+  "bin": {
+    "lynx": "bin/lynx-cli.js"
+  },
+  "scripts": {
+    "test": "node test/test.js && node test/plugins.js && node test/adversarial-regressions.js && node test/cli.js && node test/chess-rules.js && node test/examples-runtime-smoke.js && node test/studio-smoke.js",
+    "check:examples": "node scripts/check-examples.js",
+    "build:examples": "node scripts/build-examples.js",
+    "build:studio": "node scripts/build-studio.js"
+  },
+  "keywords": [
+    "lynx",
+    "web",
+    "compiler",
+    "html",
+    "css",
+    "javascript",
+    "components"
+  ],
+  "license": "MIT"
+}

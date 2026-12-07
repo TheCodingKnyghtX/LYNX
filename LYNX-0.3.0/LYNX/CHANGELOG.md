@@ -1,0 +1,123 @@
+# Changelog
+
+## 0.3.0 — 2026-12-07
+
+- Added trusted plugin registration and source-level `use` declarations.
+- Added plugin aliases, CSS, runtime code, custom actions, and AST transform hooks.
+- Added repeatable CLI `--plugin FILE` support.
+- Added the `lynx-toolkit` reference plugin and Plugin Toolkit example.
+- Embedded the reference plugin in LYNX Studio.
+- Added plugin validation, conflict diagnostics, documentation, and regression tests.
+
+## 0.2.6 — 2026-12-07
+
+### Compiler/runtime fixes
+
+- Disambiguated `.left` and `.right`: arrow filters on keyboard events and mouse-button filters on click/button events.
+- Added compatibility diagnostics for key-only and mouse-button-only event modifiers.
+- Stabilized `.once`, debounce, throttle, and binding identity across conditional rerenders using source-site identities.
+- Preserved focused bound fields when earlier conditional bindings disappear.
+- Preserved declarations in top-level at-rules such as `@font-face`.
+- Escaped CSS raw-text terminators in generated HTML.
+- Evaluated component default props inside component scope, allowing defaults to reference earlier props.
+- Added diagnostics for duplicate page/lang declarations, attributes, IDs, binding modifiers, and timing modifiers.
+- Preserved warnings collected before a fatal compiler error.
+- Enabled `prevent`, `stop`, and custom dispatch from named actions through the active event context.
+- Cleared stale in-page runtime error panels after a later successful render.
+
+### Studio and tooling fixes
+
+- Added a reproducible `npm run build:studio` pipeline using a checked-in Studio template.
+- Added full-project example checking and CLI argument regression tests.
+- Fixed CLI option-value parsing, unknown-option handling, and command-specific option validation.
+- Migrated recovery storage to a stable key and preserved the working filename.
+- Added unsaved-change confirmation before replacing source with a file or example.
+- Recompiled immediately when Auto-run is re-enabled.
+- Loaded the preview bridge before application code so startup failures are captured.
+- Prevented ready messages and fallback timers from hiding runtime errors.
+- Avoided duplicate Studio reports for one LYNX runtime failure.
+- Added a base URL for relative preview resources and safer open-in-tab behavior.
+- Added docs-link scrolling and improved documentation keyboard handling.
+
+### Chess robustness
+
+- Rejected malformed square names and invalid promotion pieces in the public move helper.
+
+## 0.2.5 — 2026-12-07
+
+- Replaced the simplified chess example with a legal-move engine based on the FIDE Laws of Chess effective 1 January 2023.
+- Added check, checkmate, stalemate, king-safety validation, castling, en passant, selectable promotion, resignation, draw agreement, repetition/move-count rules, common dead-position detection, SAN-style history, board flipping, and move highlighting.
+- Added the code help guide, GPT Luna handoff, and embedded offline Studio documentation.
+
+## 0.2.4 — 2026-12-07
+
+- Added the responsive visual keyboard map, simultaneous held-key highlighting, blur cleanup, keyup counts, and keyboard-map regressions.
+
+## 0.2.3 — 2026-12-07
+
+- Removed the keyboard demo from the component dashboard.
+- Added a dedicated Keyboard Tester example with key, code, phase, modifier, repeat, count, and history displays.
+- Renamed the standalone example from `keyboard-events.lynx` to `keyboard-tester.lynx`.
+- Updated Studio’s example library and regression tests.
+
+## 0.2.2 — 2026-12-07
+
+### Fixed
+
+- Replaced the browser-dependent keyboard button demo with a focused input and visible local counter.
+- Added a tested keyboard-events example.
+- Added a Studio **Focus preview** control for document/window key listeners.
+- Normalized legacy browser key values `Esc` and `Spacebar`.
+- Added runtime regression coverage for matching and non-matching keyboard filters.
+
+## 0.2.1 — 2026-12-07
+
+### Fixed
+
+- Replaced direct `srcdoc` preview updates with fresh Blob-based preview documents and a safe fallback.
+- Added preview readiness, loading, stale, compile-error, and runtime-error states.
+- Added Runtime console/error capture, Reload Preview, and Open in Tab.
+- Prevented stale HTML downloads after compilation failures.
+- Added safer local-storage and file-read handling.
+- Removed `allow-same-origin` from the preview sandbox.
+- Fixed `.once` events so rerendering does not reactivate them.
+- Added final generated-runtime syntax validation and JavaScript reserved-name checks.
+- Added duplicate/reserved parameter checks and event timing/modifier validation.
+- Component attributes, bindings, and events now report an error instead of being ignored.
+- Added inline text as component slot content and made computed values available to named actions.
+- Added Studio smoke tests for the compile, preview, download, and runtime-reporting pipeline.
+
+## 0.2.0 — 2026-12-07
+
+### Added
+
+- Reusable components with required/default props and one default slot
+- Computed values
+- Named actions
+- `else if` branches
+- Richer built-in actions: increment/decrement amounts, append, remove, clear, and custom dispatch
+- Event modifiers, keyboard/mouse filters, debounce, throttle, and window/document targets
+- Explicit and modified two-way bindings
+- Structured diagnostics with codes, line/column, source excerpts, and hints
+- Compile-time expression and statement syntax validation
+- Runtime render/event error boundary
+- `compileDetailed`, `validate`, and `format` compiler APIs
+- CLI `check`, `format`, JSON diagnostics, and generator control
+- Expanded offline IDE playground with files, examples, formatter, preview sizes, diagnostics, HTML output, snippets, shortcuts, auto-run, and local recovery
+- Component, event/form, and chess examples
+
+### Changed
+
+- Event markers and runtime event attachment were redesigned.
+- The project test suite now validates components, computed values, bindings, event modifiers, diagnostics, formatting, and runtime updates.
+- Generated applications identify LYNX 0.2 in the generator metadata.
+
+### Compatibility
+
+Most LYNX 0.1 source continues to compile. See `MIGRATION.md` for behavior differences.
+### Studio documentation integration
+
+- Embedded README, code help, specification, migration, changelog, debugging, and GPT Luna handoff documents in Studio.
+- Added document selection, generated section outlines, cross-document search, and F1 documentation access.
+- Documentation remains available offline in the standalone Studio HTML.
+

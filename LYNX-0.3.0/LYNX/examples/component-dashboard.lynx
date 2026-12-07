@@ -1,0 +1,104 @@
+page "LYNX Component Dashboard"
+lang "en"
+
+state name = "Developer"
+state count = 1
+state tasks = ["Learn components", "Try event modifiers"]
+computed doubled = count * 2
+computed greeting = count >= 5 ? "Power user" : "Getting started"
+computed taskSummary = tasks.length === 1 ? "1 task" : tasks.length + " tasks"
+
+action addTask(label):
+  tasks = [...tasks, label]
+
+component Badge(label, tone = "blue"):
+  span: "{label}"
+    @class: {"badge " + tone}
+
+component Card(title):
+  article.card:
+    h2: "{title}"
+    slot:
+
+styles:
+  body:
+    margin: 0
+    padding: 2rem
+    font-family: system-ui, sans-serif
+    background: #eef2ff
+    color: #172033
+  main:
+    width: min(52rem, 100%)
+    margin: auto
+  .grid:
+    display: grid
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr))
+    gap: 1rem
+  .card:
+    padding: 1.25rem
+    border-radius: 1rem
+    background: white
+    box-shadow: 0 .8rem 2rem rgba(40, 55, 100, .12)
+  .badge:
+    display: inline-block
+    padding: .3rem .65rem
+    border-radius: 999px
+    background: #dbeafe
+    color: #1d4ed8
+  .green:
+    background: #dcfce7
+    color: #166534
+  button:
+    padding: .7rem 1rem
+    border: 0
+    border-radius: .7rem
+    color: white
+    background: #4f46e5
+    cursor: pointer
+    &:hover:
+      background: #3730a3
+  input:
+    padding: .7rem
+    border: 1px solid #bcc5e1
+    border-radius: .6rem
+
+ready:
+  log "LYNX dashboard mounted"
+
+view:
+  main:
+    title: "Hello, {name}"
+    text: "Reusable components, computed values, actions, and richer events."
+    field:
+      @aria-label: "Your name"
+      bind value.trim: name
+
+    div.grid:
+      Card:
+        prop title: "Counter"
+        Badge:
+          prop label: "{greeting}"
+          prop tone: "green"
+        text: "Count: {count}; doubled: {doubled}"
+        button: "Add one"
+          on click.prevent:
+            increment count
+
+      Card:
+        prop title: "Tasks"
+        each task, taskIndex in tasks:
+          p: "{taskIndex + 1}. {task}"
+        button: "Add task"
+          on click.once:
+            addTask("Created by a named action")
+
+    Card:
+      prop title: "Profile summary"
+      Badge:
+        prop label: "Live"
+        prop tone: "green"
+      text: "Signed in as {name}."
+      text: "Your workspace currently has {taskSummary}."
+      button: "Reset display name"
+        on click:
+          set name = "Developer"

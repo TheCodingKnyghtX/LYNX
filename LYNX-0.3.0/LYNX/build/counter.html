@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="generator" content="LYNX 0.3.0">
+  <title>Hello, LYNX!</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    .lynx-row { display: flex; align-items: center; gap: 1rem; }
+    .lynx-column, .lynx-stack { display: flex; flex-direction: column; gap: 1rem; }
+    #lynx-runtime-error { position: fixed; z-index: 2147483647; right: 1rem; bottom: 1rem; max-width: min(42rem, calc(100vw - 2rem)); max-height: 40vh; overflow: auto; margin: 0; padding: 1rem; border: 1px solid #ff7b7b; border-radius: .7rem; color: #ffeaea; background: #5b1010; white-space: pre-wrap; font: 13px/1.5 ui-monospace, monospace; }
+    
+    :root {
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      color: #172033;
+      background: #eef2ff;
+    }
+    
+    body {
+      margin: 0;
+      min-height: 100vh;
+    }
+    
+    main {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+    }
+    
+    .card {
+      width: min(42rem, 100%);
+      padding: 2rem;
+      border-radius: 1.25rem;
+      background: white;
+      box-shadow: 0 1.5rem 4rem rgba(40, 55, 100, 0.15);
+    }
+    
+    .eyebrow {
+      color: #6456e8;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    
+    input {
+      width: 100%;
+      padding: 0.85rem 1rem;
+      border: 1px solid #cbd2e1;
+      border-radius: 0.7rem;
+      font: inherit;
+    }
+    
+    button {
+      border: 0;
+      border-radius: 0.7rem;
+      padding: 0.85rem 1.1rem;
+      color: white;
+      background: #6456e8;
+      font: inherit;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    
+    button:hover {
+      background: #5041d2;
+      transform: translateY(-1px);
+    }
+    
+    .success {
+      color: #087f5b;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div id="lynx-root"></div>
+  <script>
+(() => {
+  "use strict";
+  const __root = document.getElementById("lynx-root");
+  let name = ("friend");
+  let count = (0);
+  let ready = (false);
+  
+  
+  
+  let __handlers = [], __bindings = new Map(), __eventSiteCounts = new Map(), __bindSiteCounts = new Map(), __globalCleanups = [], __scheduled = false, __rendering = false, __currentEvent = null;
+  const __debounceTimers = new Map(), __throttleTimes = new Map(), __onceFired = new Set();
+  const __esc = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+  const __classNames = (...values) => { const out = []; const add = value => { if (!value) return; if (Array.isArray(value)) { value.forEach(add); return; } if (typeof value === "object") { Object.keys(value).forEach(key => { if (value[key]) out.push(key); }); return; } String(value).split(/\s+/).filter(Boolean).forEach(item => out.push(item)); }; values.forEach(add); return [...new Set(out)].join(" "); };
+  const __attr = (name, value) => { if (value === false || value === null || value === undefined) return ""; if (value === true) return " " + name; if (name === "class") value = __classNames(value); if (name === "style" && value && typeof value === "object") value = Object.entries(value).filter(([,v]) => v !== null && v !== undefined && v !== false).map(([k,v]) => k.replace(/[A-Z]/g, m => "-" + m.toLowerCase()) + ":" + v).join(";"); return " " + name + '="' + __esc(value) + '"'; };
+  const __list = value => Array.isArray(value) ? value : (value == null ? [] : (typeof value[Symbol.iterator] === "function" ? Array.from(value) : Object.entries(value)));
+  const __event = config => { const id = __handlers.length, occurrence = __eventSiteCounts.get(config.site) || 0; __eventSiteCounts.set(config.site, occurrence + 1); config.key = config.site + ":" + occurrence; __handlers.push(config); return config.target === "element" ? " data-lynx-event-" + id : ""; };
+  const __bind = config => { const occurrence = __bindSiteCounts.get(config.site) || 0; __bindSiteCounts.set(config.site, occurrence + 1); const key = config.site + ":" + occurrence; __bindings.set(key, config); return " data-lynx-bind=\"" + key + "\""; };
+  const __dispatch = (name, detail, origin) => (origin && origin.dispatchEvent ? origin : __root).dispatchEvent(new CustomEvent(name, { detail, bubbles: true }));
+  const __queueRender = () => { if (__scheduled) return; __scheduled = true; queueMicrotask(() => { __scheduled = false; __safeRender(); }); };
+  const __report = error => { console.error("LYNX runtime error", error); let panel = document.getElementById("lynx-runtime-error"); if (!panel && document.body) { panel = document.createElement("pre"); panel.id = "lynx-runtime-error"; panel.setAttribute("role", "alert"); document.body.appendChild(panel); } if (panel) panel.textContent = "LYNX runtime error: " + (error && error.message ? error.message : String(error)); try { if (__root) __root.dispatchEvent(new CustomEvent("lynx:error", { detail: error, bubbles: true })); } catch (_) {} };
+  const __clearError = () => { const panel = document.getElementById("lynx-runtime-error"); if (panel && panel.remove) panel.remove(); };
+  const __passes = (entry, event) => { const mods = entry.modifiers; if (mods.includes("self") && event.target !== event.currentTarget) return false; if (mods.includes("ctrl") && !event.ctrlKey) return false; if (mods.includes("shift") && !event.shiftKey) return false; if (mods.includes("alt") && !event.altKey) return false; if (mods.includes("meta") && !event.metaKey) return false; const keyboardEvent = /^key(?:down|up|press)$/i.test(entry.type); if (keyboardEvent) { const keyMap = {"enter":"Enter","escape":"Escape","esc":"Escape","space":" ","tab":"Tab","up":"ArrowUp","down":"ArrowDown","left":"ArrowLeft","right":"ArrowRight","delete":"Delete","backspace":"Backspace"}; const eventKey = event.key === "Esc" ? "Escape" : event.key === "Spacebar" ? " " : event.key; for (const key of Object.keys(keyMap)) if (mods.includes(key) && eventKey !== keyMap[key]) return false; } else { const buttons = { left: 0, middle: 1, right: 2 }; for (const key of Object.keys(buttons)) if (mods.includes(key) && event.button !== buttons[key]) return false; } return true; };
+  const __invoke = (entry, event) => { const key = entry.key; if (!__passes(entry, event) || (entry.modifiers.includes("once") && __onceFired.has(key))) return; if (entry.modifiers.includes("prevent") && event.cancelable !== false) event.preventDefault(); if (entry.modifiers.includes("stop")) event.stopPropagation(); const run = () => { if (entry.modifiers.includes("once")) __onceFired.add(key); const previousEvent = __currentEvent; __currentEvent = event; try { entry.handler(event); __queueRender(); } catch (error) { __report(error); } finally { __currentEvent = previousEvent; } }; if (entry.debounce) { clearTimeout(__debounceTimers.get(key)); __debounceTimers.set(key, setTimeout(() => { __debounceTimers.delete(key); run(); }, entry.debounce)); return; } if (entry.throttle) { const now = Date.now(), last = __throttleTimes.get(key) || 0; if (now - last < entry.throttle) return; __throttleTimes.set(key, now); } run(); };
+  function __safeRender() { if (__rendering) return; if (!__root) { __report(new Error("LYNX root element was not found.")); return; } try { __rendering = true; __clearError(); __render(); } catch (error) { __report(error); } finally { __rendering = false; } }
+  function __render() {
+    const __activeElement = document.activeElement; const __activeBindKey = __activeElement && __activeElement.getAttribute ? __activeElement.getAttribute("data-lynx-bind") : null; const __selection = __activeElement && typeof __activeElement.selectionStart === "number" ? [__activeElement.selectionStart, __activeElement.selectionEnd] : null;
+    __globalCleanups.forEach(fn => fn()); __globalCleanups = []; __handlers = []; __bindings = new Map(); __eventSiteCounts = new Map(); __bindSiteCounts = new Map();
+    
+    __root.innerHTML = `<main><section class="card"><p class="eyebrow">LYNX 0.3.0</p><h1>Hello, ${__esc(name)}!</h1><p>One readable file replaces basic HTML, CSS, and JavaScript.</p><input${__attr("aria-label", `Your name`)}${__attr("placeholder", `Type your name`)}${__bind({ site: "bind:63", getter: () => name, setter: value => { name = value; }, property: "auto", modifiers: [] })}><button${__event({ site: "event:65", type: "click", target: "element", modifiers: [], debounce: 0, throttle: 0, handler: event => { count += (1); ready = count >= 5; } })}>Clicked ${__esc(count)} times</button>${((ready) ? `<p class="success">Reactive UI unlocked — no manual DOM code needed.</p>` : ``)}</section></main>`;
+    for (let id = 0; id < __handlers.length; id += 1) { const entry = __handlers[id]; const listener = event => __invoke(entry, event); const options = { capture: entry.modifiers.includes("capture"), passive: entry.modifiers.includes("passive") }; if (entry.target === "element") { const element = __root.querySelector("[data-lynx-event-" + id + "]"); if (element) element.addEventListener(entry.type, listener, options); } else { const target = entry.target === "window" ? window : document; target.addEventListener(entry.type, listener, options); __globalCleanups.push(() => target.removeEventListener(entry.type, listener, options)); } }
+    __root.querySelectorAll("[data-lynx-bind]").forEach(element => { const key = element.getAttribute("data-lynx-bind"), binding = __bindings.get(key); if (!binding) return; const property = binding.property === "auto" ? (element.type === "checkbox" || element.type === "radio" ? "checked" : "value") : binding.property; const value = binding.getter(); if (element[property] !== value && String(element[property]) !== String(value ?? "")) element[property] = value ?? ""; const eventName = binding.modifiers.includes("lazy") || property === "checked" || element.tagName === "SELECT" ? "change" : "input"; element.addEventListener(eventName, () => { let next = element[property]; if (binding.modifiers.includes("trim") && typeof next === "string") next = next.trim(); if (binding.modifiers.includes("number")) next = next === "" ? null : Number(next); binding.setter(next); __queueRender(); }); });
+    if (__activeBindKey !== null) { const next = __root.querySelector('[data-lynx-bind="' + __activeBindKey + '"]'); if (next) { next.focus(); if (__selection && typeof next.setSelectionRange === "function") try { next.setSelectionRange(__selection[0], __selection[1]); } catch (_) {} } }
+  }
+  __safeRender();
+  try {  } catch (error) { __report(error); }
+})();
+  </script>
+</body>
+</html>

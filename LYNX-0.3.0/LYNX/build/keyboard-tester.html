@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="generator" content="LYNX 0.3.0">
+  <title>LYNX Keyboard Tester</title>
+  <style>
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    .lynx-row { display: flex; align-items: center; gap: 1rem; }
+    .lynx-column, .lynx-stack { display: flex; flex-direction: column; gap: 1rem; }
+    #lynx-runtime-error { position: fixed; z-index: 2147483647; right: 1rem; bottom: 1rem; max-width: min(42rem, calc(100vw - 2rem)); max-height: 40vh; overflow: auto; margin: 0; padding: 1rem; border: 1px solid #ff7b7b; border-radius: .7rem; color: #ffeaea; background: #5b1010; white-space: pre-wrap; font: 13px/1.5 ui-monospace, monospace; }
+    
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      background: #08111f;
+    }
+    
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: clamp(1rem, 3vw, 2rem);
+      color: #eaf2ff;
+      background: radial-gradient(circle at top, #18304b, #08111f 65%);
+    }
+    
+    main {
+      width: min(78rem, 100%);
+      margin: auto;
+    }
+    
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 6vw, 3.6rem);
+    }
+    
+    .intro {
+      color: #b7c6dc;
+    }
+    
+    .notice {
+      padding: .8rem 1rem;
+      border: 1px solid #35506f;
+      border-radius: .75rem;
+      color: #cfe7ff;
+      background: rgba(14, 32, 53, .82);
+    }
+    
+    .capture {
+      margin: 1rem 0;
+      padding: 1rem;
+      border: 2px solid #4d6685;
+      border-radius: 1rem;
+      background: rgba(10, 25, 43, .9);
+    }
+    
+    .capture:focus-within {
+      border-color: #50e3c2;
+      box-shadow: 0 0 0 4px rgba(80, 227, 194, .14);
+    }
+    
+    input {
+      width: 100%;
+      padding: .9rem 1rem;
+      border: 1px solid #54708f;
+      border-radius: .7rem;
+      color: white;
+      background: #07101d;
+      font: inherit;
+    }
+    
+    .keyboard-wrap {
+      overflow-x: auto;
+      margin-top: 1rem;
+      padding: .75rem;
+      border: 1px solid #2c4561;
+      border-radius: 1rem;
+      background: rgba(3, 11, 21, .78);
+    }
+    
+    .keyboard {
+      min-width: 64rem;
+      display: grid;
+      gap: .42rem;
+    }
+    
+    .key-row {
+      display: flex;
+      gap: .42rem;
+    }
+    
+    .key {
+      --w: 1;
+      flex: var(--w) 1 0;
+      min-width: 2.65rem;
+      height: 3.15rem;
+      display: grid;
+      place-items: center;
+      padding: .25rem;
+      border: 1px solid #52657a;
+      border-bottom-width: 4px;
+      border-radius: .55rem;
+      color: #dce8f7;
+      background: linear-gradient(#26384c, #172638);
+      box-shadow: 0 .25rem .55rem rgba(0,0,0,.32);
+      font-size: .78rem;
+      font-weight: 750;
+      text-align: center;
+      transition: transform 70ms ease, color 70ms ease, background 70ms ease, box-shadow 70ms ease;
+    }
+    
+    .modifier {
+      color: #d8ccff;
+    }
+    
+    .active {
+      transform: translateY(3px) scale(.98);
+      border-color: #81ffe6;
+      border-bottom-width: 1px;
+      color: #04130f;
+      background: linear-gradient(#8dffe8, #49d8bd);
+      box-shadow: 0 0 1.2rem rgba(80, 227, 194, .75);
+    }
+    
+    .active-line {
+      min-height: 2rem;
+      margin: .75rem 0 0;
+      color: #81ffe6;
+      font-family: ui-monospace, monospace;
+      font-weight: 800;
+    }
+    
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+      gap: .75rem;
+      margin: 1rem 0;
+    }
+    
+    .stat {
+      padding: .9rem;
+      border: 1px solid #324a66;
+      border-radius: .75rem;
+      background: rgba(14, 29, 48, .84);
+    }
+    
+    .stat strong {
+      display: block;
+      margin-top: .3rem;
+      color: #79e8d2;
+      font-family: ui-monospace, monospace;
+      overflow-wrap: anywhere;
+    }
+    
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(16rem, .8fr);
+      gap: 1rem;
+    }
+    
+    .panel {
+      padding: 1rem;
+      border: 1px solid #324a66;
+      border-radius: .85rem;
+      background: rgba(14, 29, 48, .84);
+    }
+    
+    .history {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    
+    .history li {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: .5rem;
+      padding: .5rem 0;
+      border-bottom: 1px solid #263d57;
+      font-family: ui-monospace, monospace;
+    }
+    
+    button {
+      padding: .75rem 1rem;
+      border: 1px solid #7567eb;
+      border-radius: .7rem;
+      color: white;
+      background: #5b50cc;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    
+    button:hover {
+      background: #7165e5;
+    }
+    
+    @media (max-width: 720px) {
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="lynx-root"></div>
+  <script>
+(() => {
+  "use strict";
+  const __root = document.getElementById("lynx-root");
+  let lastKey = ("No key yet");
+  let lastCode = ("No code yet");
+  let lastPhase = ("Waiting");
+  let pressCount = (0);
+  let releaseCount = (0);
+  let repeatCount = (0);
+  let downCodes = ([]);
+  let history = ([]);
+  let focusValue = ("");
+  let keyboardRows = ([[{"label":"Esc","code":"Escape","width":1.25},{"label":"F1","code":"F1"},{"label":"F2","code":"F2"},{"label":"F3","code":"F3"},{"label":"F4","code":"F4"},{"label":"F5","code":"F5"},{"label":"F6","code":"F6"},{"label":"F7","code":"F7"},{"label":"F8","code":"F8"},{"label":"F9","code":"F9"},{"label":"F10","code":"F10"},{"label":"F11","code":"F11"},{"label":"F12","code":"F12"},{"label":"PrtSc","code":"PrintScreen","width":1.2},{"label":"Del","code":"Delete"}],[{"label":"`","code":"Backquote"},{"label":"1","code":"Digit1"},{"label":"2","code":"Digit2"},{"label":"3","code":"Digit3"},{"label":"4","code":"Digit4"},{"label":"5","code":"Digit5"},{"label":"6","code":"Digit6"},{"label":"7","code":"Digit7"},{"label":"8","code":"Digit8"},{"label":"9","code":"Digit9"},{"label":"0","code":"Digit0"},{"label":"-","code":"Minus"},{"label":"=","code":"Equal"},{"label":"Backspace","code":"Backspace","width":2}],[{"label":"Tab","code":"Tab","width":1.5},{"label":"Q","code":"KeyQ"},{"label":"W","code":"KeyW"},{"label":"E","code":"KeyE"},{"label":"R","code":"KeyR"},{"label":"T","code":"KeyT"},{"label":"Y","code":"KeyY"},{"label":"U","code":"KeyU"},{"label":"I","code":"KeyI"},{"label":"O","code":"KeyO"},{"label":"P","code":"KeyP"},{"label":"[","code":"BracketLeft"},{"label":"]","code":"BracketRight"},{"label":"\\","code":"Backslash","width":1.5}],[{"label":"Caps","code":"CapsLock","width":1.8},{"label":"A","code":"KeyA"},{"label":"S","code":"KeyS"},{"label":"D","code":"KeyD"},{"label":"F","code":"KeyF"},{"label":"G","code":"KeyG"},{"label":"H","code":"KeyH"},{"label":"J","code":"KeyJ"},{"label":"K","code":"KeyK"},{"label":"L","code":"KeyL"},{"label":";","code":"Semicolon"},{"label":"'","code":"Quote"},{"label":"Enter","code":"Enter","width":2.2}],[{"label":"Shift","code":"ShiftLeft","width":2.3,"kind":"mod"},{"label":"Z","code":"KeyZ"},{"label":"X","code":"KeyX"},{"label":"C","code":"KeyC"},{"label":"V","code":"KeyV"},{"label":"B","code":"KeyB"},{"label":"N","code":"KeyN"},{"label":"M","code":"KeyM"},{"label":",","code":"Comma"},{"label":".","code":"Period"},{"label":"/","code":"Slash"},{"label":"Shift","code":"ShiftRight","width":2.7,"kind":"mod"},{"label":"↑","code":"ArrowUp"}],[{"label":"Ctrl","code":"ControlLeft","width":1.4,"kind":"mod"},{"label":"Meta","code":"MetaLeft","width":1.4,"kind":"mod"},{"label":"Alt","code":"AltLeft","width":1.4,"kind":"mod"},{"label":"Space","code":"Space","width":6.2},{"label":"Alt","code":"AltRight","width":1.4,"kind":"mod"},{"label":"Meta","code":"MetaRight","width":1.4,"kind":"mod"},{"label":"Ctrl","code":"ControlRight","width":1.4,"kind":"mod"},{"label":"←","code":"ArrowLeft"},{"label":"↓","code":"ArrowDown"},{"label":"→","code":"ArrowRight"}]]);
+  let codeOf = ((keyEvent) => keyEvent.code || (keyEvent.key === " " ? "Space" : keyEvent.key));
+  let keyClass = ((key) => "key" + (downCodes.includes(key.code) ? " active" : "") + (key.kind === "mod" ? " modifier" : ""));
+  let activeSummary;
+  
+  function recordDown(keyEvent) { lastKey = keyEvent.key === " " ? "Space" : keyEvent.key; lastCode = codeOf(keyEvent); lastPhase = "keydown"; pressCount = pressCount + 1; repeatCount = repeatCount + (keyEvent.repeat ? 1 : 0); downCodes = downCodes.includes(codeOf(keyEvent)) ? downCodes : [...downCodes, codeOf(keyEvent)]; history = [{ key: keyEvent.key === " " ? "Space" : keyEvent.key, code: codeOf(keyEvent), repeat: keyEvent.repeat ? "repeat" : "new" }, ...history].slice(0, 10); }
+  function recordUp(keyEvent) { lastKey = keyEvent.key === " " ? "Space" : keyEvent.key; lastCode = codeOf(keyEvent); lastPhase = "keyup"; releaseCount = releaseCount + 1; downCodes = downCodes.filter((code) => code !== codeOf(keyEvent)); }
+  function clearHeldKeys() { downCodes = []; lastPhase = "focus lost — held keys cleared"; }
+  function resetTester() { lastKey = "No key yet"; lastCode = "No code yet"; lastPhase = "Waiting"; pressCount = 0; releaseCount = 0; repeatCount = 0; downCodes = []; history = []; focusValue = ""; }
+  let __handlers = [], __bindings = new Map(), __eventSiteCounts = new Map(), __bindSiteCounts = new Map(), __globalCleanups = [], __scheduled = false, __rendering = false, __currentEvent = null;
+  const __debounceTimers = new Map(), __throttleTimes = new Map(), __onceFired = new Set();
+  const __esc = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+  const __classNames = (...values) => { const out = []; const add = value => { if (!value) return; if (Array.isArray(value)) { value.forEach(add); return; } if (typeof value === "object") { Object.keys(value).forEach(key => { if (value[key]) out.push(key); }); return; } String(value).split(/\s+/).filter(Boolean).forEach(item => out.push(item)); }; values.forEach(add); return [...new Set(out)].join(" "); };
+  const __attr = (name, value) => { if (value === false || value === null || value === undefined) return ""; if (value === true) return " " + name; if (name === "class") value = __classNames(value); if (name === "style" && value && typeof value === "object") value = Object.entries(value).filter(([,v]) => v !== null && v !== undefined && v !== false).map(([k,v]) => k.replace(/[A-Z]/g, m => "-" + m.toLowerCase()) + ":" + v).join(";"); return " " + name + '="' + __esc(value) + '"'; };
+  const __list = value => Array.isArray(value) ? value : (value == null ? [] : (typeof value[Symbol.iterator] === "function" ? Array.from(value) : Object.entries(value)));
+  const __event = config => { const id = __handlers.length, occurrence = __eventSiteCounts.get(config.site) || 0; __eventSiteCounts.set(config.site, occurrence + 1); config.key = config.site + ":" + occurrence; __handlers.push(config); return config.target === "element" ? " data-lynx-event-" + id : ""; };
+  const __bind = config => { const occurrence = __bindSiteCounts.get(config.site) || 0; __bindSiteCounts.set(config.site, occurrence + 1); const key = config.site + ":" + occurrence; __bindings.set(key, config); return " data-lynx-bind=\"" + key + "\""; };
+  const __dispatch = (name, detail, origin) => (origin && origin.dispatchEvent ? origin : __root).dispatchEvent(new CustomEvent(name, { detail, bubbles: true }));
+  const __queueRender = () => { if (__scheduled) return; __scheduled = true; queueMicrotask(() => { __scheduled = false; __safeRender(); }); };
+  const __report = error => { console.error("LYNX runtime error", error); let panel = document.getElementById("lynx-runtime-error"); if (!panel && document.body) { panel = document.createElement("pre"); panel.id = "lynx-runtime-error"; panel.setAttribute("role", "alert"); document.body.appendChild(panel); } if (panel) panel.textContent = "LYNX runtime error: " + (error && error.message ? error.message : String(error)); try { if (__root) __root.dispatchEvent(new CustomEvent("lynx:error", { detail: error, bubbles: true })); } catch (_) {} };
+  const __clearError = () => { const panel = document.getElementById("lynx-runtime-error"); if (panel && panel.remove) panel.remove(); };
+  const __passes = (entry, event) => { const mods = entry.modifiers; if (mods.includes("self") && event.target !== event.currentTarget) return false; if (mods.includes("ctrl") && !event.ctrlKey) return false; if (mods.includes("shift") && !event.shiftKey) return false; if (mods.includes("alt") && !event.altKey) return false; if (mods.includes("meta") && !event.metaKey) return false; const keyboardEvent = /^key(?:down|up|press)$/i.test(entry.type); if (keyboardEvent) { const keyMap = {"enter":"Enter","escape":"Escape","esc":"Escape","space":" ","tab":"Tab","up":"ArrowUp","down":"ArrowDown","left":"ArrowLeft","right":"ArrowRight","delete":"Delete","backspace":"Backspace"}; const eventKey = event.key === "Esc" ? "Escape" : event.key === "Spacebar" ? " " : event.key; for (const key of Object.keys(keyMap)) if (mods.includes(key) && eventKey !== keyMap[key]) return false; } else { const buttons = { left: 0, middle: 1, right: 2 }; for (const key of Object.keys(buttons)) if (mods.includes(key) && event.button !== buttons[key]) return false; } return true; };
+  const __invoke = (entry, event) => { const key = entry.key; if (!__passes(entry, event) || (entry.modifiers.includes("once") && __onceFired.has(key))) return; if (entry.modifiers.includes("prevent") && event.cancelable !== false) event.preventDefault(); if (entry.modifiers.includes("stop")) event.stopPropagation(); const run = () => { if (entry.modifiers.includes("once")) __onceFired.add(key); const previousEvent = __currentEvent; __currentEvent = event; try { entry.handler(event); __queueRender(); } catch (error) { __report(error); } finally { __currentEvent = previousEvent; } }; if (entry.debounce) { clearTimeout(__debounceTimers.get(key)); __debounceTimers.set(key, setTimeout(() => { __debounceTimers.delete(key); run(); }, entry.debounce)); return; } if (entry.throttle) { const now = Date.now(), last = __throttleTimes.get(key) || 0; if (now - last < entry.throttle) return; __throttleTimes.set(key, now); } run(); };
+  function __safeRender() { if (__rendering) return; if (!__root) { __report(new Error("LYNX root element was not found.")); return; } try { __rendering = true; __clearError(); __render(); } catch (error) { __report(error); } finally { __rendering = false; } }
+  function __render() {
+    const __activeElement = document.activeElement; const __activeBindKey = __activeElement && __activeElement.getAttribute ? __activeElement.getAttribute("data-lynx-bind") : null; const __selection = __activeElement && typeof __activeElement.selectionStart === "number" ? [__activeElement.selectionStart, __activeElement.selectionEnd] : null;
+    __globalCleanups.forEach(fn => fn()); __globalCleanups = []; __handlers = []; __bindings = new Map(); __eventSiteCounts = new Map(); __bindSiteCounts = new Map();
+    activeSummary = (downCodes.length ? downCodes.join(" + ") : "No keys held");
+    __root.innerHTML = `<main${__event({ site: "event:192", type: "keydown", target: "document", modifiers: [], debounce: 0, throttle: 0, handler: event => { recordDown(event); } })}${__event({ site: "event:194", type: "keyup", target: "document", modifiers: [], debounce: 0, throttle: 0, handler: event => { recordUp(event); } })}${__event({ site: "event:196", type: "blur", target: "window", modifiers: [], debounce: 0, throttle: 0, handler: event => { clearHeldKeys(); } })}><h1>Keyboard Tester</h1><p class="intro">Press keys to light up the matching physical key. The map uses event.code and a common US keyboard layout.</p><p class="notice">Click the input below or use Studio's Focus preview button first. Some browser and operating-system shortcuts may never reach the page.</p><section class="capture"><p>Keyboard capture field</p><input${__attr("placeholder", `Click here, then type or hold multiple keys`)}${__attr("aria-label", `Keyboard capture field`)}${__bind({ site: "bind:208", getter: () => focusValue, setter: value => { focusValue = value; }, property: "auto", modifiers: [] })}></section><section class="keyboard-wrap"><div class="keyboard">${__list(keyboardRows).map((row, rowIndex) => `<div class="key-row">${__list(row).map((key, keyIndex) => `<div${__attr("class", __classNames("", (keyClass(key))))}${__attr("style", ({ "--w": key.width || 1 }))}${__attr("title", (key.code))}><p>${__esc(key.label)}</p></div>`).join("")}</div>`).join("")}</div><p class="active-line">Held: ${__esc(activeSummary)}</p></section><section class="stats"><div class="stat"><p>Last key</p><strong>${__esc(lastKey)}</strong></div><div class="stat"><p>Physical code</p><strong>${__esc(lastCode)}</strong></div><div class="stat"><p>Event phase</p><strong>${__esc(lastPhase)}</strong></div><div class="stat"><p>Keydowns / keyups</p><strong>${__esc(pressCount)} / ${__esc(releaseCount)}</strong></div><div class="stat"><p>Repeat events</p><strong>${__esc(repeatCount)}</strong></div><div class="stat"><p>Keys currently held</p><strong>${__esc(downCodes.length)}</strong></div></section><div class="bottom-grid"><section class="panel"><h2>Recent keydowns</h2>${((history.length === 0) ? `<p>No keys recorded yet.</p>` : `<ul class="history">${__list(history).map((item, itemIndex) => `<li><span>${__esc(item.key)}</span><span>${__esc(item.code)}</span><span>${__esc(item.repeat)}</span></li>`).join("")}</ul>`)}</section><section class="panel"><h2>Controls</h2><p>Reset clears the map, counters, capture field, and history.</p><button${__event({ site: "event:258", type: "click", target: "element", modifiers: [], debounce: 0, throttle: 0, handler: event => { resetTester(); } })}>Reset tester</button></section></div></main>`;
+    for (let id = 0; id < __handlers.length; id += 1) { const entry = __handlers[id]; const listener = event => __invoke(entry, event); const options = { capture: entry.modifiers.includes("capture"), passive: entry.modifiers.includes("passive") }; if (entry.target === "element") { const element = __root.querySelector("[data-lynx-event-" + id + "]"); if (element) element.addEventListener(entry.type, listener, options); } else { const target = entry.target === "window" ? window : document; target.addEventListener(entry.type, listener, options); __globalCleanups.push(() => target.removeEventListener(entry.type, listener, options)); } }
+    __root.querySelectorAll("[data-lynx-bind]").forEach(element => { const key = element.getAttribute("data-lynx-bind"), binding = __bindings.get(key); if (!binding) return; const property = binding.property === "auto" ? (element.type === "checkbox" || element.type === "radio" ? "checked" : "value") : binding.property; const value = binding.getter(); if (element[property] !== value && String(element[property]) !== String(value ?? "")) element[property] = value ?? ""; const eventName = binding.modifiers.includes("lazy") || property === "checked" || element.tagName === "SELECT" ? "change" : "input"; element.addEventListener(eventName, () => { let next = element[property]; if (binding.modifiers.includes("trim") && typeof next === "string") next = next.trim(); if (binding.modifiers.includes("number")) next = next === "" ? null : Number(next); binding.setter(next); __queueRender(); }); });
+    if (__activeBindKey !== null) { const next = __root.querySelector('[data-lynx-bind="' + __activeBindKey + '"]'); if (next) { next.focus(); if (__selection && typeof next.setSelectionRange === "function") try { next.setSelectionRange(__selection[0], __selection[1]); } catch (_) {} } }
+  }
+  __safeRender();
+  try {  } catch (error) { __report(error); }
+})();
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+"use strict";
+const assert=require("assert"),fs=require("fs"),path=require("path"),vm=require("vm");
+const LYNX=require("../compiler/lynx.js"),plugin=require("../plugins/lynx-toolkit.js");
+assert.strictEqual(LYNX.version,"0.3.0");
+assert.throws(()=>LYNX.compile('page "x"\nuse "missing"\nview:\n  text: "x"'),e=>e.code==="LNX701");
+const result=LYNX.compileDetailed(fs.readFileSync(path.join(__dirname,"../examples/plugin-toolkit.lynx"),"utf8"),{plugins:[plugin]});
+assert.deepStrictEqual(result.plugins,[{name:"lynx-toolkit",version:"1.0.0"}]);
+assert(result.html.includes("lx-panel"));assert(result.html.includes("LYNXToolkit.toast"));assert(result.html.includes("lynx-toolkit-toast"));
+const script=result.html.match(/<script>([\s\S]*?)<\/script>/i)[1];new Function(script);
+LYNX.registerPlugin(plugin);assert(LYNX.listPlugins().some(x=>x.name==="lynx-toolkit"));assert(LYNX.unregisterPlugin("lynx-toolkit"));
+assert.throws(()=>LYNX.registerPlugin({name:"Bad Name"}),e=>e.code==="LNX700");
+console.log("Plugin API and lynx-toolkit tests passed.");
