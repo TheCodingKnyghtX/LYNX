@@ -1,8 +1,12 @@
-# Migrating from LYNX 0.1 to 0.2
+# LYNX Migration Guide
+
+This guide describes source changes needed when upgrading between LYNX versions. The newest version is at the end.
+
+## Updating from 0.1 to 0.2
 
 Most 0.1 files can be compiled directly with 0.2.
 
-## Recommended changes
+### Recommended changes
 
 - Replace repeated view structures with `component Name(...):` declarations.
 - Move repeated event logic into named `action name(...):` declarations.
@@ -10,11 +14,11 @@ Most 0.1 files can be compiled directly with 0.2.
 - Add event modifiers such as `.prevent` to form submissions instead of using a separate `prevent` action line.
 - Use explicit binding properties and modifiers when needed: `bind checked: accepted`, `bind value.number: age`, or `bind value.trim.lazy: email`.
 
-## Runtime difference
+### Runtime difference
 
 LYNX 0.2 uses indexed `data-lynx-event-*` markers rather than `data-lynx-on-click` markers in generated HTML. Application source does not normally depend on those internal attributes.
 
-## Stricter validation
+### Stricter validation
 
 LYNX 0.2 rejects or reports more issues at compile time, including:
 

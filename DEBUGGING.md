@@ -1,8 +1,12 @@
 # LYNX Debugging Guide
 
-This release focuses on the LYNX Studio preview pipeline and broad compiler/runtime reliability.
+This guide records defects found in earlier LYNX releases, the lessons learned from them, and the limits that still apply to the prototype. For help with a compiler error, see the diagnostic codes in `SPEC.md` and the troubleshooting section of `LANGUAGE-GUIDE.md`.
 
-## Confirmed defects fixed
+The release-by-release history is in `CHANGELOG.md`. Detailed reports are in `LYNX-0.2.6-Debugging-Report.md` and `LYNX-0.3.0-Plugin-Report.md`.
+
+## Defects fixed in 0.2.1
+
+Version 0.2.1 focused on the LYNX Studio preview pipeline and broad compiler/runtime reliability.
 
 1. **Stale preview after compiler errors** — a failed build now replaces the old application with a compiler-error preview.
 2. **Stale HTML export** — Download HTML now recompiles changed source and refuses to export when that compilation fails.
@@ -22,7 +26,9 @@ This release focuses on the LYNX Studio preview pipeline and broad compiler/runt
 16. **Computed values unavailable to named actions** — computed bindings now remain in runtime scope and refresh before rendering.
 17. **Inline component text discarded** — `Card: "text"` now contributes text to the component slot.
 
-## Automated checks
+## Automated checks added in 0.2.1
+
+The current test suite runs with `npm test`; see `package.json` for the full list.
 
 - Compiler unit/regression tests
 - Initial runtime execution for every included example
@@ -34,17 +40,16 @@ This release focuses on the LYNX Studio preview pipeline and broad compiler/runt
 - Compile-failure preview replacement
 - Stale-download prevention
 - Runtime error message handling
-- ZIP path and CRC validation
 
 ## Remaining prototype limitations
 
-- The isolated build environment does not include Chrome, Firefox, or another full browser, so final cross-browser visual inspection must be performed manually after download.
+- The automated tests use Node-based DOM mocks, not real browsers. Cross-browser visual and focus behavior must still be checked manually in Chrome, Edge, Firefox, and Safari.
 - LYNX still rerenders the full root rather than using a keyed virtual DOM. Focus is preserved for bindings, but arbitrary DOM state may reset.
 - Source event sites identify `.once` listeners across conditional rerenders. Unkeyed loop reordering can still transfer occurrence identity between list items.
 - Components have one default slot and no direct component-root attribute/event forwarding yet.
 - LYNX expressions and actions are JavaScript-compatible trusted code, not a security sandbox.
 
-## 0.3.0 lessons
+## Lessons from the 0.2.6 debugging pass
 
 - Do not use temporary render-array indexes as persistent event or binding identity. Conditional branches can shift those indexes.
 - Event modifiers with overloaded names must be interpreted using the event type. `.left` cannot be tested as both an arrow and a mouse button.
