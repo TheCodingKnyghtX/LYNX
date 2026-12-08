@@ -1,13 +1,13 @@
 # LYNX 0.3.0 Language Specification
 
-This document defines the implemented LYNX 0.3.0 prototype. `README.md` is the tutorial; this file is the compact implementation reference.
+This document defines the implemented LYNX 0.3.0 prototype. `README.md` is the overview, `LANGUAGE-GUIDE.md` is the tutorial, and this file is the compact implementation reference.
 
 ## Lexical rules
 
 - Source is UTF-8 text.
 - Newlines are normalized to LF.
 - Tabs in indentation are errors.
-- Blank lines and full-line `//` comments are ignored by the parser.
+- Blank lines and full-line `//` comments (lines whose first non-space characters are `//`) are ignored by the parser. End-of-line comments are not supported.
 - Blocks are determined by increasing indentation.
 - Identifiers follow JavaScript identifier-like ASCII syntax: `[A-Za-z_$][\w$]*`.
 - Component names begin with an uppercase ASCII letter.
@@ -29,7 +29,9 @@ ready           := "ready:" action-block
 view            := "view:" view-block
 ```
 
-Exactly one non-empty `view:` block is required. One `ready:` block is permitted. Multiple `styles:` blocks are merged.
+Exactly one non-empty `view:` block is required. One `ready:` block is permitted. Multiple `styles:` blocks are merged. Top-level declarations can appear in any order and cannot be indented. `page` and `lang` can each appear once; when omitted, the title is `LYNX App` (with warning `LNXW02`) and the language is `en`.
+
+`use` names must be lowercase kebab-case (`[a-z][a-z0-9-]*`) and can each appear once. Action parameters are plain names without defaults. Each declaration and parameter must be on one line; multi-line expressions are not supported.
 
 ## View nodes
 
@@ -44,7 +46,9 @@ component-use   := ComponentName ":" component-child-block
 slot            := "slot" | "slot:"
 ```
 
-Element children may include elements, components, conditions, loops, attributes, bindings, and events.
+Element children may include elements, components, conditions, loops, attributes, bindings, and events. An element may have inline text, a child block, or both. Void HTML elements (`area`, `base`, `br`, `col`, `embed`, `hr`, `img`, `input`, `link`, `meta`, `param`, `source`, `track`, `wbr`, and aliases that produce them) cannot have text or element children.
+
+`each` iterates arrays and other iterables. Plain objects iterate their `[key, value]` entries, and `null` or `undefined` produce no items. When the index name is omitted, it is `index`. `else if` and `else` must immediately follow an `if` or `else if` at the same indentation.
 
 ## Selectors
 
@@ -52,7 +56,22 @@ Element children may include elements, components, conditions, loops, attributes
 selector := tag ("#" id)? ("." class)*
 ```
 
-`box`, `row`, `column`, `stack`, `text`, `title`, `subtitle`, `link`, `image`, and `field` are aliases. Other lowercase names compile as HTML tag names.
+Built-in aliases:
+
+| Alias | Output |
+| --- | --- |
+| `box` | `div` |
+| `row` | `div` with class `lynx-row` |
+| `column` | `div` with class `lynx-column` |
+| `stack` | `div` with class `lynx-stack` |
+| `title` | `h1` |
+| `subtitle` | `h2` |
+| `text` | `p` |
+| `link` | `a` |
+| `image` | `img` |
+| `field` | `input` |
+
+Other lowercase names compile as HTML tag names. Active plugins can add aliases; a plugin alias cannot reuse a built-in alias or another active plugin's alias. An element can declare at most one `#id`, and cannot combine a shorthand ID with `@id`. Shorthand classes, alias classes, and a dynamic `@class` value are merged without duplicates.
 
 ## Attributes and props
 
@@ -62,7 +81,9 @@ prop      := "prop" identifier ":" value
 value     := "{" expression "}" | quoted-or-plain-text
 ```
 
-Attributes belong to HTML elements. Props belong to component uses. Quoted text supports `{expression}` interpolation.
+Attributes belong to HTML elements. Props belong to component uses. Quoted text supports `{expression}` interpolation. Each attribute name may appear once per element.
+
+A dynamic attribute value of `false`, `null`, or `undefined` omits the attribute; `true` writes it without a value. A dynamic `class` value may be a string, array, or object of class names to Booleans. A dynamic `style` value may be an object whose camelCase keys become CSS property names.
 
 ## Components
 
@@ -71,7 +92,7 @@ component-parameter := identifier ("=" expression)?
 component-parameters := component-parameter ("," component-parameter)*
 ```
 
-Parameters without defaults are required. A component has one default slot. Content in a component use other than props fills that slot. Recursive component cycles are errors.
+Parameters without defaults are required. Defaults are evaluated in component scope and can refer to earlier parameters. A component has one default slot. Content in a component use other than props, including inline text, fills that slot. Attributes, bindings, and events cannot be attached directly to a component use. Recursive component cycles are errors.
 
 ## Bindings
 
@@ -80,7 +101,7 @@ binding := "bind" (property ("." binding-modifier)*)? ":" state-identifier
 binding-modifier := "trim" | "number" | "lazy"
 ```
 
-Omitted property is `auto`, selecting `checked` for checkbox/radio inputs and `value` otherwise. Bindings must target mutable state.
+Omitted property is `auto`, selecting `checked` for checkbox/radio inputs and `value` otherwise. Bindings must target mutable state. An element can have one binding, and each binding modifier may appear once. `.trim` trims string values, `.number` converts non-empty values to numbers and empty values to `null`, and `.lazy` updates on `change` instead of `input`. Checkbox, radio, and `select` bindings update on `change`.
 
 ## Events
 
@@ -91,11 +112,29 @@ event-modifier := ".prevent" | ".stop" | ".once" | ".capture" | ".passive" |
                   ".debounce(" integer ")" | ".throttle(" integer ")"
 ```
 
-`.passive.prevent` is invalid. Key-only filters require keyboard events. `.left` and `.right` mean arrow keys on keyboard events and mouse buttons on click/mouse-button/pointer-button events; `.middle` is mouse-only. Duplicate modifiers and multiple timing modifiers are errors. Global window/document listeners are removed before a rerender and reattached after it.
+Keyboard filters are `.enter`, `.escape` (alias `.esc`), `.space`, `.tab`, `.up`, `.down`, `.left`, `.right`, `.delete`, and `.backspace`. Modifier-key filters are `.ctrl`, `.shift`, `.alt`, and `.meta`. Mouse filters are `.left`, `.middle`, and `.right`. Timing values range from 0 to 60000 milliseconds. `.passive.prevent` is invalid. Key-only filters require keyboard events. `.left` and `.right` mean arrow keys on keyboard events and mouse buttons on click/mouse-button/pointer-button events; `.middle` is mouse-only. Duplicate modifiers and multiple timing modifiers are errors. Global window/document listeners are removed before a rerender and reattached after it.
 
 ## Actions
 
-Action blocks accept JavaScript-compatible statements and the built-in action forms documented in `README.md`. Compiler statement checks validate syntax but do not type-check names or browser API usage.
+Action blocks (`action`, `on`, and `ready:`) are compiled line by line. Each line is matched, in order, against active plugin action words, then these built-in forms:
+
+| Form | Compiles to |
+| --- | --- |
+| `set target = expression` | `target = expression` |
+| `toggle target` | `target = !(target)` |
+| `increment target` / `increment target by amount` | `target += (amount)`, default 1 |
+| `decrement target` / `decrement target by amount` | `target -= (amount)`, default 1 |
+| `append expression to name` | `name = [...name, expression]` |
+| `remove index from name` | `name` without the item at `index` |
+| `clear name` | `[]` if `name` is an array, otherwise `""` |
+| `show expression` | `alert(expression)` |
+| `log expression` | `console.log(expression)` |
+| `go expression` | `window.location.href = expression` |
+| `dispatch name with detail` | Bubbling `CustomEvent` from the current event target, or the LYNX root |
+| `prevent` | `preventDefault()` on the current event, when cancelable |
+| `stop` | `stopPropagation()` on the current event |
+
+Any other line is a JavaScript-compatible statement. In event handlers, the current event is available as `event`. Compiler statement checks validate syntax but do not type-check names or browser API usage. The `ready:` block runs once after the initial render and then schedules a render.
 
 ## Expressions
 
@@ -131,8 +170,78 @@ Errors use codes in these ranges:
 - `LNX9xx`: unexpected internal errors
 - `LNXWxx`: warnings
 
-A diagnostic can include severity, code, message, line, column, end column, and hint.
+A diagnostic can include severity, code, message, line, column, end column, and hint. Warnings collected before a fatal error are preserved.
+
+### Diagnostic codes
+
+| Code | Meaning |
+| --- | --- |
+| `LNX000` | A `LynxError` created without a specific code |
+| `LNX001` | Source is not text |
+| `LNX002` | The file is empty |
+| `LNX101` | Tab in indentation |
+| `LNX102` | Indented top-level declaration |
+| `LNX103` | More than one `ready:` block |
+| `LNX104` | More than one `view:` block |
+| `LNX105` | Unknown top-level declaration |
+| `LNX106` | Missing or empty `view:` block |
+| `LNX107` | A block header has no indented block |
+| `LNX108` | More than one `page` declaration |
+| `LNX109` | More than one `lang` declaration |
+| `LNX201` | Unexpected indentation between style selectors |
+| `LNX202` | Style selector without a trailing colon |
+| `LNX203` | Unexpected indentation inside a style rule |
+| `LNX204` | Malformed style declaration |
+| `LNX301` | Unexpected indentation in the view |
+| `LNX302` | Unknown event modifier, or missing event name |
+| `LNX303` | `.passive` combined with `.prevent` |
+| `LNX304` | Repeated event modifier, debounce, or throttle |
+| `LNX305` | Debounce combined with throttle |
+| `LNX306` | Event timing above 60000 milliseconds |
+| `LNX307` | Key or mouse filter used with an incompatible event; also an unrecognized view line |
+| `LNX308` | More than one `#id` on an element |
+| `LNX401` | Empty action block |
+| `LNX402` | Invalid action parameter |
+| `LNX403` | Invalid component parameter |
+| `LNX501` | Duplicate declaration |
+| `LNX502` | Reserved declaration name |
+| `LNX503` | `else:` without a preceding `if` or `else if` |
+| `LNX504` | `else if` without a preceding `if` or `else if` |
+| `LNX505` | `slot` outside a component |
+| `LNX506` | Unknown component |
+| `LNX507` | `prop` outside a component use |
+| `LNX508` | Unknown prop |
+| `LNX509` | Repeated prop |
+| `LNX510` | Missing required prop |
+| `LNX511` | More than one binding on an element |
+| `LNX512` | Binding to an unknown or read-only value |
+| `LNX513` | Unknown binding modifier |
+| `LNX514` | Unbalanced braces in an interpolated value |
+| `LNX515` | Branch without a preceding `if` (generation stage) |
+| `LNX516` | Attribute, binding, event, or prop outside an element |
+| `LNX517` | Text or children inside a void element |
+| `LNX518` | Recursive component cycle |
+| `LNX519` | Attribute, binding, or event attached directly to a component use |
+| `LNX520` | Duplicate parameter |
+| `LNX521` | Reserved parameter name |
+| `LNX522` | Repeated binding modifier |
+| `LNX523` | Repeated attribute |
+| `LNX524` | ID declared by both shorthand and `@id` |
+| `LNX601` | Invalid expression |
+| `LNX602` | Invalid statement code |
+| `LNX603` | Generated runtime JavaScript is invalid |
+| `LNX700` | Malformed plugin or invalid plugin name |
+| `LNX701` | Plugin not registered or not available |
+| `LNX702` | Invalid plugin alias |
+| `LNX703` | Invalid plugin action |
+| `LNX704` | Plugin `transformDocument` failed |
+| `LNX705` | Plugin used more than once |
+| `LNX706` | Plugin alias conflict |
+| `LNX707` | Plugin action compiler failed |
+| `LNX999` | Unexpected internal error |
+| `LNXW01` | Warning: trailing whitespace |
+| `LNXW02` | Warning: no `page` title declared |
 
 ## Plugin extension model
 
-`use "plugin-name"` activates a plugin already supplied to the compiler or registry. Plugins may contribute aliases, stylesheet text, runtime declarations, action compilers, and a trusted `transformDocument` hook. Missing plugins are `LNX701`; malformed plugins and conflicts use `LNX700`-`LNX707`. Plugin JavaScript executes with compiler/runtime authority and is not sandboxed.
+`use "plugin-name"` activates a plugin already supplied to the compiler or registry. Plugins may contribute aliases, stylesheet text, runtime declarations, action compilers, and a trusted `transformDocument` hook. Missing plugins are `LNX701`; malformed plugins, repeated `use`, conflicts, and plugin failures use the other `LNX700`-`LNX707` codes listed above. Plugin aliases apply to elements in the view and in components. The AST passed to `transformDocument` is internal and may change between versions. Plugin JavaScript executes with compiler/runtime authority and is not sandboxed.
