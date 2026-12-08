@@ -2,7 +2,7 @@
 
 This guide records defects found in earlier LYNX releases, the lessons learned from them, and the limits that still apply to the prototype. For help with a compiler error, see the diagnostic codes in `SPEC.md` and the troubleshooting section of `LANGUAGE-GUIDE.md`.
 
-The release-by-release history is in `CHANGELOG.md`. Detailed reports are in `LYNX-0.2.6-Debugging-Report.md` and `LYNX-0.3.0-Plugin-Report.md`.
+The release-by-release history is in `CHANGELOG.md`. Detailed reports are in `LYNX-0.3.0-Debugging-Report.md` and `LYNX-0.3.0-Plugin-Report.md`.
 
 ## Defects fixed in 0.2.1
 
@@ -49,7 +49,7 @@ The current test suite runs with `npm test`; see `package.json` for the full lis
 - Components have one default slot and no direct component-root attribute/event forwarding yet.
 - LYNX expressions and actions are JavaScript-compatible trusted code, not a security sandbox.
 
-## Lessons from the 0.2.6 debugging pass
+## Lessons from the 0.3.0 debugging pass
 
 - Do not use temporary render-array indexes as persistent event or binding identity. Conditional branches can shift those indexes.
 - Event modifiers with overloaded names must be interpreted using the event type. `.left` cannot be tested as both an arrow and a mouse button.

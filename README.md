@@ -228,7 +228,7 @@ LYNX/
 ├── CHANGELOG.md
 ├── MIGRATION.md
 ├── DEBUGGING.md
-├── LYNX-0.2.6-Debugging-Report.md
+├── LYNX-0.3.0-Debugging-Report.md
 ├── LYNX-0.3.0-Plugin-Report.md
 ├── LYNX-Project-Roadmap.md
 ├── CONTRIBUTING.md

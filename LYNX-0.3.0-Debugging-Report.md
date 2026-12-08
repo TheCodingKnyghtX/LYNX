@@ -1,6 +1,6 @@
-# LYNX 0.2.6 Debugging Report
+# LYNX 0.3.0 Full Debugging Report
 
-> This report was originally titled "LYNX 0.3.0 Full Debugging Report". Its fixes shipped as version 0.2.6 according to `CHANGELOG.md`; version 0.3.0 added plugins. The `active` shadowing fix and class merging (items 17 and 18) and the documentation cleanup (item 19) are not listed in the 0.2.6 changelog entry.
+> Version note: this report describes the 0.3.0 debugging pass. `CHANGELOG.md` lists most of these fixes under 0.2.6 and describes 0.3.0 as the plugin release. The `active` shadowing fix and class merging (items 17 and 18) and the documentation cleanup (item 19) are not listed in the changelog.
 
 ## Scope
 
