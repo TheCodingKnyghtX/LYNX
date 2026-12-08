@@ -113,6 +113,19 @@ LYNX also currently supports:
 
 Expressions and free-form action statements use JavaScript-compatible syntax. LYNX source is executable application code, not passive markup.
 
+## Learn LYNX
+
+| Document | Use it for |
+| --- | --- |
+| `LANGUAGE-GUIDE.md` | The full tutorial: every language feature with examples |
+| `CODE-HELP-GUIDE.md` | A short syntax reference to keep open while coding |
+| `SPEC.md` | The compact grammar, rules, and every diagnostic code |
+| `PLUGIN-GUIDE.md` | Writing and loading trusted plugins |
+| `MIGRATION.md` | Upgrading source between LYNX versions |
+| `DEBUGGING.md` | Lessons from past debugging work and known prototype limits |
+
+The same documents are built into LYNX Studio's **Docs** tab.
+
 ## Quick start
 
 ### LYNX Studio
@@ -196,20 +209,29 @@ See `PLUGIN-GUIDE.md` and `plugins/lynx-toolkit.js` for the current plugin contr
 
 ```text
 LYNX/
-├── compiler/lynx.js
-├── bin/lynx-cli.js
-├── plugins/lynx-toolkit.js
-├── examples/
-├── build/
-├── studio/Studio.template.html
-├── playground.html
-├── scripts/
-├── test/
+├── compiler/lynx.js            Compiler and generated browser runtime
+├── bin/lynx-cli.js             Command-line interface
+├── plugins/lynx-toolkit.js     Reference plugin
+├── examples/                   Example .lynx programs
+├── build/                      Generated example HTML
+├── studio/Studio.template.html LYNX Studio source
+├── playground.html             Generated LYNX Studio
+├── scripts/                    Build and check scripts
+├── test/                       Test suite
+├── docs/                       Reviews, RFCs, and decision records
+├── .github/workflows/          Continuous integration
 ├── README.md
+├── LANGUAGE-GUIDE.md
+├── CODE-HELP-GUIDE.md
 ├── SPEC.md
 ├── PLUGIN-GUIDE.md
 ├── CHANGELOG.md
 ├── MIGRATION.md
+├── DEBUGGING.md
+├── LYNX-0.2.6-Debugging-Report.md
+├── LYNX-0.3.0-Plugin-Report.md
+├── LYNX-Project-Roadmap.md
+├── CONTRIBUTING.md
 └── AGENTS.md
 ```
 
@@ -228,7 +250,7 @@ npm run build:studio
 
 The exact scripts and supported Node versions must be confirmed from a clean checkout before 0.3.1. Do not claim native-browser validation when only VM or DOM-mock tests were used.
 
-Read `AGENTS.md` before making changes. Language changes require an approved proposal, documentation, diagnostics, compatibility analysis, and tests.
+Read `CONTRIBUTING.md` and `AGENTS.md` before making changes. Language changes require an approved proposal, documentation, diagnostics, compatibility analysis, and tests.
 
 ## Current limitations
 
