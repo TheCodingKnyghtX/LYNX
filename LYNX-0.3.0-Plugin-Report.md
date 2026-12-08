@@ -16,4 +16,4 @@ Plugins execute JavaScript with compiler and generated-page authority. They are 
 
 ## Verification
 
-Tests cover missing/malformed plugins, registry APIs, aliases, CSS/runtime injection, custom actions, CLI loading, Studio embedding, example compilation, generated JavaScript syntax, ZIP integrity, and reopening the packaged project.
+Tests cover missing/malformed plugins, registry APIs, aliases, CSS/runtime injection, custom actions, CLI loading, Studio embedding, example compilation, and generated JavaScript syntax. ZIP integrity and reopening the packaged project were checked during the original ZIP-based release; those checks are not part of this repository.

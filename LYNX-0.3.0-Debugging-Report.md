@@ -1,5 +1,7 @@
 # LYNX 0.3.0 Full Debugging Report
 
+> Version note: this report describes the 0.3.0 debugging pass. `CHANGELOG.md` lists most of these fixes under 0.2.6 and describes 0.3.0 as the plugin release. The `active` shadowing fix and class merging (items 17 and 18) and the documentation cleanup (item 19) are not listed in the changelog.
+
 ## Scope
 
 The pass reviewed the compiler/parser, generated runtime, CLI, Studio preview and embedded docs, all examples, packaging workflow, and chess public helper behavior. Existing tests were supplemented with adversarial regressions.
@@ -42,4 +44,4 @@ The pass reviewed the compiler/parser, generated runtime, CLI, Studio preview an
 
 ## Remaining limitations
 
-No full browser binary is available in the isolated build workspace. DOM/runtime logic and generated scripts were tested with Node-based mocks, but Chrome, Edge, Firefox, and Safari visual/focus behavior still requires manual testing. LYNX also remains a full-root rerendering prototype without keyed loop reconciliation, modules, source maps, component-local state, or a restricted expression sandbox.
+No full browser was available when this report was written. DOM/runtime logic and generated scripts were tested with Node-based mocks, but Chrome, Edge, Firefox, and Safari visual/focus behavior still requires manual testing. LYNX also remains a full-root rerendering prototype without keyed loop reconciliation, modules, source maps, component-local state, or a restricted expression sandbox.

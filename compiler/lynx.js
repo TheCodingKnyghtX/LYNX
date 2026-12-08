@@ -530,7 +530,7 @@
   }
 
   function compileComponent(node, component, env) {
-    if (env.componentStack.includes(component.name)) throw new LynxError(`Recursive component cycle: ${[...env.componentStack, component.name].join(" -> ")}`, { code: "LNX518", line: node.line, hint: "Recursive components are not supported in LYNX 0.2." });
+    if (env.componentStack.includes(component.name)) throw new LynxError(`Recursive component cycle: ${[...env.componentStack, component.name].join(" -> ")}`, { code: "LNX518", line: node.line, hint: "Recursive components are not supported. Remove the cycle between these components." });
     const props = new Map(node.children.filter(x => x.type === "prop").map(x => [x.name, x]));
     const slotNodes = node.children.filter(x => !["prop", "attribute", "event", "bind"].includes(x.type));
     const inlineSlot = node.text === null || node.text === "" ? "" : compileText(node.text);
