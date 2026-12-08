@@ -22,6 +22,8 @@ view:
 
 LYNX uses spaces and indentation. Use two spaces per level. Tabs are rejected.
 
+`page`, `lang`, and `use` also accept an optional colon (`page: "My application"`); the form without a colon is recommended.
+
 ## Top-level declarations
 
 ```lynx
