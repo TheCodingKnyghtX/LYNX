@@ -68,3 +68,42 @@ Numbered for reference in issues. Severity is my estimate.
 
 - `codex/0.3.1-baseline` already adds `use` to the grammar, adds `LNX7xx` to `SPEC.md`, adds CI, and resyncs `playground.html`. I won't touch those.
 - To avoid merge conflicts, I would wait for that branch to merge before editing `SPEC.md`.
+
+## Compiler issues for Codex (found 2026-12-08, not fixed)
+
+Both were found while documenting the diagnostic codes. Neither changes documented language behavior, and both are left for Codex to triage.
+
+### C1. `LNX307` covers two unrelated errors
+
+`compiler/lynx.js` raises `LNX307` both for incompatible event filters (`parseEventDescriptor`) and for an unrecognized view line (`parseElement`, around line 299). Tools and tests can't tell the two apart by code.
+
+```text
+view:
+  main:
+    = oops              -> LNX307 Could not understand view line “= oops”.
+
+view:
+  field:
+    on input.enter:     -> LNX307 Keyboard key filters require keydown, keyup, or keypress.
+      log 1
+```
+
+Possible fix: give the unrecognized-view-line error its own code. This changes a diagnostic code, so it needs a changelog and migration note. `SPEC.md` currently documents both meanings under `LNX307`.
+
+### C2. `registerPlugin` mutates the caller's plugin object
+
+`normalizePlugin` (around line 25) copies the plugin object, but not its `aliases` entries, and then assigns `alias.classes = ...` on the caller's own alias objects.
+
+```js
+const alias = { tag: "section" };
+LYNX.registerPlugin({ name: "demo", aliases: { panel: alias } });
+// alias is now { tag: "section", classes: [] }; the caller's object was changed
+```
+
+Possible fix: copy each alias (`{ ...alias, classes: [...] }`) when normalizing, and add a regression test.
+
+## Owner decisions (2026-12-08)
+
+- `LANGUAGE-GUIDE.md` at the repository root is the approved home and name for the tutorial.
+- The optional colon forms `page:`, `lang:`, and `use:` are to be documented, not deprecated or rejected.
+- The debugging report follows its own 0.3.0 label; it was renamed to `LYNX-0.3.0-Debugging-Report.md`.

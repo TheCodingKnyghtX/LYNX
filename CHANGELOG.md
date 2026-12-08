@@ -8,7 +8,9 @@
 - Removed the internal GPT Luna development handoff from the repository and from Studio's Docs menu. `AGENTS.md` and `CONTRIBUTING.md` now hold contributor guidance.
 - Completed `SPEC.md`: `use` grammar, alias table, built-in action forms, attribute, binding, loop, comment, and `ready:` rules, the plugin diagnostic family, and a table of every diagnostic code.
 - Listed the plugin diagnostic codes in `PLUGIN-GUIDE.md` and warned that `transformDocument` depends on the unstable internal AST.
-- Corrected stale version wording in the code help guide, migration guide, debugging guide, and debugging report title.
+- Corrected stale version wording in the code help guide, migration guide, and debugging guide.
+- Renamed `LYNX-0.2.6-Debugging-Report.md` to `LYNX-0.3.0-Debugging-Report.md` to match the report's own title, with a note that the changelog lists most of its fixes under 0.2.6.
+- Documented the optional colon after `page`, `lang`, and `use` (for example `page: "Title"`), which the compiler already accepts.
 - Added `CONTRIBUTING.md` and starting points for `docs/rfcs/` and `docs/decisions/`.
 
 ### Compiler
