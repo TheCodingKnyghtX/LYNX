@@ -17,9 +17,9 @@ This document defines the implemented LYNX 0.3.0 prototype. `README.md` is the o
 ```text
 document        := top-level-declaration+
 top-level       := page | lang | use | state | computed | action | component | styles | ready | view
-page            := "page" string
-lang            := "lang" string
-use             := "use" string
+page            := "page" ":"? string
+lang            := "lang" ":"? string
+use             := "use" ":"? string
 state           := "state" identifier "=" expression
 computed        := "computed" identifier "=" expression
 action          := "action" identifier "(" parameters? ")" ":" action-block
@@ -29,7 +29,7 @@ ready           := "ready:" action-block
 view            := "view:" view-block
 ```
 
-Exactly one non-empty `view:` block is required. One `ready:` block is permitted. Multiple `styles:` blocks are merged. Top-level declarations can appear in any order and cannot be indented. `page` and `lang` can each appear once; when omitted, the title is `LYNX App` (with warning `LNXW02`) and the language is `en`.
+Exactly one non-empty `view:` block is required. One `ready:` block is permitted. Multiple `styles:` blocks are merged. Top-level declarations can appear in any order and cannot be indented. `page`, `lang`, and `use` accept an optional colon after the keyword, so `page "Title"` and `page: "Title"` are equivalent; the form without a colon is canonical. `page` and `lang` can each appear once; when omitted, the title is `LYNX App` (with warning `LNXW02`) and the language is `en`.
 
 `use` names must be lowercase kebab-case (`[a-z][a-z0-9-]*`) and can each appear once. Action parameters are plain names without defaults. Each declaration and parameter must be on one line; multi-line expressions are not supported.
 

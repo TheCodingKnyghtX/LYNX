@@ -142,6 +142,8 @@ page "Inventory dashboard"
 lang "en"
 ```
 
+`page`, `lang`, and `use` also accept a colon after the keyword, so `page: "Inventory dashboard"` means the same thing. The form without a colon is the recommended style.
+
 If `page` is omitted, LYNX uses `LYNX App` and reports warning `LNXW02`. If `lang` is omitted, the document language is `en`.
 
 ## State
