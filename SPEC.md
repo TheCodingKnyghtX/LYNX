@@ -16,9 +16,10 @@ This document defines the implemented LYNX 0.3.0 prototype. `README.md` is the t
 
 ```text
 document        := top-level-declaration+
-top-level       := page | lang | state | computed | action | component | styles | ready | view
+top-level       := page | lang | use | state | computed | action | component | styles | ready | view
 page            := "page" string
 lang            := "lang" string
+use             := "use" string
 state           := "state" identifier "=" expression
 computed        := "computed" identifier "=" expression
 action          := "action" identifier "(" parameters? ")" ":" action-block
@@ -126,6 +127,7 @@ Errors use codes in these ranges:
 - `LNX4xx`: actions and declaration parameters
 - `LNX5xx`: semantic validation
 - `LNX6xx`: JavaScript-compatible expression/statement syntax
+- `LNX7xx`: plugin loading, validation, conflicts, transforms, and generation
 - `LNX9xx`: unexpected internal errors
 - `LNXWxx`: warnings
 
