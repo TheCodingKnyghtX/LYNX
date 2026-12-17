@@ -68,4 +68,23 @@ const throwingAlias={get tag(){tagGetterCalls+=1;throw new Error("tag getter sho
 assert.throws(()=>LYNX.registerPlugin({name:"demo",aliases:{"Bad Name":throwingAlias}}),e=>e.code==="LNX702");
 assert.strictEqual(tagGetterCalls,0);
 assert(!LYNX.listPlugins().some(x=>x.name==="demo"));
+// A valid alias reads its tag and classes getters exactly once and keeps its other fields.
+let validTagReads=0, validClassReads=0;
+const extraKey=Symbol("extra");
+const getterAlias={get tag(){validTagReads+=1;if(validTagReads>1)throw new Error("tag read twice");return "section";},get classes(){validClassReads+=1;if(validClassReads>1)throw new Error("classes read twice");return ["once"];},note:"kept",[extraKey]:1};
+const getterResult=LYNX.registerPlugin({name:"demo",aliases:{panel:getterAlias}});
+try {
+  assert.strictEqual(validTagReads,1);
+  assert.strictEqual(validClassReads,1);
+  assert.strictEqual(getterResult.aliases.panel.tag,"section");
+  assert.deepStrictEqual(getterResult.aliases.panel.classes,["once"]);
+  assert.strictEqual(getterResult.aliases.panel.note,"kept");
+  assert.strictEqual(getterResult.aliases.panel[extraKey],1);
+} finally {
+  LYNX.unregisterPlugin("demo");
+}
+let compileTagReads=0;
+const compileGetterAlias={get tag(){compileTagReads+=1;if(compileTagReads>1)throw new Error("tag read twice");return "aside";}};
+assert(LYNX.compile('use "demo"\nview:\n  panel: "Hi"',{plugins:[{name:"demo",aliases:{panel:compileGetterAlias}}]}).includes("<aside>"));
+assert.strictEqual(compileTagReads,1);
 console.log("Plugin API and lynx-toolkit tests passed.");
