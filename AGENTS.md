@@ -8,7 +8,7 @@ Develop LYNX into a beginner-friendly, dependable web-development language that 
 
 LYNX must preserve a clear path to ordinary HTML, CSS, JavaScript, and browser APIs. The default output remains portable standalone HTML without a proprietary server or implicit network dependency.
 
-The project is currently an experimental 0.3.0 prototype. The immediate goal is correctness and a verified development baseline, not rapid feature accumulation.
+The project is currently an experimental 0.3.1 prototype. The immediate goal is correctness and a verified development baseline, not rapid feature accumulation.
 
 ## Product authority
 
