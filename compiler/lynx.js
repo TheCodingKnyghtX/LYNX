@@ -28,7 +28,10 @@
       const tag=alias.tag;
       if(!/^[a-z][\w-]*$/.test(tag||"")) throw invalid();
       const classes=alias.classes;
-      return [name,{...alias,tag,classes:Array.isArray(classes)?classes.map(String):[]}];
+      // Copy the other enumerable own fields like a spread would, without reading tag or classes a second time.
+      const copy={};
+      for(const key of Reflect.ownKeys(alias)) if(key!=="tag"&&key!=="classes"&&Object.prototype.propertyIsEnumerable.call(alias,key)) copy[key]=alias[key];
+      return [name,{...copy,tag,classes:Array.isArray(classes)?classes.map(String):[]}];
     }));
     for(const [name,fn] of Object.entries(value.actions)) if(!/^[a-z][\w-]*$/.test(name)||typeof fn!=="function") throw new LynxError(`Plugin ${value.name} has an invalid action “${name}”.`,{code:"LNX703"});
     return value;
