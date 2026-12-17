@@ -7,12 +7,13 @@
 
   const VERSION = "0.3.1";
   const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
-  const ALIASES = {
+  // Null prototype, so names like `constructor` or `toString` are not aliases.
+  const ALIASES = Object.assign(Object.create(null), {
     box: { tag: "div", classes: [] }, row: { tag: "div", classes: ["lynx-row"] },
     column: { tag: "div", classes: ["lynx-column"] }, stack: { tag: "div", classes: ["lynx-stack"] },
     text: { tag: "p", classes: [] }, title: { tag: "h1", classes: [] }, subtitle: { tag: "h2", classes: [] },
     link: { tag: "a", classes: [] }, image: { tag: "img", classes: [] }, field: { tag: "input", classes: [] }
-  };
+  });
   const RESERVED = new Set(["event", "window", "document", "console", "alert", "__root", "__render", "__queueRender", "__dispatch", "__report"]);
   const JS_RESERVED = new Set(["await", "break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete", "do", "else", "enum", "export", "extends", "false", "finally", "for", "function", "if", "implements", "import", "in", "instanceof", "interface", "let", "new", "null", "package", "private", "protected", "public", "return", "static", "super", "switch", "this", "throw", "true", "try", "typeof", "undefined", "var", "void", "while", "with", "yield", "arguments", "eval"]);
   const KEY_FILTERS = { enter: "Enter", escape: "Escape", esc: "Escape", space: " ", tab: "Tab", up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", delete: "Delete", backspace: "Backspace" };
