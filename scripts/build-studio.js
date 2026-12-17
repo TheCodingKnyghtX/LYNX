@@ -20,8 +20,8 @@ function renderMarkdown(markdown){ const lines=markdown.replace(/\r\n?/g,"\n").s
  }
  closeSection(); return {html,headings,sections,text:markdown}; }
 const docFiles = [
- ["readme","Language Guide","README.md"], ["help","Code Help Guide","CODE-HELP-GUIDE.md"], ["plugins","Plugin Authoring Guide","PLUGIN-GUIDE.md"], ["spec","Language Specification","SPEC.md"],
- ["migration","Migration Guide","MIGRATION.md"], ["changelog","Changelog","CHANGELOG.md"], ["debugging","Debugging Guide","DEBUGGING.md"], ["handoff","GPT Luna Handoff","LUNA-DEVELOPMENT-HANDOFF.md"]
+ ["readme","Overview","README.md"], ["guide","Language Guide","LANGUAGE-GUIDE.md"], ["help","Code Help Guide","CODE-HELP-GUIDE.md"], ["plugins","Plugin Authoring Guide","PLUGIN-GUIDE.md"], ["spec","Language Specification","SPEC.md"],
+ ["migration","Migration Guide","MIGRATION.md"], ["changelog","Changelog","CHANGELOG.md"], ["debugging","Debugging Guide","DEBUGGING.md"]
 ];
 const docs={}; for(const [key,title,file] of docFiles) docs[key]={title,...renderMarkdown(fs.readFileSync(path.join(root,file),"utf8"))};
 const examples={}; for(const file of fs.readdirSync(path.join(root,"examples")).filter(x=>x.endsWith(".lynx")).sort()){ const key=file.replace(/\.lynx$/,""); examples[key]={name:key.split("-").map(x=>x[0].toUpperCase()+x.slice(1)).join(" "),source:fs.readFileSync(path.join(root,"examples",file),"utf8")}; }

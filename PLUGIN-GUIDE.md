@@ -56,7 +56,22 @@ module.exports = {
 - `actions`: custom first-word action compilers receiving `{ text, argument, plugin }`.
 - `transformDocument`: optional AST hook executed before normal semantic validation.
 
-Plugin aliases cannot conflict with built-in aliases or aliases from another active plugin. Plugin failures use `LNX700`-series diagnostics.
+Plugin aliases cannot conflict with built-in aliases or aliases from another active plugin.
+
+> **Version sensitivity:** the document passed to `transformDocument` is the compiler's internal AST. Its shape is not a stable public contract and may change in any release. Test transforms against each LYNX version you support, and prefer aliases, styles, runtime code, and actions when they are enough.
+
+## Plugin diagnostics
+
+| Code | Meaning |
+| --- | --- |
+| `LNX700` | The plugin is not an object, has no lowercase kebab-case `name`, or a `use` line names an invalid plugin |
+| `LNX701` | A `use` line or compile option names a plugin that is not registered or supplied |
+| `LNX702` | An alias name or its `tag` is invalid |
+| `LNX703` | An action name is invalid or its compiler is not a function |
+| `LNX704` | `transformDocument` threw an error |
+| `LNX705` | The same plugin is named in more than one `use` line |
+| `LNX706` | An alias conflicts with a built-in alias or another active plugin's alias |
+| `LNX707` | A custom action compiler threw an error or returned no code |
 
 ## Design requirements
 

@@ -1,6 +1,6 @@
 # LYNX 0.3.0 Code Help Guide
 
-This is the quick coding reference. Read `README.md` for the tutorial and `SPEC.md` for the compact language specification.
+This is the quick coding reference. Read `LANGUAGE-GUIDE.md` for the full tutorial and `SPEC.md` for the compact language specification and diagnostic codes.
 
 ## Minimal page
 
@@ -21,6 +21,8 @@ view:
 ```
 
 LYNX uses spaces and indentation. Use two spaces per level. Tabs are rejected.
+
+`page`, `lang`, and `use` also accept an optional colon (`page: "My application"`); the form without a colon is recommended.
 
 ## Top-level declarations
 
@@ -115,7 +117,7 @@ view:
     text: "This becomes slot content."
 ```
 
-Component names must begin with an uppercase letter. Required props have no default. LYNX 0.2.5 supports one default slot.
+Component names must begin with an uppercase letter. Required props have no default. Each component has one default slot.
 
 ## Actions
 
@@ -212,12 +214,16 @@ Styles are CSS-like but indentation replaces braces and semicolons. Complex at-r
 ## CLI
 
 ```bash
-node bin/lynx-cli.js app.lynx -o app.html
+node bin/lynx-cli.js build app.lynx -o app.html
 node bin/lynx-cli.js check app.lynx
 node bin/lynx-cli.js format app.lynx --write
 npm test
+npm run check:examples
 npm run build:examples
+npm run build:studio
 ```
+
+`build` is the default command, so `node bin/lynx-cli.js app.lynx` also builds.
 
 ## Directional event filters
 

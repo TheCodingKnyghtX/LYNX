@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### Documentation
+
+- Restored the full tutorial as `LANGUAGE-GUIDE.md`, verified against the 0.3.0 compiler. Studio's Docs menu now lists the README as **Overview** and the tutorial as **Language Guide**.
+- Removed the internal GPT Luna development handoff from the repository and from Studio's Docs menu. `AGENTS.md` and `CONTRIBUTING.md` now hold contributor guidance.
+- Completed `SPEC.md`: `use` grammar, alias table, built-in action forms, attribute, binding, loop, comment, and `ready:` rules, the plugin diagnostic family, and a table of every diagnostic code.
+- Listed the plugin diagnostic codes in `PLUGIN-GUIDE.md` and warned that `transformDocument` depends on the unstable internal AST.
+- Corrected stale version wording in the code help guide, migration guide, and debugging guide.
+- Renamed `LYNX-0.2.6-Debugging-Report.md` to `LYNX-0.3.0-Debugging-Report.md` to match the report's own title, with a note that the changelog lists most of its fixes under 0.2.6.
+- Documented the optional colon after `page`, `lang`, and `use` (for example `page: "Title"`), which the compiler already accepts.
+- Added `CONTRIBUTING.md` and starting points for `docs/rfcs/` and `docs/decisions/`.
+
+### Compiler
+
+- The `LNX518` recursive-component hint no longer refers to LYNX 0.2.
+
 ## 0.3.0 — 2026-12-07
 
 - Added trusted plugin registration and source-level `use` declarations.
@@ -48,6 +65,12 @@
 - Replaced the simplified chess example with a legal-move engine based on the FIDE Laws of Chess effective 1 January 2023.
 - Added check, checkmate, stalemate, king-safety validation, castling, en passant, selectable promotion, resignation, draw agreement, repetition/move-count rules, common dead-position detection, SAN-style history, board flipping, and move highlighting.
 - Added the code help guide, GPT Luna handoff, and embedded offline Studio documentation.
+
+### Studio documentation integration
+
+- Embedded README, code help, specification, migration, changelog, debugging, and GPT Luna handoff documents in Studio.
+- Added document selection, generated section outlines, cross-document search, and F1 documentation access.
+- Documentation remains available offline in the standalone Studio HTML.
 
 ## 0.2.4 — 2026-12-07
 
@@ -115,9 +138,3 @@
 ### Compatibility
 
 Most LYNX 0.1 source continues to compile. See `MIGRATION.md` for behavior differences.
-### Studio documentation integration
-
-- Embedded README, code help, specification, migration, changelog, debugging, and GPT Luna handoff documents in Studio.
-- Added document selection, generated section outlines, cross-document search, and F1 documentation access.
-- Documentation remains available offline in the standalone Studio HTML.
-

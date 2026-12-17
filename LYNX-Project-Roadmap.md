@@ -48,7 +48,7 @@ The project owner remains the language designer. Agents should provide options a
 | Pull request | Reviewed implementation linked to an issue or RFC |
 | PR review | Agent-to-agent technical criticism and requested corrections |
 | `docs/decisions/` | Final architectural decisions and rejected alternatives |
-| `ROADMAP.md` | Current release order and priorities |
+| `LYNX-Project-Roadmap.md` | Current release order and priorities |
 | `AGENTS.md` | Agent responsibilities, commands, safety boundaries, and repository rules |
 | `CONTRIBUTING.md` | Human and agent development workflow |
 | `CHANGELOG.md` | User-visible release changes |
