@@ -1,12 +1,12 @@
 # RFC 0001: Modules and imports
 
-- Status: Draft
+- Status: Draft, owner decisions recorded (section 11). Waiting for Codex review before the RFC is accepted.
 - Author: Claude Code
-- Owner decision date: (pending)
+- Owner decision date: 2026-12-17
 - Related issues: TheCodingKnyghtX/LYNX#1 (0.3.1 baseline)
-- Target release: 0.5.0, per `LYNX-Project-Roadmap.md` Phase 3. Nothing here should be implemented before the 0.3.1 correctness baseline is complete, and nothing should be implemented without owner approval.
+- Target release: 0.5.0, per `LYNX-Project-Roadmap.md` Phase 3. The 0.3.1 baseline shipped as `v0.3.1` on 2026-12-17. Implementation builds on the Phase 2 compiler stage split and starts only after the owner approves the final RFC.
 
-This is a draft for discussion. Every syntax choice below is a proposal; the owner decides. Section 11 lists the decisions needed.
+This is a draft for discussion. The owner made the decisions in section 11 on 2026-12-17, and they are recorded in `docs/decisions/0001-modules-and-imports.md`.
 
 ## 1. Problem and target users
 
@@ -43,8 +43,10 @@ import addTask from "./actions/tasks.lynx"
 
 - `import` lines are top-level declarations, like `state` or `use`. They are not indented and can appear anywhere at the top level, but the formatter and the documentation place them first.
 - Each name must be a **component** or an **action** declared at the top level of the imported file. Other names are an error.
-- An imported name behaves exactly as if it were declared in the importing file. It shares the same single namespace as every other declaration, so an import that clashes with a local declaration or with another import is an error.
+- In the importing file, an imported name works exactly as if it were declared there. It shares that file's namespace, so an import that clashes with a local declaration or with another import in the same file is an error.
 - Only the names listed are imported. A file must import every name it uses: names are not inherited from files further up or down the import chain.
+- Component and action names are **scoped to each file**. Two modules can each declare a helper with the same name, such as `Badge`, as long as no single file sees both. A name is looked up in the file that uses it: first among that file's own declarations, then among its imports. `state` and `computed` names come from the entry file and are visible everywhere (section 2.4).
+- Importing a declaration also brings in everything it depends on. If an imported `Card` uses a helper `Badge` that the entry file didn't import, `Badge` is still compiled into the output, bound to its own file's declaration.
 
 ### 2.2 Entry files and module files
 
@@ -204,20 +206,26 @@ The code number is a placeholder (section 6).
 The compiler stages in `AGENTS.md` gain one stage between parsing and plugin resolution:
 
 1. Normalize, tokenize, and parse the entry file.
-2. **Resolve imports:** load, parse, and check each module file, building an import graph and detecting cycles.
+2. **Resolve imports:** load, parse, and check each module file, building an import graph and detecting cycles. Each module is identified by its canonical identity (section 5.2), not by the text of the import path.
 3. Plugin resolution, per file (section 2.6).
-4. Semantic validation over the combined program, with every diagnostic attributed to the file it came from.
-5. CSS, HTML, and runtime generation into one standalone HTML file.
+4. **Link:** give each file its own symbol table and give every declaration a file-qualified identity, such as `components/card.lynx#Badge`. References resolve as section 2.1 describes. Every declaration reachable from the entry file is kept. This step replaces simply concatenating the files' documents, because the compiler's current program-wide name maps would reject same-named helpers in different files or bind them to the wrong declaration.
+5. Semantic validation over the linked program, with every diagnostic attributed to the file it came from.
+6. CSS, HTML, and runtime generation into one standalone HTML file.
 
-The generated runtime is unchanged. After resolution, a multi-file program becomes the same kind of single program the compiler handles today.
+Generation changes in two ways. The runtime machinery itself does not change.
+
+- **Unique action names.** Actions are emitted as top-level JavaScript functions today. In a linked program, each module's action names are made unique and deterministic, for example by adding the module's index in visit order. Components are inlined at compile time, so they need no runtime names.
+- **Unique event and binding sites.** Today an event or binding site is identified by its line number alone (`"event:" + line`, `"bind:" + line`). Two files with an event on the same line would then share `.once` and throttle state and focus-restoration keys. Generation must give every site a globally unique, deterministic ID that includes its file, for example the module index plus the line. Each AST node records the file it came from so that generation can do this.
 
 ### 5.2 Compiler API
 
 `compile`, `compileDetailed`, and `validate` stay compatible. New options are additive:
 
 - `options.filename`: the entry file's path, used for resolution and diagnostics.
-- `options.resolveImport(path, fromFile)`: a function that returns the source text of a module, or throws. The compiler never touches the filesystem itself, so it keeps working in the browser.
-- `options.files`: as an alternative to `resolveImport`, an object mapping project-relative paths to source text. This suits Studio and tests.
+- `options.resolveImport(path, fromFile)`: a function that returns `{ source, filename }` for a module, or throws. `filename` is the module's **canonical identity**, a normalized project-relative path. The CLI's resolver uses the real path after following symbolic links, so a link and a normal path to the same file give the same identity. `fromFile` is always the canonical identity of the importing file. The compiler never touches the filesystem itself, so it keeps working in the browser.
+- `options.files`: as an alternative to `resolveImport`, an object mapping project-relative paths to source text. This suits Studio and tests. Keys are normalized the same way: forward slashes, no `.` or `..` segments, and no leading `./`. A key is the module's canonical identity, so both modes build the same graph.
+
+The canonical identity is the single key used for module caching, style de-duplication, cycle detection, diagnostics, and resolving the module's own relative imports.
 
 If a program contains `import` and no resolver or file map is supplied, compilation fails with a clear diagnostic instead of guessing.
 
@@ -225,7 +233,7 @@ Diagnostics gain an optional `file` field. `LynxError.format(filename)` uses it 
 
 ### 5.3 Deterministic output
 
-Modules are visited depth-first in the order their `import` lines appear. The output order is: plugin styles, then each module's styles in post-order (dependencies first), then the entry file's styles. The same sources always produce byte-identical HTML, matching the existing determinism requirement.
+Modules are visited depth-first in the order their `import` lines appear, and each canonical identity is visited once. The output order is: plugin styles, then each module's styles in post-order (dependencies first), then the entry file's styles. The same sources always produce byte-identical HTML, matching the existing determinism requirement.
 
 ### 5.4 CLI
 
@@ -240,7 +248,7 @@ Studio edits one document today and has no file system. Options are in section 1
 
 ### 5.6 Plugins and the AST
 
-`transformDocument` would see the combined document. Its shape is already unstable, so plugin authors must retest. The document should record which file each declaration came from.
+`transformDocument` would see the linked document. Its shape is already unstable, so plugin authors must retest. Every declaration and node records the canonical identity of the file it came from.
 
 ## 6. Diagnostics and failure modes
 
@@ -304,22 +312,25 @@ This RFC needs a security review before implementation, as `AGENTS.md` requires 
 - Each `LNX8xx` diagnostic and `LNXW03`, including file attribution and the order of the cycle chain.
 - Path traversal attempts: `../` outside the root, absolute paths, URLs, symbolic links out of the root, and letter-case mismatches.
 - Deterministic output: compile the same project twice and compare bytes; style order with diamond-shaped imports.
+- Canonical identity: a symbolic link and a normal path that reach the same module. The module's styles appear once, its declarations are not duplicated, and a cycle through the link is still detected.
+- Linking: two modules that each declare a private helper with the same name both compile and bind correctly. A helper used by an imported component is kept even though the entry file doesn't import it. Same-named actions in two modules don't collide in the generated JavaScript.
+- Site identity: two modules with events (`.once`, throttle) and bindings on the same line. Hiding the first component conditionally must not transfer its event state or focus key to the second.
 - Plugins per file: an alias used in a module that declares `use`, and the error when it doesn't.
 - No-import programs: unchanged output for every example and test.
 - Studio Phase A diagnostic.
 
 **Documentation:** `SPEC.md` (grammar, rules, codes), `LANGUAGE-GUIDE.md` (a "Splitting your app into files" chapter), `CODE-HELP-GUIDE.md`, `README.md` (feature list and limits), `MIGRATION.md`, `CHANGELOG.md`, `PLUGIN-GUIDE.md` (per-file `use`), `AGENTS.md` (the `LNX8xx` family), and a new multi-file example project.
 
-## 11. Open questions
+## 11. Owner decisions
 
-These need the owner's decision. Each has a recommendation.
+The owner made these decisions on 2026-12-17. Each one takes the recommendation from the earlier draft.
 
-1. **Syntax.** `import Card from "./card.lynx"` (recommended), `from "./card.lynx" import Card`, or another form?
-2. **Exports.** Make all components and actions importable with no `export` keyword (recommended for now), or require `export` from the start?
-3. **State in modules.** Keep `state` and `computed` in the entry file only (recommended), or allow modules to declare state?
-4. **Implicit state dependencies.** Is a warning (`LNXW03`) enough when module code reads entry-file state, or should modules declare the state they expect?
-5. **Diagnostic family.** Approve a new `LNX8xx` family for modules?
-6. **Plugins.** Per-file `use` (recommended), or plugins declared once in the entry file for the whole project?
-7. **Studio.** Diagnostic only at first (recommended), multi-file Studio in the same release, or no Studio support until a separate Studio RFC?
-8. **Project root.** Without `lynx.config.json`, use the entry file's directory (recommended), or require a config file for any multi-file project?
-9. **Importing styles alone.** Should a file of shared styles be importable, for example `import styles from "./theme.lynx"`? The roadmap's example layout includes `styles/theme.lynx`. This draft doesn't support it yet.
+1. **Syntax:** `import Card from "./card.lynx"`, with several names separated by commas and no braces.
+2. **Exports:** Every top-level component and action in a module file can be imported. There is no `export` keyword in this version.
+3. **State in modules:** Only the entry file declares `state` and `computed`.
+4. **Implicit state dependencies:** The `LNXW03` warning is enough. Modules don't declare the state they expect.
+5. **Diagnostic family:** The new `LNX8xx` family for module resolution is approved. `AGENTS.md` must be updated when it is implemented.
+6. **Plugins:** Each file declares the plugins it uses with its own `use` lines.
+7. **Studio:** Phase A only. Studio shows a diagnostic saying imports need the CLI. Multi-file Studio needs its own design later.
+8. **Project root:** Without `lynx.config.json`, the project root is the entry file's directory.
+9. **Importing styles alone:** Yes, as a small follow-up after this RFC's first implementation. A file that contains only `styles:` can be imported so that shared themes such as `styles/theme.lynx` work. The exact form (for example, `import "./theme.lynx"` with no names) will be settled in a short addendum before it is built.

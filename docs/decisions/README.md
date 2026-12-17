@@ -11,4 +11,4 @@ Name each record `NNNN-short-title.md` and include:
 - **Alternatives considered:** what was rejected, and why
 - **Consequences:** what changes, and what follow-up work it creates
 
-No decisions have been recorded yet.
+- [0001: Modules and imports](0001-modules-and-imports.md)
