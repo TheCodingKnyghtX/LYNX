@@ -39,6 +39,7 @@ assert.strictEqual(els.docsResults.hidden,true,'clearing documentation search sh
 assert(els.preview.src.startsWith('blob:test-'));
 assert(blobs.get(els.preview.src).text.includes('channel:"lynx-preview"'));
 assert(blobs.get(els.preview.src).text.includes('LYNX Component Dashboard'));
+assert.strictEqual(els.fileName.textContent,'component-dashboard.lynx','default example should show its own filename');
 const previewDocument=blobs.get(els.preview.src).text;
 const previewScripts=[...previewDocument.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(match=>match[1]);
 assert.strictEqual(previewScripts.length,2,'preview should contain app runtime and Studio bridge');

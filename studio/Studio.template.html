@@ -310,7 +310,7 @@ view:
   window.addEventListener("beforeunload",event=>{ if(!isDirty)return; event.preventDefault(); event.returnValue=""; });
   clearRuntime();
   const recoveredName=safeStorageGet(FILE_NAME_KEY)||"untitled.lynx", recovered=recoveredSource(); if(recovered!==null){source.value=recovered;setDirty(true);toast("Recovered your last source");} else {source.value=EXAMPLES["component-dashboard"].source;setDirty(false);}
-  setFilename(recovered!==null?recoveredName:"untitled.lynx"); updateEditorChrome(); run({manual:false});
+  setFilename(recovered!==null?recoveredName:"component-dashboard.lynx"); updateEditorChrome(); run({manual:false});
 })();
 </script>
 </body>

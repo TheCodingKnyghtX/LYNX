@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Studio
+
+- On first load, Studio now names the default example `component-dashboard.lynx` instead of `untitled.lynx`, matching the Examples menu (#12).
+
 ## 0.3.1 — 2026-12-17
 
 Correctness baseline release. No LYNX syntax changes. One diagnostic code changed: see the migration guide.
