@@ -1,6 +1,6 @@
-# LYNX 0.3.0 Language Specification
+# LYNX 0.3.1 Language Specification
 
-This document defines the implemented LYNX 0.3.0 prototype. `README.md` is the overview, `LANGUAGE-GUIDE.md` is the tutorial, and this file is the compact implementation reference.
+This document defines the implemented LYNX 0.3.1 prototype. `README.md` is the overview, `LANGUAGE-GUIDE.md` is the tutorial, and this file is the compact implementation reference.
 
 ## Lexical rules
 

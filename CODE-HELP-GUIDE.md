@@ -1,4 +1,4 @@
-# LYNX 0.3.0 Code Help Guide
+# LYNX 0.3.1 Code Help Guide
 
 This is the quick coding reference. Read `LANGUAGE-GUIDE.md` for the full tutorial and `SPEC.md` for the compact language specification and diagnostic codes.
 

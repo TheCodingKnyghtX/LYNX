@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 — 2026-12-17
+
+Correctness baseline release. No LYNX syntax changes. One diagnostic code changed: see the migration guide.
 
 ### Documentation
 

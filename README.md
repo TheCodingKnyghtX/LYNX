@@ -6,7 +6,7 @@ LYNX combines page structure, CSS-like styling, reactive state, reusable compone
 
 A `.lynx` file compiles into portable, standalone HTML that opens in a normal browser. The generated application does not require a proprietary server, hosted compiler, or framework-specific deployment service.
 
-> **Project status:** LYNX 0.3.0 is an experimental working prototype. It is suitable for development, learning, and evaluation, but it has not received a production security audit. Review and test generated output before deployment, and only compile LYNX source and plugins you trust.
+> **Project status:** LYNX 0.3.1 is an experimental working prototype. It is suitable for development, learning, and evaluation, but it has not received a production security audit. Review and test generated output before deployment, and only compile LYNX source and plugins you trust.
 
 ## Why LYNX?
 
@@ -177,7 +177,7 @@ const validation = LYNX.validate(source);
 const formatted = LYNX.format(source);
 ```
 
-Public APIs in 0.3.0 include:
+Public APIs in 0.3.1 include:
 
 - `compile(source, options)`
 - `compileDetailed(source, options)`

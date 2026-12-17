@@ -25,10 +25,10 @@ function rootMock() {
   };
 }
 (async () => {
-  assert.strictEqual(LYNX.version, "0.3.0");
+  assert.strictEqual(LYNX.version, "0.3.1");
   const source = fs.readFileSync(path.join(__dirname, "../examples/component-dashboard.lynx"), "utf8");
   const result = LYNX.compileDetailed(source);
-  assert(result.html.includes("LYNX 0.3.0"));
+  assert(result.html.includes("LYNX 0.3.1"));
   assert(result.html.includes("Created by a named action"));
   assert(result.html.includes("data-lynx-event-"));
   assert(result.html.includes("doubled = (count * 2)"));
@@ -97,5 +97,5 @@ function rootMock() {
   await new Promise(resolve => setImmediate(resolve));
   assert(onceRoot.innerHTML.includes(">1</button>"), ".once should remain consumed after rerender");
 
-  console.log("LYNX 0.3.0 tests passed.");
+  console.log("LYNX 0.3.1 tests passed.");
 })().catch(error => { console.error(error && error.format ? error.format("test.lynx") : error); process.exit(1); });
