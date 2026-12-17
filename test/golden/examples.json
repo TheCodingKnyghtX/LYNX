@@ -1,0 +1,35 @@
+{
+  "chess.lynx": {
+    "warnings": [],
+    "plugins": []
+  },
+  "component-dashboard.lynx": {
+    "warnings": [],
+    "plugins": []
+  },
+  "counter.lynx": {
+    "warnings": [],
+    "plugins": []
+  },
+  "events-and-forms.lynx": {
+    "warnings": [],
+    "plugins": []
+  },
+  "keyboard-tester.lynx": {
+    "warnings": [],
+    "plugins": []
+  },
+  "plugin-toolkit.lynx": {
+    "warnings": [],
+    "plugins": [
+      {
+        "name": "lynx-toolkit",
+        "version": "1.0.0"
+      }
+    ]
+  },
+  "todo.lynx": {
+    "warnings": [],
+    "plugins": []
+  }
+}

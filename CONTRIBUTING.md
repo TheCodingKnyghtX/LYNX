@@ -48,6 +48,12 @@ Mock and VM tests do not prove real-browser behavior. Say exactly which browsers
 
 The test uses the bundled toolkit plugin and compiles examples without running the generated page.
 
+### Golden output files
+
+`npm test` checks that every example in `examples/` still compiles to exactly the HTML saved in `test/golden/examples/`, and that each input in `test/golden/diagnostic-cases.js` still gives exactly the diagnostic or warnings saved in `test/golden/diagnostics.json`. This is the safety net for the 0.4.0 compiler split (#19).
+
+If a test fails because you meant to change output or a diagnostic, run `node scripts/update-golden.js` and explain the diff in your pull request. Adding an example also needs this step. Never update golden files just to make a failing test pass.
+
 ## Pull requests
 
 Changes reach `main` only through pull requests. A significant pull request states the problem, the behavior before and after, the files changed, the tests and commands run with their results, compatibility and security impact, known limitations, and any decisions needed from the project owner. When practical, one agent authors a change and the other reviews it.
