@@ -2,9 +2,14 @@
 
 ## Unreleased
 
+### Fixes
+
+- Element names that match built-in JavaScript object properties, such as `constructor`, `toString` or `valueOf`, now compile as ordinary elements instead of failing with the internal error `LNX999`. A plugin can now also define an alias with one of those names. Found by the new fuzz test (#19).
+
 ### Testing
 
 - Added golden output tests. Every example's compiled HTML, and a representative input for each diagnostic code, are now saved and compared on every test run (#19).
+- Added a fuzz test that compiles thousands of randomly changed programs on every test run. It checks that the compiler never crashes, hangs or reports `LNX999`, and that generated pages stay well formed (#19).
 - Added tests that plugin transforms run before semantic validation: a plugin can supply a component the page uses, and mistakes a plugin introduces are still reported (#19).
 
 ### Studio

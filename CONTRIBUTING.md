@@ -54,6 +54,12 @@ The test uses the bundled toolkit plugin and compiles examples without running t
 
 If a test fails because you meant to change output or a diagnostic, run `node scripts/update-golden.js` and explain the diff in your pull request. Adding an example also needs this step. Never update golden files just to make a failing test pass.
 
+### Fuzz test
+
+`npm test` also runs `test/fuzz.js`. It makes 5,000 small, random changes to the examples and golden cases, using a fixed seed, and compiles each result. The compiler must never crash, hang (2 seconds per input, timed from a separate process), or report the internal error `LNX999`. Any page it produces must keep exactly one stylesheet and one runtime script, and that script must parse.
+
+A failure prints the seed, the input number and a replay command, for example `node test/fuzz.js --seed 20261217 --index 42`. To search further, run `node test/fuzz.js --seed <any number> --count 50000`. Fix the bug and add a regression test for it. Do not change the seed to make CI pass.
+
 ## Pull requests
 
 Changes reach `main` only through pull requests. A significant pull request states the problem, the behavior before and after, the files changed, the tests and commands run with their results, compatibility and security impact, known limitations, and any decisions needed from the project owner. When practical, one agent authors a change and the other reviews it.
