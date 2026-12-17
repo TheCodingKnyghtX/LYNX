@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Testing
+
+- Added golden output tests. Every example's compiled HTML, and a representative input for each diagnostic code, are now saved and compared on every test run (#19).
+- Added tests that plugin transforms run before semantic validation: a plugin can supply a component the page uses, and mistakes a plugin introduces are still reported (#19).
+
 ### Studio
 
 - On first load, Studio now names the default example `component-dashboard.lynx` instead of `untitled.lynx`, matching the Examples menu (#12).
