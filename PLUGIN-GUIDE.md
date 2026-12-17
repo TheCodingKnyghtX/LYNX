@@ -6,7 +6,7 @@ LYNX plugins are trusted JavaScript objects that extend compilation and generate
 
 A LYNX file opts in explicitly:
 
-```lynx
+```lynx declarations
 use "lynx-toolkit"
 ```
 

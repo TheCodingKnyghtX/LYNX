@@ -67,7 +67,7 @@ Aliases include `box`, `row`, `column`, `stack`, `title`, `subtitle`, `text`, `l
 
 Use `{expression}` inside text or quoted attributes:
 
-```lynx
+```lynx view
 text: "Hello, {user.name}. Total: {items.length}."
 button:
   @class: {active ? "active" : "inactive"}
@@ -78,7 +78,7 @@ Expressions use JavaScript-compatible syntax. Keep source trusted because event 
 
 ## State and computed values
 
-```lynx
+```lynx declarations
 state count = 0
 state items = ["one", "two"]
 computed total = items.length
@@ -89,7 +89,7 @@ computed label = count === 1 ? "click" : "clicks"
 
 ## Conditions and loops
 
-```lynx
+```lynx view
 if signedIn:
   text: "Welcome"
 else if loading:
@@ -121,7 +121,7 @@ Component names must begin with an uppercase letter. Required props have no defa
 
 ## Actions
 
-```lynx
+```lynx declarations
 action addItem(label):
   append label to items
 
@@ -149,7 +149,7 @@ A valid one-line JavaScript statement can also be used.
 
 ## Events
 
-```lynx
+```lynx view
 button:
   on click.prevent:
     increment count
@@ -169,7 +169,7 @@ Modifiers include `.prevent`, `.stop`, `.once`, `.capture`, `.passive`, `.self`,
 
 ## Binding
 
-```lynx
+```lynx input-view
 field:
   bind value.trim: name
 field:
@@ -184,7 +184,7 @@ Modifiers: `.trim`, `.number`, and `.lazy`.
 
 ## Styling
 
-```lynx
+```lynx declarations
 styles:
   .card:
     padding: 1rem
@@ -227,7 +227,7 @@ npm run build:studio
 
 ## Directional event filters
 
-```lynx
+```lynx view
 button:
   on keydown.left:
     log "Left Arrow"
