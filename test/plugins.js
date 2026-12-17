@@ -44,4 +44,22 @@ const validAlias={tag:"div"};
 assert.throws(()=>LYNX.registerPlugin({name:"invalid",aliases:{valid:validAlias,invalid:{tag:"BAD"}}}),e=>e.code==="LNX702");
 assert.deepStrictEqual(validAlias,{tag:"div"});
 assert(!LYNX.listPlugins().some(x=>x.name==="invalid"));
+// Inherited and non-enumerable alias fields that pass validation must survive the copy, as they did before.
+const inheritedAlias=Object.create({tag:"section",classes:["inherited"]});
+const hiddenAlias=Object.defineProperty({},"tag",{value:"aside"});
+Object.defineProperty(hiddenAlias,"classes",{value:["hidden"]});
+const shapedPlugin={name:"demo",aliases:{panel:inheritedAlias,drawer:hiddenAlias}};
+const shapedHtml=LYNX.compile('use "demo"\nview:\n  panel: "Hello"\n  drawer: "World"',{plugins:[shapedPlugin]});
+assert(shapedHtml.includes('<section class="inherited">'),"inherited alias tag and classes are kept");
+assert(shapedHtml.includes('<aside class="hidden">'),"non-enumerable alias tag and classes are kept");
+assert(!shapedHtml.includes("<undefined"));
+assert.deepStrictEqual(Object.keys(inheritedAlias),[]);
+assert.deepStrictEqual(Object.keys(hiddenAlias),[]);
+const registeredShaped=LYNX.registerPlugin(shapedPlugin);
+try {
+  assert.strictEqual(registeredShaped.aliases.panel.tag,"section");
+  assert.deepStrictEqual(registeredShaped.aliases.drawer.classes,["hidden"]);
+} finally {
+  LYNX.unregisterPlugin("demo");
+}
 console.log("Plugin API and lynx-toolkit tests passed.");
