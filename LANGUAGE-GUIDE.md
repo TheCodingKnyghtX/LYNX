@@ -128,7 +128,7 @@ Use spaces, not tabs. Tabs in indentation are an error (`LNX101`). The formatter
 
 A line whose first non-space characters are `//` is ignored:
 
-```lynx
+```lynx declarations
 // This is a comment.
 state count = 0
 ```
@@ -137,7 +137,7 @@ Comments at the end of a line of code are not supported.
 
 ## Page metadata
 
-```lynx
+```lynx declarations
 page "Inventory dashboard"
 lang "en"
 ```
@@ -150,7 +150,7 @@ If `page` is omitted, LYNX uses `LYNX App` and reports warning `LNXW02`. If `lan
 
 State is mutable data that survives rerenders:
 
-```lynx
+```lynx declarations
 state count = 0
 state signedIn = false
 state user = { name: "Avery", role: "Editor" }
@@ -179,7 +179,7 @@ Use computed values for display logic. They are read-only and cannot be binding 
 
 Insert expressions with braces:
 
-```lynx
+```lynx view
 text: "Hello, {user.name}. You have {tasks.length} tasks."
 ```
 
@@ -187,7 +187,7 @@ Interpolated text is HTML-escaped by default, so ordinary values are never inter
 
 Expressions use JavaScript-compatible syntax:
 
-```lynx
+```lynx view
 text: "{count + 1}"
 text: "{signedIn ? 'Sign out' : 'Sign in'}"
 text: "{tasks.filter(task => task.done).length} complete"
@@ -231,7 +231,7 @@ Elements that cannot have content in HTML, such as `image`, `field`, `img`, `inp
 
 Element names accept CSS-like shorthand:
 
-```lynx
+```lynx view
 section#account.card.featured:
   title: "Account"
 ```
@@ -242,7 +242,7 @@ This produces a `section` with ID `account` and classes `card featured`. An elem
 
 Prefix HTML attributes with `@`:
 
-```lynx
+```lynx view
 link: "Documentation"
   @href: "/docs"
   @target: "_blank"
@@ -251,7 +251,7 @@ link: "Documentation"
 
 Use `{expression}` when the whole attribute is dynamic:
 
-```lynx
+```lynx view
 button: "Save"
   @disabled: {saving || !formValid}
   @class: {saving ? "button busy" : "button"}
@@ -262,22 +262,25 @@ Dynamic attribute values are escaped. An attribute whose value is `false`, `null
 
 Dynamic `class` attributes can be strings, arrays, or objects. They merge with shorthand classes such as `.card`:
 
-```lynx
-@class: {["button", active && "active"]}
-@class: {{ active: active, disabled: disabled }}
+```lynx view
+button:
+  @class: {["button", active && "active"]}
+button:
+  @class: {{ active: active, disabled: disabled }}
 ```
 
 Dynamic `style` attributes can use an object. Property names in camelCase become CSS names:
 
-```lynx
-@style: {{ color: textColor, fontSize: size + "px" }}
+```lynx view
+text:
+  @style: {{ color: textColor, fontSize: size + "px" }}
 ```
 
 Each attribute can be declared once per element.
 
 ## Conditional rendering
 
-```lynx
+```lynx view
 if score >= 90:
   text: "Excellent"
 else if score >= 70:
@@ -290,7 +293,7 @@ else:
 
 ## Loops
 
-```lynx
+```lynx view
 each task, taskIndex in tasks:
   article.task:
     text: "{taskIndex + 1}. {task.title}"
@@ -298,7 +301,7 @@ each task, taskIndex in tasks:
 
 The index name is optional and defaults to `index`:
 
-```lynx
+```lynx view
 each user in users:
   text: "{index}: {user.name}"
 ```
@@ -309,19 +312,25 @@ Arrays and other iterable values are supported. Plain objects loop over `[key, v
 
 Components are reusable view blocks. Component names must begin with a capital letter.
 
-```lynx
+```lynx declarations
 component Badge(label, tone = "neutral"):
   span:
     @class: {"badge " + tone}
     text: "{label}"
 ```
 
-Use the component by supplying props:
+Use the component in the view by supplying props:
 
 ```lynx
-Badge:
-  prop label: "Ready"
-  prop tone: "success"
+component Badge(label, tone = "neutral"):
+  span:
+    @class: {"badge " + tone}
+    text: "{label}"
+
+view:
+  Badge:
+    prop label: "Ready"
+    prop tone: "success"
 ```
 
 Required props have no default value. The compiler reports a missing (`LNX510`) or unknown (`LNX508`) prop. A default value can refer to earlier props.
@@ -353,7 +362,7 @@ Components can use other components. Direct or indirect recursive component cycl
 
 Define reusable behavior at the top level:
 
-```lynx
+```lynx declarations
 action addTask(label):
   tasks = [...tasks, { title: label, done: false }]
 
@@ -364,7 +373,7 @@ action reset():
 
 Call actions from events like normal functions:
 
-```lynx
+```lynx view
 button: "Add task"
   on click:
     addTask("New task")
@@ -396,7 +405,7 @@ Event, action, and `ready:` blocks accept these readable shortcuts. Each shortcu
 
 A line that is not a built-in action is treated as a JavaScript-compatible statement:
 
-```lynx
+```lynx action
 items = items.filter(item => item.active)
 user.profile.name = event.target.value
 ```
@@ -407,7 +416,7 @@ Plugins can add more action words. See `PLUGIN-GUIDE.md`.
 
 Attach an event beneath an element:
 
-```lynx
+```lynx view
 button: "Save"
   on click:
     set saved = true
@@ -423,7 +432,7 @@ For an element keyboard event, the element needs keyboard focus. Use an input, a
 
 Append modifiers with periods:
 
-```lynx
+```lynx view
 form:
   on submit.prevent:
     saveForm()
@@ -454,7 +463,7 @@ These combinations are errors: `.passive` with `.prevent`, `.debounce` with `.th
 
 Global listeners are removed and reattached safely when the view rerenders:
 
-```lynx
+```lynx view
 main:
   on window resize.throttle(100):
     set width = window.innerWidth
@@ -468,7 +477,7 @@ In LYNX Studio, click inside the preview or select **Focus preview** before test
 
 Dispatch a bubbling event:
 
-```lynx
+```lynx view
 button:
   on click:
     dispatch "profile-saved" with user
@@ -476,7 +485,7 @@ button:
 
 Listen on an ancestor:
 
-```lynx
+```lynx view
 section:
   on profile-saved:
     log event.detail
@@ -488,7 +497,7 @@ Two-way binding keeps an input property synchronized with mutable state.
 
 Automatic property selection uses `checked` for checkboxes and radio buttons, and `value` otherwise:
 
-```lynx
+```lynx input-view
 field:
   @type: "text"
   bind: name
@@ -496,7 +505,7 @@ field:
 
 Explicit property:
 
-```lynx
+```lynx input-view
 field:
   @type: "checkbox"
   bind checked: accepted
@@ -504,11 +513,15 @@ field:
 
 Binding modifiers:
 
-```lynx
-bind value.trim: username
-bind value.number: age
-bind value.lazy: searchQuery
-bind value.trim.lazy: email
+```lynx input-view
+field:
+  bind value.trim: username
+field:
+  bind value.number: age
+field:
+  bind value.lazy: searchQuery
+field:
+  bind value.trim.lazy: email
 ```
 
 - `.trim` removes surrounding whitespace before updating state.
@@ -521,7 +534,7 @@ Bindings must target `state`. Computed values and component props are read-only.
 
 Styles use normal CSS properties with indentation instead of braces and semicolons:
 
-```lynx
+```lynx declarations
 styles:
   body:
     margin: 0
@@ -539,7 +552,7 @@ Nested selectors containing `&` replace `&` with the parent selector. Other nest
 
 Common at-rules are supported:
 
-```lynx
+```lynx declarations
 styles:
   @media (max-width: 600px):
     .grid:
@@ -552,7 +565,7 @@ At-rules such as `@font-face` can hold declarations directly. LYNX is not a comp
 
 `ready:` runs once after the first render:
 
-```lynx
+```lynx declarations
 ready:
   log "Application started"
   set startedAt = Date.now()
@@ -569,7 +582,17 @@ Compiler errors include:
 - The source line with a caret marking the location
 - A practical hint when available
 
-Example command-line output:
+For example, combining `.passive` and `.prevent` on the same event fails:
+
+```lynx-error LNX303
+page "Scroll example"
+view:
+  main:
+    on scroll.passive.prevent:
+      log "Scrolling"
+```
+
+The CLI reports:
 
 ```text
 app.lynx:4:5 - LNX303 An event cannot be both passive and prevent its default action.
@@ -673,7 +696,7 @@ Plugins are trusted JavaScript extensions. A plugin can add lowercase element al
 
 Activate a loaded plugin in source:
 
-```lynx
+```lynx declarations
 use "lynx-toolkit"
 ```
 

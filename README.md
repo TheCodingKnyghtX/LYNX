@@ -197,7 +197,7 @@ Plugins are trusted JavaScript extensions. A plugin can contribute element alias
 
 A source file opts in explicitly:
 
-```lynx
+```lynx declarations
 use "lynx-toolkit"
 ```
 

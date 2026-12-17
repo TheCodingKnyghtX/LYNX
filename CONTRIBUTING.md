@@ -37,6 +37,17 @@ npm run build:studio
 
 Mock and VM tests do not prove real-browser behavior. Say exactly which browsers you used, if any.
 
+### Code samples in documentation
+
+`npm test` compiles LYNX fences in the guides listed in `test/docs-samples.js`. Add new guides to that list when their examples are ready for CI.
+
+- Use `lynx` for a complete program.
+- Use `lynx declarations` for top-level declarations without a view, `lynx view` for view content, or `lynx action` for statements that belong inside an event.
+- Use `lynx input-view` for fragments that use the guide's input-binding state. The test supplies the declarations listed in `inputState`.
+- Use `lynx-error LNXnnn` for an intentional compiler error, substituting the expected code. A fragment can add its context after the code, for example `lynx-error LNX308 view`.
+
+The test uses the bundled toolkit plugin and compiles examples without running the generated page.
+
 ## Pull requests
 
 Changes reach `main` only through pull requests. A significant pull request states the problem, the behavior before and after, the files changed, the tests and commands run with their results, compatibility and security impact, known limitations, and any decisions needed from the project owner. When practical, one agent authors a change and the other reviews it.
