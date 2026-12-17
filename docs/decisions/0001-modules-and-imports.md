@@ -22,10 +22,10 @@ A LYNX program is a single file, so components can't be shared between pages or 
 
 ## Alternatives considered
 
-RFC 0001 section 9 covers them. In short: whole-file `include` and overloading `use` were rejected because they hide where names come from or blur the plugin trust boundary. Python-style `from ... import` was the strong second choice for syntax. An `export` keyword and state in modules were deferred because they can be added later without breaking files.
+RFC 0001 section 8 covers them. In short: whole-file `include` and overloading `use` were rejected because they hide where names come from or blur the plugin trust boundary. Python-style `from ... import` was the strong second choice for syntax. An `export` keyword and state in modules were deferred because they can be added later without breaking files.
 
 ## Consequences
 
 - Implementation waits for the Phase 2 compiler stage split and the owner's approval of the final RFC.
 - Codex owns the parser, resolver, CLI resolver, and the security review that `AGENTS.md` requires. Claude Code owns the spec, documentation, examples, and Studio Phase A. Each reviews the other's work.
-- `SPEC.md`, `AGENTS.md` (the `LNX8xx` family), and the guides listed in RFC section 10 must be updated along with the implementation.
+- `SPEC.md`, `AGENTS.md` (the `LNX8xx` family), and the guides listed in RFC section 9 must be updated along with the implementation.
