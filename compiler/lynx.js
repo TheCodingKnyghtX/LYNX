@@ -22,7 +22,10 @@
     if (!plugin || typeof plugin !== "object") throw new LynxError("A plugin must export an object.", { code: "LNX700" });
     if (!/^[a-z][a-z0-9-]*$/.test(plugin.name || "")) throw new LynxError("A plugin needs a lowercase kebab-case name.", { code: "LNX700", hint: "Example: lynx-toolkit" });
     const value={...plugin,version:String(plugin.version||"0.0.0"),aliases:plugin.aliases||{},actions:plugin.actions||{},styles:String(plugin.styles||""),runtime:String(plugin.runtime||"")};
-    for(const [name,alias] of Object.entries(value.aliases)){ if(!/^[a-z][\w-]*$/.test(name)||!alias||typeof alias!=="object"||!/^[a-z][\w-]*$/.test(alias.tag||"")) throw new LynxError(`Plugin ${value.name} has an invalid alias “${name}”.`,{code:"LNX702"}); alias.classes=Array.isArray(alias.classes)?alias.classes.map(String):[]; }
+    value.aliases=Object.fromEntries(Object.entries(value.aliases).map(([name,alias])=>{
+      if(!/^[a-z][\w-]*$/.test(name)||!alias||typeof alias!=="object"||!/^[a-z][\w-]*$/.test(alias.tag||"")) throw new LynxError(`Plugin ${value.name} has an invalid alias “${name}”.`,{code:"LNX702"});
+      return [name,{...alias,classes:Array.isArray(alias.classes)?alias.classes.map(String):[]}];
+    }));
     for(const [name,fn] of Object.entries(value.actions)) if(!/^[a-z][\w-]*$/.test(name)||typeof fn!=="function") throw new LynxError(`Plugin ${value.name} has an invalid action “${name}”.`,{code:"LNX703"});
     return value;
   }

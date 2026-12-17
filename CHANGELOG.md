@@ -16,6 +16,7 @@
 ### Compiler
 
 - The `LNX518` recursive-component hint no longer refers to LYNX 0.2.
+- Plugin registration and compile-time plugin loading now normalize aliases without changing the caller's alias objects or class arrays.
 
 ## 0.3.0 — 2026-12-07
 
