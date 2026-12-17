@@ -246,6 +246,8 @@ Studio edits one document today and has no file system. Options are in section 1
 - **Phase A:** Studio shows a clear diagnostic that imports need the CLI.
 - **Phase B (later):** Studio gains an in-browser project with several named files, stored locally and passed through `options.files`. This needs its own UX design.
 
+The Phase B design is planned in TheCodingKnyghtX/LYNX#18. It covers Studio hosted on GitHub Pages as an installable app, then tabs for several files, then Open Folder. Those steps don't depend on this RFC and can ship before it. Its final step connects the Studio workspace to imports through `options.files` once this RFC is implemented.
+
 ### 5.6 Plugins and the AST
 
 `transformDocument` would see the linked document. Its shape is already unstable, so plugin authors must retest. Every declaration and node records the canonical identity of the file it came from.
