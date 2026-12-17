@@ -81,3 +81,33 @@ Existing source without `use` declarations remains compatible. Plugin source mus
 No LYNX source changes are required for the diagnostic-code split. An unrecognized view line (for example, `= oops` inside `view:`) now reports `LNX309` rather than `LNX307`. Incompatible event filters still report `LNX307`.
 
 If your editor integration, CI checks, or other tooling matches `LNX307` for malformed view lines, update that case to recognize `LNX309`. The diagnostic message, source location, and correction hint are unchanged.
+
+## Updating from 0.3.1 to 0.4.0 (unreleased)
+
+0.4.0 is still in development. These changes are on `main` so far.
+
+### New errors
+
+- **`LNX525`: block elements inside text lines.** `text:`, `title:`, `subtitle:`, `p` and `h1`–`h6` can now hold only inline elements such as `span:`, `link:` or `strong:`. Before, a nested `text:` or `box:` compiled, but the browser split it out of the paragraph, so styles and events landed on the wrong element. Move the inner element out as a sibling, or change the outer element to `box:`:
+
+  ```text
+  // Before (now LNX525)            // After
+  p:                                text: "{message}"
+    @class: "notice"                  @class: "notice"
+    text: "{message}"
+  ```
+
+- **`LNX526`: dynamic event-handler attributes.** `@onclick: {value}`, `@onerror: "…{value}…"` and other `@on…` attributes, plus `@srcdoc`, no longer accept dynamic values, because the browser would run the data as code or HTML. Use `on click:` blocks instead. Fixed text still works.
+- **`LNX110`**: blocks nested more than 200 levels deep. Before, this crashed with `LNX999`.
+- **`LNX111`**: a line containing the invisible characters U+2028 or U+2029. Before, this gave a confusing `LNX309` or `LNX602`.
+
+### Runtime safety
+
+- A dynamic URL attribute (`@href: {link}` and similar) or `go` value that is a `javascript:` or `vbscript:` URL is replaced with `about:blank#blocked`, and a warning is logged in the browser console. Fixed URL text is unchanged.
+- In a dynamic `@style` object, a value containing `;`, `{` or `}` is dropped, so data can't add extra CSS declarations.
+
+### Other fixes
+
+- Element names such as `constructor`, `toString` and `valueOf` compile as ordinary elements instead of crashing with `LNX999`.
+- A tab inside text (not in the indentation) no longer counts as a tab-indentation error.
+- `lynx build app.lynx -o app.lynx` now refuses to overwrite the source file.

@@ -6,7 +6,9 @@ This document defines the implemented LYNX 0.3.1 prototype. `README.md` is the o
 
 - Source is UTF-8 text.
 - Newlines are normalized to LF.
-- Tabs in indentation are errors.
+- Tabs in indentation are errors. Tabs elsewhere in a line are kept.
+- U+2028 and U+2029 (invisible line separators) are errors anywhere in a line.
+- Blocks can be nested at most 200 levels deep.
 - Blank lines and full-line `//` comments (lines whose first non-space characters are `//`) are ignored by the parser. End-of-line comments are not supported.
 - Blocks are determined by increasing indentation.
 - Identifiers follow JavaScript identifier-like ASCII syntax: `[A-Za-z_$][\w$]*`.
@@ -46,7 +48,7 @@ component-use   := ComponentName ":" component-child-block
 slot            := "slot" | "slot:"
 ```
 
-Element children may include elements, components, conditions, loops, attributes, bindings, and events. An element may have inline text, a child block, or both. Void HTML elements (`area`, `base`, `br`, `col`, `embed`, `hr`, `img`, `input`, `link`, `meta`, `param`, `source`, `track`, `wbr`, and aliases that produce them) cannot have text or element children.
+Element children may include elements, components, conditions, loops, attributes, bindings, and events. An element may have inline text, a child block, or both. `p`, `h1`–`h6` and aliases that produce them (`text`, `title`, `subtitle`) can contain only inline elements. A block element among their children (for example `div`, `p`, `section`, `ul` or `table`, directly or through `if`, `each` or a component whose content is block-level) is `LNX525`, because browsers would move it out of the paragraph or heading. Void HTML elements (`area`, `base`, `br`, `col`, `embed`, `hr`, `img`, `input`, `link`, `meta`, `param`, `source`, `track`, `wbr`, and aliases that produce them) cannot have text or element children.
 
 `each` iterates arrays and other iterables. Plain objects iterate their `[key, value]` entries, and `null` or `undefined` produce no items. When the index name is omitted, it is `index`. `else if` and `else` must immediately follow an `if` or `else if` at the same indentation.
 
@@ -83,7 +85,7 @@ value     := "{" expression "}" | quoted-or-plain-text
 
 Attributes belong to HTML elements. Props belong to component uses. Quoted text supports `{expression}` interpolation. Each attribute name may appear once per element.
 
-A dynamic attribute value of `false`, `null`, or `undefined` omits the attribute; `true` writes it without a value. A dynamic `class` value may be a string, array, or object of class names to Booleans. A dynamic `style` value may be an object whose camelCase keys become CSS property names.
+Attributes whose names start with `on` followed by a letter (event handlers) and `@srcdoc` cannot use a dynamic value (`{expression}` or text with `{interpolation}`), because the browser would run the value as code or HTML (`LNX526`). Use `on event:` blocks instead. In URL attributes (`href`, `src`, `action`, `formaction`, `xlink:href`, `poster`, `cite`, `data`, `background`, `manifest`, `codebase`), a dynamic value that is a `javascript:` or `vbscript:` URL is replaced with `about:blank#blocked` at runtime, and a warning is logged. Browsers ignore case, control characters and spaces in the scheme, so the check does too. Fixed URL text is not changed. In a dynamic `style` object, a value containing `;`, `{` or `}` is dropped. A dynamic attribute value of `false`, `null`, or `undefined` omits the attribute; `true` writes it without a value. A dynamic `class` value may be a string, array, or object of class names to Booleans. A dynamic `style` value may be an object whose camelCase keys become CSS property names.
 
 ## Components
 
@@ -129,7 +131,7 @@ Action blocks (`action`, `on`, and `ready:`) are compiled line by line. Each lin
 | `clear name` | `[]` if `name` is an array, otherwise `""` |
 | `show expression` | `alert(expression)` |
 | `log expression` | `console.log(expression)` |
-| `go expression` | `window.location.href = expression` |
+| `go expression` | `window.location.href = expression`, with `javascript:` and `vbscript:` URLs replaced by `about:blank#blocked` |
 | `dispatch name with detail` | Bubbling `CustomEvent` from the current event target, or the LYNX root |
 | `prevent` | `preventDefault()` on the current event, when cancelable |
 | `stop` | `stopPropagation()` on the current event |
@@ -188,6 +190,8 @@ A diagnostic can include severity, code, message, line, column, end column, and 
 | `LNX107` | A block header has no indented block |
 | `LNX108` | More than one `page` declaration |
 | `LNX109` | More than one `lang` declaration |
+| `LNX110` | Blocks nested more than 200 levels deep |
+| `LNX111` | Invisible Unicode line separator (U+2028 or U+2029) in a line |
 | `LNX201` | Unexpected indentation between style selectors |
 | `LNX202` | Style selector without a trailing colon |
 | `LNX203` | Unexpected indentation inside a style rule |
@@ -228,6 +232,8 @@ A diagnostic can include severity, code, message, line, column, end column, and 
 | `LNX522` | Repeated binding modifier |
 | `LNX523` | Repeated attribute |
 | `LNX524` | ID declared by both shorthand and `@id` |
+| `LNX525` | Block element inside `text:`, `title:`, `subtitle:`, `p` or `h1`–`h6` |
+| `LNX526` | Dynamic value on an event-handler attribute (`@on…`) or `@srcdoc` |
 | `LNX601` | Invalid expression |
 | `LNX602` | Invalid statement code |
 | `LNX603` | Generated runtime JavaScript is invalid |

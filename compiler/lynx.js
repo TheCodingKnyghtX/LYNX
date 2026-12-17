@@ -14,6 +14,31 @@
     text: { tag: "p", classes: [] }, title: { tag: "h1", classes: [] }, subtitle: { tag: "h2", classes: [] },
     link: { tag: "a", classes: [] }, image: { tag: "img", classes: [] }, field: { tag: "input", classes: [] }
   });
+  const MAX_DEPTH = 200;
+  // Attributes whose value the browser runs as JavaScript or parses as HTML.
+  const CODE_ATTRIBUTE = /^(?:on[a-z]|srcdoc$)/i;
+  // Attributes that hold a URL; dynamic values are checked at runtime by __url.
+  const URL_ATTRIBUTES = new Set(["href", "src", "action", "formaction", "xlink:href", "poster", "cite", "data", "background", "manifest", "codebase"]);
+  // Elements whose content model is phrasing content only (HTML: <p>, <h1>-<h6>).
+  const PHRASING_ONLY = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6"]);
+  // Elements that are flow (block) content and cannot appear inside phrasing-only elements.
+  const BLOCK_TAGS = new Set(["address", "article", "aside", "blockquote", "details", "dialog", "div", "dl", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "hr", "li", "main", "menu", "nav", "ol", "p", "pre", "search", "section", "summary", "table", "ul"]);
+  function isDynamicValue(value) {
+    const trimmed = value.trim(); if (/^\{[\s\S]+\}$/.test(trimmed)) return true;
+    const unquoted = stripQuotes(trimmed); return (unquoted !== trimmed || /^['"`]/.test(trimmed)) && /\{[^{}]+\}/.test(unquoted);
+  }
+  // First block-level element among view children, looking through if/each and into
+  // components whose top-level content is block-level.
+  function findBlockChild(children, componentMap, seen = new Set()) {
+    for (const child of children) {
+      if (["if", "elseif", "else", "each"].includes(child.type)) { const found = findBlockChild(child.children, componentMap, seen); if (found) return found; continue; }
+      if (child.type !== "element") continue;
+      if (BLOCK_TAGS.has(child.tag)) return child;
+      const component = componentMap.get(child.originalTag);
+      if (component && !seen.has(component.name)) { seen.add(component.name); const found = findBlockChild(component.children, componentMap, seen); if (found) return child; }
+    }
+    return null;
+  }
   const RESERVED = new Set(["event", "window", "document", "console", "alert", "__root", "__render", "__queueRender", "__dispatch", "__report"]);
   const JS_RESERVED = new Set(["await", "break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete", "do", "else", "enum", "export", "extends", "false", "finally", "for", "function", "if", "implements", "import", "in", "instanceof", "interface", "let", "new", "null", "package", "private", "protected", "public", "return", "static", "super", "switch", "this", "throw", "true", "try", "typeof", "undefined", "var", "void", "while", "with", "yield", "arguments", "eval"]);
   const KEY_FILTERS = { enter: "Enter", escape: "Escape", esc: "Escape", space: " ", tab: "Tab", up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", delete: "Delete", backspace: "Backspace" };
@@ -114,14 +139,21 @@
   }
 
   function tokenize(source, context) {
-    const result = [];
+    const result = []; const open = [];
     for (let i = 0; i < context.rawLines.length; i += 1) {
       const raw = context.rawLines[i];
-      if (raw.includes("\t")) throw errorAt(context, "LNX101", "Tabs are not allowed for indentation.", i + 1, raw.indexOf("\t") + 1, "Replace tabs with spaces. The formatter uses two spaces per level.");
-      if (/\s+$/.test(raw) && raw.trim()) warningAt(context, "LNXW01", "Trailing whitespace.", i + 1, raw.length, "Run Format in the playground.");
+      const lead = raw.match(/^[ \t]*/)[0];
+      if (lead.includes("\t")) throw errorAt(context, "LNX101", "Tabs are not allowed for indentation.", i + 1, lead.indexOf("\t") + 1, "Replace tabs with spaces. The formatter uses two spaces per level.");
+      const separator = raw.search(/[\u2028\u2029]/);
+      if (separator >= 0) throw errorAt(context, "LNX111", "This line contains an invisible Unicode line separator (U+2028 or U+2029).", i + 1, separator + 1, "Delete the invisible character. To show one in text, write {\"\\u2028\"}.");
+      if (/\s$/.test(raw) && raw.trim()) warningAt(context, "LNXW01", "Trailing whitespace.", i + 1, raw.length, "Run Format in the playground.");
       if (!raw.trim() || raw.trimStart().startsWith("//")) continue;
       const indent = raw.match(/^ */)[0].length;
       const text = raw.trim();
+      // Track open blocks so absurdly deep nesting is a clear error, not a stack overflow.
+      while (open.length && open[open.length - 1] >= indent) open.pop();
+      open.push(indent);
+      if (open.length > MAX_DEPTH) throw errorAt(context, "LNX110", `Blocks are nested more than ${MAX_DEPTH} levels deep.`, i + 1, indent + 1, "Move deeply nested content into a component, or flatten the structure.");
       result.push({ indent, text, raw, line: i + 1, column: indent + 1 });
     }
     return result;
@@ -414,8 +446,9 @@
         for (const mod of bind.modifiers) if (!["trim", "number", "lazy"].includes(mod)) throw errorAt(context, "LNX513", `Unknown binding modifier “${mod}”.`, bind.line, 1, "Use trim, number, or lazy.");
       }
       const attributeNames = new Set();
-      for (const attr of attrs) { if (attributeNames.has(attr.name)) throw errorAt(context, "LNX523", `Attribute @${attr.name} is declared more than once.`, attr.line, 1, "Keep one value for each attribute."); if (attr.name === "id" && node.id) throw errorAt(context, "LNX524", "The element ID is declared in both shorthand and @id.", attr.line, 1, "Keep either #id or @id, not both."); attributeNames.add(attr.name); validateValue(attr.value, context, attr.line, `attribute @${attr.name}`); }
+      for (const attr of attrs) { if (attributeNames.has(attr.name)) throw errorAt(context, "LNX523", `Attribute @${attr.name} is declared more than once.`, attr.line, 1, "Keep one value for each attribute."); if (attr.name === "id" && node.id) throw errorAt(context, "LNX524", "The element ID is declared in both shorthand and @id.", attr.line, 1, "Keep either #id or @id, not both."); attributeNames.add(attr.name); validateValue(attr.value, context, attr.line, `attribute @${attr.name}`); if (CODE_ATTRIBUTE.test(attr.name) && isDynamicValue(attr.value)) throw errorAt(context, "LNX526", `@${attr.name} cannot use a dynamic value, because the browser runs it as code or HTML.`, attr.line, 1, /^on/i.test(attr.name) ? `Use on ${attr.name.slice(2).toLowerCase()}: with an action block instead.` : "Give it fixed text, or show the content with elements instead."); }
       if (node.text) validateInterpolations(node.text, context, node.line);
+      if (PHRASING_ONLY.has(node.tag)) { const block = findBlockChild(node.children, componentMap); if (block) throw errorAt(context, "LNX525", `${node.originalTag}: (<${node.tag}>) cannot contain ${block.originalTag}: (<${block.tag}>). The browser would split them apart.`, block.line, 1, `Make ${block.originalTag}: a sibling of ${node.originalTag}: instead, or change ${node.originalTag}: to box: (<div>). Inline elements like span:, link: and strong: are fine inside.`); }
       for (const event of events) validateStatementBlock(compileActions(event.actions, context), context, event.line, `${event.event} event`, ["event"]);
       validateNodes(node.children.filter(x => !["attribute", "prop", "bind", "event"].includes(x.type)), context, stateNames, componentMap, scope, ownerComponent);
     }
@@ -464,7 +497,8 @@
   const __debounceTimers = new Map(), __throttleTimes = new Map(), __onceFired = new Set();
   const __esc = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
   const __classNames = (...values) => { const out = []; const add = value => { if (!value) return; if (Array.isArray(value)) { value.forEach(add); return; } if (typeof value === "object") { Object.keys(value).forEach(key => { if (value[key]) out.push(key); }); return; } String(value).split(/\\s+/).filter(Boolean).forEach(item => out.push(item)); }; values.forEach(add); return [...new Set(out)].join(" "); };
-  const __attr = (name, value) => { if (value === false || value === null || value === undefined) return ""; if (value === true) return " " + name; if (name === "class") value = __classNames(value); if (name === "style" && value && typeof value === "object") value = Object.entries(value).filter(([,v]) => v !== null && v !== undefined && v !== false).map(([k,v]) => k.replace(/[A-Z]/g, m => "-" + m.toLowerCase()) + ":" + v).join(";"); return " " + name + '=\"' + __esc(value) + '\"'; };
+  const __url = value => { if (value === false || value === null || value === undefined || value === true) return value; const text = String(value); if (/^(?:javascript|vbscript):/i.test(text.replace(/[\\u0000-\\u0020\\u007f-\\u009f]/g, ""))) { console.warn("LYNX blocked an unsafe URL:", text.slice(0, 80)); return "about:blank#blocked"; } return text; };
+  const __attr = (name, value) => { if (value === false || value === null || value === undefined) return ""; if (value === true) return " " + name; if (name === "class") value = __classNames(value); if (name === "style" && value && typeof value === "object") value = Object.entries(value).filter(([,v]) => v !== null && v !== undefined && v !== false).filter(([,v]) => !/[;{}]/.test(String(v))).map(([k,v]) => k.replace(/[A-Z]/g, m => "-" + m.toLowerCase()) + ":" + v).join(";"); return " " + name + '=\"' + __esc(value) + '\"'; };
   const __list = value => Array.isArray(value) ? value : (value == null ? [] : (typeof value[Symbol.iterator] === "function" ? Array.from(value) : Object.entries(value)));
   const __event = config => { const id = __handlers.length, occurrence = __eventSiteCounts.get(config.site) || 0; __eventSiteCounts.set(config.site, occurrence + 1); config.key = config.site + ":" + occurrence; __handlers.push(config); return config.target === "element" ? " data-lynx-event-" + id : ""; };
   const __bind = config => { const occurrence = __bindSiteCounts.get(config.site) || 0; __bindSiteCounts.set(config.site, occurrence + 1); const key = config.site + ":" + occurrence; __bindings.set(key, config); return " data-lynx-bind=\\\"" + key + "\\\""; };
@@ -533,7 +567,7 @@
     let attrs = ""; if (node.id) attrs += ` id="${escapeAttribute(node.id)}"`;
     if (classAttribute) attrs += `\${__attr("class", __classNames(${JSON.stringify(node.classes.join(" "))}, ${compileValueExpression(classAttribute.value)}))}`;
     else if (node.classes.length) attrs += ` class="${escapeAttribute(node.classes.join(" "))}"`;
-    for (const attr of attributes) if (attr !== classAttribute) attrs += `\${__attr(${JSON.stringify(attr.name)}, ${compileValueExpression(attr.value)})}`;
+    for (const attr of attributes) if (attr !== classAttribute) attrs += `\${__attr(${JSON.stringify(attr.name)}, ${URL_ATTRIBUTES.has(attr.name.toLowerCase()) && isDynamicValue(attr.value) ? `__url(${compileValueExpression(attr.value)})` : compileValueExpression(attr.value)})}`;
     for (const event of events) attrs += `\${__event(${compileEventConfig(event, env.context)})}`;
     if (bindings.length) { const binding = bindings[0]; attrs += `\${__bind({ site: ${JSON.stringify("bind:" + binding.line)}, getter: () => ${binding.name}, setter: value => { ${binding.name} = value; }, property: ${JSON.stringify(binding.property)}, modifiers: ${JSON.stringify(binding.modifiers)} })}`; }
     if (VOID_TAGS.has(node.tag)) { if (node.text || content.length) throw new LynxError(`<${node.tag}> cannot contain text or child elements.`, { code: "LNX517", line: node.line }); return `<${node.tag}${attrs}>`; }
@@ -569,7 +603,7 @@
       match = text.match(/^clear\s+([A-Za-z_$][\w$]*)$/); if (match) return `${match[1]} = Array.isArray(${match[1]}) ? [] : "";`;
       match = text.match(/^show\s+(.+)$/); if (match) return `alert(${match[1]});`;
       match = text.match(/^log\s+(.+)$/); if (match) return `console.log(${match[1]});`;
-      match = text.match(/^go\s+(.+)$/); if (match) return `window.location.href = ${match[1]};`;
+      match = text.match(/^go\s+(.+)$/); if (match) return `window.location.href = __url(${match[1]});`;
       match = text.match(/^dispatch\s+(.+?)(?:\s+with\s+(.+))?$/); if (match) return `__dispatch(${match[1]}, ${match[2] || "null"}, __currentEvent && __currentEvent.currentTarget ? __currentEvent.currentTarget : __root);`;
       if (text === "prevent") return "if (__currentEvent && __currentEvent.cancelable !== false) __currentEvent.preventDefault();"; if (text === "stop") return "if (__currentEvent) __currentEvent.stopPropagation();";
       return /[;{}]$/.test(text) ? text : `${text};`;
