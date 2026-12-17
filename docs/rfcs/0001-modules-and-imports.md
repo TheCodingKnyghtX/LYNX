@@ -53,7 +53,7 @@ The **entry file** is the file you compile or open. Every file reached through `
 ### 2.3 Rules
 
 - **Everything is public.** Every top-level component and action in a module can be imported. There is no `export` keyword, so splitting a file is cut, paste, and add one `import` line. `export` can be added later without breaking these files.
-- **State lives in the entry file.** Only the entry file declares `state` and `computed`. Module code can read state by name, as single-file components already do. When it does, the compiler gives warning `LNXW03`, because that module only works in an app that declares that state. Component-local state is a later RFC (roadmap 0.6 to 0.7).
+- **State lives in the entry file.** Only the entry file declares `state` and `computed`. Both are visible to module code by name, as they are to single-file components today. When module code uses one, the compiler gives warning `LNXW03`, because that module only works in an app that declares that state. Component-local state is a later RFC (roadmap 0.6 to 0.7).
 - **Styles** in a module are included once, however many files import it. They stay global CSS, in a fixed order (section 4.3).
 - **Plugins are per file.** Each file lists the plugins it uses with its own `use` lines. Plugin aliases and action words work only in files that declare the plugin. Plugin styles and runtime code are included once. Plugins must still be passed to the compiler, as today.
 
@@ -126,7 +126,7 @@ The change is purely additive. Today `import` at the top level is `LNX105` (unkn
 The runtime machinery doesn't change, but generation must change in two ways:
 
 - **Unique action names.** Actions are emitted as top-level JavaScript functions, so each module's action names get a deterministic unique form (for example, the module index added). Components are inlined, so they need no runtime names.
-- **Unique event and binding sites.** Sites are currently keyed by line number alone (`"event:" + line`, `"bind:" + line`). Two files with events on the same line would share `.once` and throttle state and focus keys. Every site ID must include its file, for example the module index plus the line. Each AST node records its file for this purpose.
+- **Unique event and binding sites.** Sites are currently keyed by line number alone (`"event:" + line`, `"bind:" + line`). Two files with events on the same line would share `.once` and throttle state and focus keys. Every site ID must be globally unique across the whole program, deterministic (the same sources always give the same IDs), and include the file's identity, for example the module index plus the line. Each AST node records its file for this purpose.
 
 ### 4.3 Deterministic output
 
@@ -152,7 +152,7 @@ The canonical identity is the one key for caching, style de-duplication, cycle d
 
 ## 5. Diagnostics
 
-A new `LNX8xx` family, to be added to `AGENTS.md`. Every diagnostic has the file, line, column, excerpt, and hint. An error inside a module points at that module.
+A new `LNX8xx` family, to be added to `AGENTS.md`. Every diagnostic has the file, line, column, excerpt, and hint. An error inside a module points at that module. A program with no `import` lines gets exactly the same errors and warnings as today.
 
 | Code | Meaning |
 | --- | --- |
@@ -180,7 +180,7 @@ A new `LNX8xx` family, to be added to `AGENTS.md`. Every diagnostic has the file
 
 ## 7. Compatibility
 
-Fully additive. Valid 0.3 programs give the same output, the public API only gains options, and no migration is needed. `MIGRATION.md` gains a "split a file into modules" section.
+Fully additive. Valid 0.3 programs give the same output, programs without imports give the same diagnostics (errors and warnings), the public API only gains options, and no migration is needed. `MIGRATION.md` gains a "split a file into modules" section.
 
 ## 8. Alternatives
 
