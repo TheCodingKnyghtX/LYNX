@@ -241,9 +241,10 @@ view:
     for (const child of children) {
       if (["if", "elseif", "else", "each"].includes(child.type)) { const found = findBlockChild(child.children, componentMap, seen); if (found) return found; continue; }
       if (child.type !== "element") continue;
-      if (BLOCK_TAGS.has(child.tag)) return child;
+      // A component use renders its definition, not an HTML tag named after it.
       const component = componentMap.get(child.originalTag);
-      if (component && !seen.has(component.name)) { seen.add(component.name); const found = findBlockChild(component.children, componentMap, seen); if (found) return child; }
+      if (component) { if (!seen.has(component.name)) { seen.add(component.name); if (findBlockChild(component.children, componentMap, seen)) return child; } continue; }
+      if (BLOCK_TAGS.has(child.tag)) return child;
     }
     return null;
   }
@@ -656,7 +657,7 @@ view:
       const attributeNames = new Set();
       for (const attr of attrs) { if (attributeNames.has(attr.name)) throw errorAt(context, "LNX523", `Attribute @${attr.name} is declared more than once.`, attr.line, 1, "Keep one value for each attribute."); if (attr.name === "id" && node.id) throw errorAt(context, "LNX524", "The element ID is declared in both shorthand and @id.", attr.line, 1, "Keep either #id or @id, not both."); attributeNames.add(attr.name); validateValue(attr.value, context, attr.line, `attribute @${attr.name}`); if (CODE_ATTRIBUTE.test(attr.name) && isDynamicValue(attr.value)) throw errorAt(context, "LNX526", `@${attr.name} cannot use a dynamic value, because the browser runs it as code or HTML.`, attr.line, 1, /^on/i.test(attr.name) ? `Use on ${attr.name.slice(2).toLowerCase()}: with an action block instead.` : "Give it fixed text, or show the content with elements instead."); }
       if (node.text) validateInterpolations(node.text, context, node.line);
-      if (PHRASING_ONLY.has(node.tag)) { const block = findBlockChild(node.children, componentMap); if (block) throw errorAt(context, "LNX525", `${node.originalTag}: (<${node.tag}>) cannot contain ${block.originalTag}: (<${block.tag}>). The browser would split them apart.`, block.line, 1, `Make ${block.originalTag}: a sibling of ${node.originalTag}: instead, or change ${node.originalTag}: to box: (<div>). Inline elements like span:, link: and strong: are fine inside.`); }
+      if (!component && PHRASING_ONLY.has(node.tag)) { const block = findBlockChild(node.children, componentMap); if (block) throw errorAt(context, "LNX525", `${node.originalTag}: (<${node.tag}>) cannot contain ${block.originalTag}: (<${block.tag}>). The browser would split them apart.`, block.line, 1, `Make ${block.originalTag}: a sibling of ${node.originalTag}: instead, or change ${node.originalTag}: to box: (<div>). Inline elements like span:, link: and strong: are fine inside.`); }
       for (const event of events) validateStatementBlock(compileActions(event.actions, context), context, event.line, `${event.event} event`, ["event"]);
       validateNodes(node.children.filter(x => !["attribute", "prop", "bind", "event"].includes(x.type)), context, stateNames, componentMap, scope, ownerComponent);
     }

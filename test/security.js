@@ -98,6 +98,13 @@ assert.strictEqual(codeOf('page "x"\nview:\n  p:\n    each i in [1]:\n      ul:'
 // Inline children, attributes, events and inline components are fine.
 assert.strictEqual(codeOf('page "x"\nstate n = 0\ncomponent Tag(t):\n  span: "{t}"\nview:\n  text: "Read "\n    @class: "lead"\n    link: "more"\n      @href: "/more"\n    strong: "now"\n    Tag:\n      prop t: "new"\n    on click:\n      increment n'), null);
 
+// Component names are not HTML tags: a component called P or H1 may hold blocks,
+// and an inline component called Div is fine inside text: (Codex review on #23).
+assert.strictEqual(codeOf('page "x"\ncomponent P():\n  div:\n    slot:\nview:\n  P:\n    div: "x"'), null);
+assert.strictEqual(codeOf('page "x"\ncomponent H1():\n  section:\n    slot:\nview:\n  H1:\n    text: "x"'), null);
+assert.strictEqual(codeOf('page "x"\ncomponent Div():\n  span: "x"\nview:\n  text: "a"\n    Div:'), null);
+assert.strictEqual(codeOf('page "x"\ncomponent Div():\n  box: "x"\nview:\n  text: "a"\n    Div:'), "LNX525");
+
 // 10. The CLI refuses to overwrite its own source file with HTML.
 {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lynx-security-"));
