@@ -54,7 +54,7 @@ assert.strictEqual(els.preview.contentWindow.focused,true);
 // A compile error must replace the preview and must not allow stale HTML download.
 els.source.value='page "Bad"\nview:\n  button ???';
 els.run.fire('click');
-assert(/compile failed/.test(els.compileStatus.textContent));
+assert(/LNX309: compile failed/.test(els.compileStatus.textContent));
 assert(blobs.get(els.preview.src).text.includes('Preview unavailable'));
 const clicksBefore=anchors.filter(a=>a.clicked).length;
 els.downloadHtml.fire('click');

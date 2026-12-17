@@ -299,7 +299,7 @@
 
   function parseElement(line, context) {
     const match = line.text.match(/^([A-Za-z][\w$-]*(?:[.#][A-Za-z_][\w-]*)*)\s*(?::\s*(.*))?$/);
-    if (!match) throw errorAt(context, "LNX307", `Could not understand view line “${line.text}”.`, line.line, line.column, "Use element: \"text\", element.class:, if condition:, each item in items:, or Component:.");
+    if (!match) throw errorAt(context, "LNX309", `Could not understand view line “${line.text}”.`, line.line, line.column, "Use element: \"text\", element.class:, if condition:, each item in items:, or Component:.");
     const selector = match[1]; const first = selector.match(/^[A-Za-z][\w$-]*/)[0];
     const idMatches = [...selector.matchAll(/#([A-Za-z_][\w-]*)/g)];
     if (idMatches.length > 1) throw errorAt(context, "LNX308", "An element can only declare one ID.", line.line, line.column, "Keep one #id and use .class for additional selectors.");
