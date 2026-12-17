@@ -198,8 +198,9 @@ A diagnostic can include severity, code, message, line, column, end column, and 
 | `LNX304` | Repeated event modifier, debounce, or throttle |
 | `LNX305` | Debounce combined with throttle |
 | `LNX306` | Event timing above 60000 milliseconds |
-| `LNX307` | Key or mouse filter used with an incompatible event; also an unrecognized view line |
+| `LNX307` | Key or mouse filter used with an incompatible event |
 | `LNX308` | More than one `#id` on an element |
+| `LNX309` | Unrecognized view line |
 | `LNX401` | Empty action block |
 | `LNX402` | Invalid action parameter |
 | `LNX403` | Invalid component parameter |

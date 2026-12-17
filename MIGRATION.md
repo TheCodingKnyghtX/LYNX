@@ -75,3 +75,9 @@ For direction filters, use `keydown.left`/`keydown.right` for arrow keys and `cl
 ## Updating from 0.2.6 to 0.3.0
 
 Existing source without `use` declarations remains compatible. Plugin source must explicitly activate each plugin with `use "plugin-name"`; CLI builds must also load its JavaScript file with `--plugin FILE`, unless it was registered through the API. Plugins are trusted code, not sandboxed packages.
+
+## Updating from 0.3.0 to 0.3.1 (unreleased)
+
+No LYNX source changes are required for the diagnostic-code split. An unrecognized view line (for example, `= oops` inside `view:`) now reports `LNX309` rather than `LNX307`. Incompatible event filters still report `LNX307`.
+
+If your editor integration, CI checks, or other tooling matches `LNX307` for malformed view lines, update that case to recognize `LNX309`. The diagnostic message, source location, and correction hint are unchanged.

@@ -24,7 +24,27 @@ function launch(source){ const html=LYNX.compile(source), root=rootMock(), body=
  // Top-level declaration at-rules must retain declarations.
  const font=LYNX.compile('page "font"\nstyles:\n  @font-face:\n    font-family: Demo\n    src: url(demo.woff2)\nview:\n  text: "x"'); assert(/@font-face \{\s+font-family: Demo;/.test(font), '@font-face declarations should not be dropped');
  // Duplicate timing modifiers should be rejected.
- assert.throws(()=>LYNX.compile('page "x"\nview:\n  button: "x"\n    on click.debounce(1).debounce(2):\n      log 1'), e=>e.code==='LNX304' || e.code==='LNX307');
+ assert.throws(()=>LYNX.compile('page "x"\nview:\n  button: "x"\n    on click.debounce(1).debounce(2):\n      log 1'), e=>e.code==='LNX304');
+
+ // Malformed view lines and incompatible event filters have distinct diagnostic codes.
+ const invalidView='page "a"\nview:\n  main:\n    = oops';
+ assert.throws(()=>LYNX.compile(invalidView),e=>e.code==='LNX309' && /Could not understand view line/.test(e.message) && e.line===4 && e.column===5 && !!e.hint);
+ const viewDiagnostic=LYNX.validate(invalidView);
+ assert.strictEqual(viewDiagnostic.ok,false);
+ assert.strictEqual(viewDiagnostic.diagnostics[0].code,'LNX309');
+ assert.strictEqual(viewDiagnostic.diagnostics[0].line,4);
+ assert.strictEqual(viewDiagnostic.diagnostics[0].column,5);
+ for(const [descriptor,message] of [
+   ['input.enter',/Keyboard key filters require/],
+   ['keydown.middle',/\.middle is a mouse-button filter/],
+   ['input.left',/Mouse-button filters require/]
+ ]) {
+   const invalidEvent='page "a"\nview:\n  field:\n    on '+descriptor+':\n      log 1';
+   assert.throws(()=>LYNX.compile(invalidEvent),e=>e.code==='LNX307' && message.test(e.message) && e.line===4 && e.column===5);
+   const eventDiagnostic=LYNX.validate(invalidEvent);
+   assert.strictEqual(eventDiagnostic.ok,false);
+   assert.strictEqual(eventDiagnostic.diagnostics[0].code,'LNX307');
+ }
 
 
  // Named actions can use prevent/stop through the active event context.
