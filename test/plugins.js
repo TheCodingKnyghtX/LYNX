@@ -62,4 +62,10 @@ try {
 } finally {
   LYNX.unregisterPlugin("demo");
 }
+// An invalid alias name is reported before the alias's tag is read.
+let tagGetterCalls=0;
+const throwingAlias={get tag(){tagGetterCalls+=1;throw new Error("tag getter should not run");}};
+assert.throws(()=>LYNX.registerPlugin({name:"demo",aliases:{"Bad Name":throwingAlias}}),e=>e.code==="LNX702");
+assert.strictEqual(tagGetterCalls,0);
+assert(!LYNX.listPlugins().some(x=>x.name==="demo"));
 console.log("Plugin API and lynx-toolkit tests passed.");

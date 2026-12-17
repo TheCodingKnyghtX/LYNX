@@ -231,8 +231,10 @@ view:
     if (!/^[a-z][a-z0-9-]*$/.test(plugin.name || "")) throw new LynxError("A plugin needs a lowercase kebab-case name.", { code: "LNX700", hint: "Example: lynx-toolkit" });
     const value={...plugin,version:String(plugin.version||"0.0.0"),aliases:plugin.aliases||{},actions:plugin.actions||{},styles:String(plugin.styles||""),runtime:String(plugin.runtime||"")};
     value.aliases=Object.fromEntries(Object.entries(value.aliases).map(([name,alias])=>{
-      const tag=alias&&typeof alias==="object"?alias.tag:undefined;
-      if(!/^[a-z][\w-]*$/.test(name)||!alias||typeof alias!=="object"||!/^[a-z][\w-]*$/.test(tag||"")) throw new LynxError(`Plugin ${value.name} has an invalid alias “${name}”.`,{code:"LNX702"});
+      const invalid=()=>new LynxError(`Plugin ${value.name} has an invalid alias “${name}”.`,{code:"LNX702"});
+      if(!/^[a-z][\w-]*$/.test(name)||!alias||typeof alias!=="object") throw invalid();
+      const tag=alias.tag;
+      if(!/^[a-z][\w-]*$/.test(tag||"")) throw invalid();
       const classes=alias.classes;
       return [name,{...alias,tag,classes:Array.isArray(classes)?classes.map(String):[]}];
     }));
