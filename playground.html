@@ -235,37 +235,28 @@ view:
     const trimmed = value.trim(); if (/^\{[\s\S]+\}$/.test(trimmed)) return true;
     const unquoted = stripQuotes(trimmed); return (unquoted !== trimmed || /^['"`]/.test(trimmed)) && (splitInterpolation(unquoted) || []).some(part => part.type === "expr");
   }
-  // First block-level element among view children, looking through if/each and into
-  // components whose top-level content is block-level.
-  function findBlockChild(children, componentMap, seen = new Set()) {
-    for (const child of children) {
-      if (["if", "elseif", "else", "each"].includes(child.type)) { const found = findBlockChild(child.children, componentMap, seen); if (found) return found; continue; }
-      if (child.type !== "element") continue;
-      // A component use renders its definition, not an HTML tag named after it.
-      const component = componentMap.get(child.originalTag);
-      if (component) { if (!seen.has(component.name)) { seen.add(component.name); if (findBlockChild(component.children, componentMap, seen)) return child; } continue; }
-      if (BLOCK_TAGS.has(child.tag)) return child;
-      // Inline wrappers do not help: <p><span><div> is still split by the browser.
-      const nested = findBlockChild(child.children, componentMap, seen); if (nested) return nested;
-    }
-    return null;
-  }
-  // The p/h1-h6 element that a component's default slot renders inside, if any.
-  function slotPhrasingParent(children, componentMap, parent = null, seen = new Set()) {
-    for (const child of children) {
-      if (child.type === "slot") { if (parent) return parent; continue; }
-      if (["if", "elseif", "else", "each"].includes(child.type)) { const found = slotPhrasingParent(child.children, componentMap, parent, seen); if (found) return found; continue; }
-      if (child.type !== "element") continue;
-      const component = componentMap.get(child.originalTag);
+  // LNX525: walk the tree as it will render, expanding components and putting
+  // each caller's slot content where the component's slot is, and report a block
+  // element that ends up anywhere inside <p> or <h1>-<h6>.
+  function checkPhrasingContent(nodes, context, componentMap, scope) {
+    const { phrasing, slot, stack } = scope;
+    for (const node of nodes) {
+      if (["if", "elseif", "else", "each"].includes(node.type)) { checkPhrasingContent(node.children, context, componentMap, scope); continue; }
+      if (node.type === "slot") { if (slot) checkPhrasingContent(slot.nodes, context, componentMap, { phrasing: phrasing || slot.scope.phrasing, slot: slot.scope.slot, stack: slot.scope.stack }); continue; }
+      if (node.type !== "element") continue;
+      const content = node.children.filter(x => !["attribute", "prop", "bind", "event"].includes(x.type));
+      const component = componentMap.get(node.originalTag);
       if (component) {
-        // Our slot content is passed on into this component's own slot.
-        let inner = parent;
-        if (!inner && !seen.has(component.name)) { seen.add(component.name); inner = slotPhrasingParent(component.children, componentMap, null, seen); }
-        const found = slotPhrasingParent(child.children, componentMap, inner, seen); if (found) return found; continue;
+        if (stack.includes(component.name) || stack.length >= MAX_DEPTH) continue; // cycles and depth are reported elsewhere
+        checkPhrasingContent(component.children, context, componentMap, { phrasing, slot: { nodes: content, scope }, stack: [...stack, component.name] });
+        continue;
       }
-      const found = slotPhrasingParent(child.children, componentMap, parent || (PHRASING_ONLY.has(child.tag) ? child : null), seen); if (found) return found;
+      if (phrasing && BLOCK_TAGS.has(node.tag)) {
+        const where = `${phrasing.owner ? ` in component ${phrasing.owner}` : ""}${phrasing.node.line === node.line ? "" : ` (line ${phrasing.node.line})`}`;
+        throw errorAt(context, "LNX525", `${node.originalTag}: (<${node.tag}>) ends up inside ${phrasing.node.originalTag}: (<${phrasing.node.tag}>)${where}. The browser would split them apart.`, node.line, 1, phrasing.owner ? `Use inline content such as span:, link: or strong: here, or change ${phrasing.node.originalTag}: in component ${phrasing.owner} to box: (<div>).` : `Make ${node.originalTag}: a sibling of ${phrasing.node.originalTag}: instead, or change ${phrasing.node.originalTag}: to box: (<div>). Inline elements like span:, link: and strong: are fine inside.`);
+      }
+      checkPhrasingContent(content, context, componentMap, { phrasing: phrasing || (PHRASING_ONLY.has(node.tag) ? { node, owner: stack[stack.length - 1] || null } : null), slot, stack });
     }
-    return null;
   }
   const RESERVED = new Set(["event", "window", "document", "console", "alert", "__root", "__render", "__queueRender", "__dispatch", "__report"]);
   const JS_RESERVED = new Set(["await", "break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete", "do", "else", "enum", "export", "extends", "false", "finally", "for", "function", "if", "implements", "import", "in", "instanceof", "interface", "let", "new", "null", "package", "private", "protected", "public", "return", "static", "super", "switch", "this", "throw", "true", "try", "typeof", "undefined", "var", "void", "while", "with", "yield", "arguments", "eval"]);
@@ -633,6 +624,8 @@ view:
     const componentMap = new Map(doc.components.map(x => [x.name, x]));
     validateNodes(doc.view, context, stateNames, componentMap, new Set());
     for (const component of doc.components) validateNodes(component.children, context, stateNames, componentMap, new Set(component.params.map(x => x.name)), component);
+    checkPhrasingContent(doc.view, context, componentMap, { phrasing: null, slot: null, stack: [] });
+    for (const component of doc.components) checkPhrasingContent(component.children, context, componentMap, { phrasing: null, slot: null, stack: [component.name] });
     if (doc.title === "LYNX App") warningAt(context, "LNXW02", "No page title was declared; using “LYNX App”.", 1, 1, "Add page \"Your title\".");
   }
 
@@ -680,8 +673,6 @@ view:
       const attributeNames = new Set();
       for (const attr of attrs) { if (attributeNames.has(attr.name)) throw errorAt(context, "LNX523", `Attribute @${attr.name} is declared more than once.`, attr.line, 1, "Keep one value for each attribute."); if (attr.name === "id" && node.id) throw errorAt(context, "LNX524", "The element ID is declared in both shorthand and @id.", attr.line, 1, "Keep either #id or @id, not both."); attributeNames.add(attr.name); validateValue(attr.value, context, attr.line, `attribute @${attr.name}`); if (URL_ATTRIBUTES.has(attr.name.toLowerCase()) && !isDynamicValue(attr.value) && /^(?:javascript|vbscript):/i.test(stripQuotes(attr.value.trim()).replace(/[\u0000-\u0020\u007f-\u009f]/g, ""))) warningAt(context, "LNXW03", `@${attr.name} uses a javascript: URL.`, attr.line, 1, "Use an on click: block for behavior, and keep @href for real addresses."); if (CODE_ATTRIBUTE.test(attr.name) && isDynamicValue(attr.value)) throw errorAt(context, "LNX526", `@${attr.name} cannot use a dynamic value, because the browser runs it as code or HTML.`, attr.line, 1, /^on/i.test(attr.name) ? `Use on ${attr.name.slice(2).toLowerCase()}: with an action block instead.` : "Give it fixed text, or show the content with elements instead."); }
       if (node.text) validateInterpolations(node.text, context, node.line);
-      if (component) { const holder = slotPhrasingParent(component.children, componentMap); const block = holder && findBlockChild(node.children, componentMap); if (block) throw errorAt(context, "LNX525", `${component.name}: puts its slot inside ${holder.originalTag}: (<${holder.tag}>), so it cannot take ${block.originalTag}: (<${block.tag}>). The browser would split them apart.`, block.line, 1, `Pass inline content such as span:, link: or strong: to ${component.name}:, or change ${holder.originalTag}: in ${component.name} to box: (<div>).`); }
-      if (!component && PHRASING_ONLY.has(node.tag)) { const block = findBlockChild(node.children, componentMap); if (block) throw errorAt(context, "LNX525", `${node.originalTag}: (<${node.tag}>) cannot contain ${block.originalTag}: (<${block.tag}>). The browser would split them apart.`, block.line, 1, `Make ${block.originalTag}: a sibling of ${node.originalTag}: instead, or change ${node.originalTag}: to box: (<div>). Inline elements like span:, link: and strong: are fine inside.`); }
       for (const event of events) validateStatementBlock(compileActions(event.actions, context), context, event.line, `${event.event} event`, ["event"]);
       validateNodes(node.children.filter(x => !["attribute", "prop", "bind", "event"].includes(x.type)), context, stateNames, componentMap, scope, ownerComponent);
     }

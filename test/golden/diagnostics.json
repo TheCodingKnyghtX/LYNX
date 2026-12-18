@@ -654,7 +654,7 @@
     "diagnostic": {
       "severity": "error",
       "code": "LNX525",
-      "message": "text: (<p>) cannot contain text: (<p>). The browser would split them apart.",
+      "message": "text: (<p>) ends up inside text: (<p>) (line 3). The browser would split them apart.",
       "line": 4,
       "column": 1,
       "endColumn": 1,

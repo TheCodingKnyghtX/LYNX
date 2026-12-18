@@ -113,13 +113,23 @@ assert.strictEqual(codeOf('page "x"\nview:\n  p:\n    strong:\n      link: "l"\n
   const lead = 'page "x"\ncomponent Lead():\n  text:\n    slot:\nview:\n  Lead:\n';
   let error = null; try { LYNX.compile(lead + '    text: "inner"'); } catch (e) { error = e; }
   assert(error && error.code === "LNX525" && error.line === 7, "block slot content points at the caller's line");
-  assert(/Lead:.*text: \(<p>\)/.test(error.message));
+  assert(/inside text: \(<p>\) in component Lead/.test(error.message), error.message);
   assert.strictEqual(codeOf(lead + '    strong: "inner"'), null);
   assert.strictEqual(codeOf(lead.replace("view:\n  Lead:\n", 'view:\n  Lead: "hello"')), null);
   assert.strictEqual(codeOf('page "x"\ncomponent Lead():\n  text:\n    span:\n      slot:\nview:\n  Lead:\n    box: "x"'), "LNX525");
   assert.strictEqual(codeOf('page "x"\ncomponent Inner():\n  text:\n    slot:\ncomponent Outer():\n  Inner:\n    slot:\nview:\n  Outer:\n    box: "x"'), "LNX525");
   assert.strictEqual(codeOf('page "x"\ncomponent Panel():\n  box:\n    slot:\nview:\n  Panel:\n    box: "x"'), null);
 }
+
+// Codex review on #23: only content that actually renders inside the paragraph counts.
+// A nested component that drops its slot hides the forwarded block...
+assert.strictEqual(codeOf('page "x"\ncomponent Ignore():\n  span: "fixed"\ncomponent Outer():\n  text:\n    Ignore:\n      slot:\nview:\n  Outer:\n    box: "not rendered"'), null);
+// ...and an inline wrapper around the slot still puts the block inside the paragraph.
+assert.strictEqual(codeOf('page "x"\ncomponent Wrap():\n  span:\n    slot:\nview:\n  text: "a"\n    Wrap:\n      box: "bad"'), "LNX525");
+assert.strictEqual(codeOf('page "x"\ncomponent Wrap():\n  span:\n    slot:\ncomponent Lead():\n  text:\n    slot:\nview:\n  Lead:\n    Wrap:\n      box: "bad"'), "LNX525");
+assert.strictEqual(codeOf('page "x"\ncomponent Wrap():\n  span:\n    slot:\nview:\n  text: "a"\n    Wrap:\n      strong: "ok"'), null);
+// Unused components are still checked on their own.
+assert.strictEqual(codeOf('page "x"\ncomponent Bad():\n  text: "a"\n    box: "b"\nview:\n  text: "x"'), "LNX525");
 
 // A loop variable cannot shadow a reserved name such as event (found while prototyping #19).
 assert.strictEqual(codeOf('page "x"\nstate items = [1]\nview:\n  each event in items:\n    button: "x"\n      on click:\n        log event'), "LNX528");
