@@ -190,7 +190,7 @@ A diagnostic can include severity, code, message, line, column, end column, and 
 | `LNX107` | A block header has no indented block |
 | `LNX108` | More than one `page` declaration |
 | `LNX109` | More than one `lang` declaration |
-| `LNX110` | Blocks, or components inside components, nested more than 200 levels deep |
+| `LNX110` | Blocks nested more than 200 levels deep |
 | `LNX111` | Invisible Unicode line separator (U+2028 or U+2029) in a line |
 | `LNX201` | Unexpected indentation between style selectors |
 | `LNX202` | Style selector without a trailing colon |
@@ -234,6 +234,7 @@ A diagnostic can include severity, code, message, line, column, end column, and 
 | `LNX524` | ID declared by both shorthand and `@id` |
 | `LNX525` | Block element inside `text:`, `title:`, `subtitle:`, `p` or `h1`–`h6` |
 | `LNX526` | Dynamic value on an event-handler attribute (`@on…`) or `@srcdoc` |
+| `LNX527` | Components used inside components more than 200 levels deep |
 | `LNX601` | Invalid expression |
 | `LNX602` | Invalid statement code |
 | `LNX603` | Generated runtime JavaScript is invalid |

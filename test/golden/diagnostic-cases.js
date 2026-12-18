@@ -57,6 +57,7 @@ module.exports = [
   { code: "LNX524", name: "id shorthand and @id", source: 'page "x"\nview:\n  div#a:\n    @id: "b"' },
   { code: "LNX525", name: "block element inside text", source: 'page "x"\nview:\n  text: "a"\n    text: "b"' },
   { code: "LNX526", name: "dynamic event attribute", source: 'page "x"\nstate v = "x"\nview:\n  button: "x"\n    @onclick: {v}' },
+  { code: "LNX527", name: "components nested too deep", source: 'page "x"\n' + Array.from({ length: 202 }, (_, i) => `component C${i}():\n  ${i ? `C${i - 1}:` : 'text: "x"'}`).join("\n") + "\nview:\n  C201:" },
   { code: "LNX601", name: "invalid expression", source: 'page "x"\nstate a = 1 +\n' + V },
   { code: "LNX602", name: "invalid statement", source: 'page "x"\nview:\n  button: "x"\n    on click:\n      js: if (\n' },
   { code: "LNX701", name: "missing plugin", source: 'page "x"\nuse "missing"\n' + V },

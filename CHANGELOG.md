@@ -19,7 +19,7 @@
 
 ### Fixes
 
-- Very deep nesting, including long chains of components, now reports `LNX110` instead of crashing with `LNX999` or `LNX603`.
+- Very deep nesting now reports `LNX110` instead of crashing with `LNX999`. Long chains of components inside components report their own code, `LNX527`, instead of an unclear `LNX603`.
 - The plugin errors `LNX702` and `LNX703` now point to the `use` line and include a hint.
 - Lines containing U+2028 or U+2029 now report `LNX111` instead of a confusing `LNX309` or `LNX602`.
 - Lines with long runs of spaces no longer slow the compiler down. A 100,000-space line took about 4 seconds, because of a slow trailing-whitespace check, and now takes under a millisecond.

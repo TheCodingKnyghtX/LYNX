@@ -123,11 +123,11 @@ assert(!LYNX.compileDetailed('page "x"\nview:\n  link: "go"\n    @href: "/javasc
 assert.throws(() => LYNX.compile('page "x"\nuse "bad"\nview:\n  text: "x"', { plugins: [{ name: "bad", aliases: { Bad: { tag: "div" } } }] }), e => e.code === "LNX702" && e.line === 2 && Boolean(e.hint));
 assert.throws(() => LYNX.compile('page "x"\nuse "bad"\nview:\n  text: "x"', { plugins: [{ name: "bad", actions: { "x y": () => "" } }] }), e => e.code === "LNX703" && e.line === 2 && Boolean(e.hint));
 
-// 14. Long chains of components give LNX110, not a stack overflow (LNX603).
+// 14. Long chains of components give LNX527, not a stack overflow (LNX603).
 {
   let source = 'page "x"\n';
   for (let i = 0; i < 1000; i++) source += `component C${i}():\n  ${i ? `C${i - 1}:` : 'text: "x"'}\n`;
-  assert.strictEqual(codeOf(source + "view:\n  C999:"), "LNX110");
+  assert.strictEqual(codeOf(source + "view:\n  C999:"), "LNX527");
 }
 
 // 10. The CLI refuses to overwrite its own source file with HTML.

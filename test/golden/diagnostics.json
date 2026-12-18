@@ -675,6 +675,19 @@
     },
     "warnings": []
   },
+  "components nested too deep": {
+    "ok": false,
+    "diagnostic": {
+      "severity": "error",
+      "code": "LNX527",
+      "message": "Components are nested more than 200 levels deep.",
+      "line": 7,
+      "column": 1,
+      "endColumn": 1,
+      "hint": "Flatten the component structure so fewer components sit inside each other."
+    },
+    "warnings": []
+  },
   "invalid expression": {
     "ok": false,
     "diagnostic": {

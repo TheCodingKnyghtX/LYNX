@@ -98,7 +98,8 @@ If your editor integration, CI checks, or other tooling matches `LNX307` for mal
   ```
 
 - **`LNX526`: dynamic event-handler attributes.** `@onclick: {value}`, `@onerror: "…{value}…"` and other `@on…` attributes, plus `@srcdoc`, no longer accept dynamic values, because the browser would run the data as code or HTML. Use `on click:` blocks instead. Fixed text still works.
-- **`LNX110`**: blocks, or components inside components, nested more than 200 levels deep. Before, this crashed with `LNX999` or gave an unclear `LNX603` stack-overflow error.
+- **`LNX110`**: blocks nested more than 200 levels deep. Before, this crashed with `LNX999`.
+- **`LNX527`**: components used inside components more than 200 levels deep. Before, this gave an unclear `LNX603` stack-overflow error.
 - **`LNXW03`** (warning): a fixed `@href: "javascript:…"`. Use an `on click:` block instead.
 - **`LNX111`**: a line containing the invisible characters U+2028 or U+2029. Before, this gave a confusing `LNX309` or `LNX602`.
 

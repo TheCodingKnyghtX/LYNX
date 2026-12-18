@@ -579,7 +579,7 @@
   }
 
   function compileComponent(node, component, env) {
-    if (env.componentStack.length >= MAX_DEPTH) throw new LynxError(`Components are nested more than ${MAX_DEPTH} levels deep.`, { code: "LNX110", line: node.line, hint: "Flatten the component structure so fewer components sit inside each other." });
+    if (env.componentStack.length >= MAX_DEPTH) throw new LynxError(`Components are nested more than ${MAX_DEPTH} levels deep.`, { code: "LNX527", line: node.line, hint: "Flatten the component structure so fewer components sit inside each other." });
     if (env.componentStack.includes(component.name)) throw new LynxError(`Recursive component cycle: ${[...env.componentStack, component.name].join(" -> ")}`, { code: "LNX518", line: node.line, hint: "Recursive components are not supported. Remove the cycle between these components." });
     const props = new Map(node.children.filter(x => x.type === "prop").map(x => [x.name, x]));
     const slotNodes = node.children.filter(x => !["prop", "attribute", "event", "bind"].includes(x.type));
