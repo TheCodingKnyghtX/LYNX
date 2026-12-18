@@ -3,7 +3,7 @@
 **Planning baseline:** latest release `v0.3.1`; merged working baseline `main` at `17c96e5a602723399b777c7f99639307c14944af` (merge of PR #23)  
 **Next checkpoint:** 0.3.2 (prospective, not yet tagged)  
 **Planning date:** December 18, 2026 (replaces the December 7, 2026 plan; see [History](#history))  
-**Planning decisions:** approved by the project owner on TheCodingKnyghtX/LYNX#25 (2026-12-18). The two-half release design below was approved by the owner on 2026-12-18 in a Claude Code session and is under Codex review in this PR.  
+**Planning decisions:** approved by the project owner on TheCodingKnyghtX/LYNX#25 (2026-12-18). The two-half release design and the milestone moves that come with it were proposed by Claude Code at the owner's request on 2026-12-18. They are pending a scoped owner decision record on TheCodingKnyghtX/LYNX#25 and are not yet approved.  
 **Assumption:** Part-time development by the project owner, assisted by Claude Code and Codex
 
 ## Executive direction
@@ -24,12 +24,14 @@ Standalone HTML should remain a supported output target. The development impleme
 LYNX has to be easy to use and well engineered. To keep both moving, every release from 0.3.2 on has:
 
 - **An engine half:** correctness, security, architecture, CI, limits and tooling internals. This is most of the work, and its quality gates don't relax.
-- **An experience half:** one improvement a beginner notices. It is deliberately small, and it must not depend on the same release's engine half, so it can't hold up or be held up by that work.
+- **An experience half:** one improvement a beginner notices. It is deliberately small. Prefer improvements that can ship on their own. When one depends on the release's engine work (for example, `lynx new` needs the installable CLI), record the dependency and ship it once that foundation is ready.
 
-Two rules connect them:
+Three rules connect them:
+
+- **Experience work never delays security or engine quality gates.** If optional experience work isn't ready, the release ships without it, and the release notes record the reason and the new target. A milestone whose exit gate is an end-to-end workflow (0.4.5, 0.5.0) keeps that gate unless the owner revises the scope.
 
 - **Each feature ships complete.** Its diagnostics, documentation, tests and security notes land in the same PR, not in a later "docs release".
-- **The first 15 minutes must not get worse.** We keep one written beginner journey: open or install LYNX, make a first page, add something interactive, hit an error and fix it, then share the page. Each release keeps that journey the same length or shorter. Real people who haven't used LYNX try it at 0.4.5, 0.6 and 0.8, and we record where they get stuck.
+- **The first 15 minutes are tracked.** We keep one written beginner journey: open or install LYNX, make a first page, add something interactive, hit an error and fix it, then share the page. Each release records the path, whether it can be completed, the approximate time, and the points of friction or error recovery. A step that gets harder becomes a tracked issue. Real people who haven't used LYNX try it at 0.4.5, 0.6 and 0.8, and we record where they get stuck.
 
 ### Long-term goals
 
@@ -55,7 +57,7 @@ Status on 2026-12-18. Existing issues and PRs remain the implementation trackers
 | **In progress** | `bind` and dynamic `style` security follow-up (`LNX529`) | TheCodingKnyghtX/LYNX#24, PR TheCodingKnyghtX/LYNX#26 (open) |
 | | RFC 0001 correction: module warning becomes `LNXW04` | PR TheCodingKnyghtX/LYNX#27 (open) |
 | | This roadmap and `AGENTS.md` update | TheCodingKnyghtX/LYNX#25 |
-| **Approved, not started** | 0.4.0 core engine | TheCodingKnyghtX/LYNX#19 |
+| **Approved, partly prepared** | 0.4.0 core engine: early tests delivered in TheCodingKnyghtX/LYNX#21 and TheCodingKnyghtX/LYNX#23; compiler extraction not started | TheCodingKnyghtX/LYNX#19 |
 | | CLI workflow (0.4.0, 0.4.5 and 0.5.0 slices) | TheCodingKnyghtX/LYNX#20 |
 | | Studio hosting, install, tabs and folders (parallel track) | TheCodingKnyghtX/LYNX#18 |
 | | Diagnostic reference | TheCodingKnyghtX/LYNX#14 |
@@ -110,13 +112,14 @@ The project owner remains the language designer. Agents provide options and impl
 These apply from 0.3.2 onward, in addition to the definition of done in `AGENTS.md`.
 
 - `npm test`, `npm run check:examples`, `npm run build:examples` and `npm run build:studio` pass on Node 22, 24 and 26.
-- **Generated-artifact drift check:** after the rebuild steps, tracked files are unchanged (for example `git diff --exit-code`). Added in 0.3.2.
+- **Generated-artifact drift check:** after the rebuild steps, tracked files are unchanged (for example `git diff --exit-code`). Required from 0.3.2; not yet in CI, which this roadmap does not change.
 - Every confirmed defect has a regression test.
 - Real-browser checks name the browsers and versions actually used. Mock and VM tests do not count as browser coverage.
 - `CHANGELOG.md`, `MIGRATION.md`, `SPEC.md` and the package version agree with the release.
 - A short known-limitations note states the trusted-source and trusted-plugin model and the open risks. Green CI is not a security guarantee.
-- The release's experience half is done, or the release notes say why it moved.
-- The first-15-minutes journey is no longer or harder than in the previous release.
+- The release's experience half is done, or the release notes record why it moved and its new target.
+- The first-15-minutes journey is recorded for the release. Any step that got harder has a tracked issue.
+- The owner may approve an urgent security release that skips these two experience checks, with the follow-up recorded.
 - The owner approves the release scope and the tag.
 
 ## Release ladder
@@ -142,9 +145,9 @@ Timelines are loose estimates measured from the previous milestone, not deadline
 
 **Engine half (owner-approved scope, TheCodingKnyghtX/LYNX#25):**
 
-- Finish the TheCodingKnyghtX/LYNX#23 and TheCodingKnyghtX/LYNX#24 hardening. TheCodingKnyghtX/LYNX#24 is fixed by PR TheCodingKnyghtX/LYNX#26: `bind` accepts only `value`, `checked` or no property (`LNX529`), and dynamic `style` data cannot add CSS declarations.
+- Finish the TheCodingKnyghtX/LYNX#23 and TheCodingKnyghtX/LYNX#24 hardening. PR TheCodingKnyghtX/LYNX#26 (open, not merged) implements the TheCodingKnyghtX/LYNX#24 fix on its branch. `bind` accepts only `value`, `checked` or no property (`LNX529`). In dynamic `style` objects, entries with an invalid property name or a value containing `;`, `{` or `}` are dropped, and the same values become empty when interpolated into quoted `@style` text. By design, a whole-string `@style: {s}` is used as written and values may still use `url(...)`; the release notes must say so.
 - Focused regression checks, including a targeted real-browser verification in Chromium of the TheCodingKnyghtX/LYNX#24 fixes: blocked bindings, ordinary binds that still work, and the dynamic-style policy. This is a documented manual or scripted check, not a new CI browser job.
-- Add the generated-artifact drift check to CI.
+- Add the generated-artifact drift check to CI. It is a planned gate; this docs PR doesn't install it.
 - Compatibility and migration notes, a known-limitations note, version alignment, and release preparation.
 
 **Experience half:** Studio on GitHub Pages as an installable, offline app (TheCodingKnyghtX/LYNX#18 step 1), a "Try LYNX" link in the README, and a short "your first page in 5 minutes" guide. This needs the owner to enable Pages. It does **not** block the `v0.3.2` tag: if Pages isn't ready, it ships right after the tag and the release notes say so.
@@ -194,7 +197,7 @@ Timelines are loose estimates measured from the previous milestone, not deadline
 **Engine half:**
 
 - A clean packed install (`npm pack`, installed into a clean temporary project) tested in CI on Linux and Windows.
-- A `files` allowlist and package metadata, with a test of the packed file list.
+- A `files` allowlist and package metadata, with a test of the packed file list. The allowlist includes the starter that `lynx new` copies (TheCodingKnyghtX/LYNX#4).
 - A versioned plugin contract: a version number, predictable order and conflicts, and the plugin name and hook in errors. No new plugin features.
 
 **Experience half:**
@@ -216,7 +219,7 @@ Timelines are loose estimates measured from the previous milestone, not deadline
 
 **Engine half:**
 
-- Implement RFC 0001 after the 0.4.0 stage split: deterministic local imports, project-root and path protections, cycle diagnostics, and file-qualified diagnostics.
+- Implement RFC 0001 after the 0.4.0 stage split: deterministic local imports, project-root and path protections, cycle diagnostics, and file-qualified diagnostics. Decision 0001 assigns the parser, resolver and their security review to Codex, and the spec, docs, examples and Studio Phase A to Claude. That stays as a recorded exception to the default workflow unless the owner changes it.
 - Output is still one standalone HTML file. No remote imports.
 - `LNXW04` is approved and reserved for module code that depends on entry-file state (PR TheCodingKnyghtX/LYNX#27). `LNXW03` stays the fixed dangerous-URL warning.
 - Source-line mapping (moved from 0.4.0), in its own PR.
@@ -227,7 +230,9 @@ Timelines are loose estimates measured from the previous milestone, not deadline
 - `lynx dev` with a private local preview that reloads on save, as broken down on TheCodingKnyghtX/LYNX#20.
 - Runtime errors in the browser point at the `.lynx` file and line.
 
-**Decide explicitly, do not assume:** separated web assets as a second build target, static-asset handling, and `lynx.config.json`. These were in the December 7 Phase 3 list but are not in RFC 0001.
+**Already decided:** RFC 0001 (section 2.4) and decision 0001 (item 8) define the project root: the folder of `lynx.config.json` if one exists, otherwise the entry file's folder, with real-path protections.
+
+**Decide explicitly, do not assume:** the `lynx.config.json` schema, how it is found or created, and which settings it exposes; separated web assets as a second build target; and static-asset handling. These were in the December 7 Phase 3 list but are not specified by RFC 0001.
 
 **Dependencies:** 0.4.0 stage split; 0.4.5 CLI install path.
 
@@ -395,9 +400,9 @@ Agreed on TheCodingKnyghtX/LYNX#25 and approved by the owner:
 - The default workflow became Claude Code authors, Codex reviews and verifies.
 - `LNXW04` was reserved for the RFC 0001 module warning; `LNXW03` stays the dangerous-URL warning.
 
-Approved by the owner later on December 18, 2026, in a Claude Code session (Codex review pending in this PR):
+Proposed later on December 18, 2026, by Claude Code at the owner's request. Codex endorsed the direction on TheCodingKnyghtX/LYNX#28; owner confirmation is pending on TheCodingKnyghtX/LYNX#25:
 
-- Every release has an engine half and an experience half, and must not make the first-15-minutes beginner journey worse.
+- Every release has an engine half and an experience half, and records the first-15-minutes beginner journey.
 - Studio hosting became 0.3.2's experience half, without blocking the security tag. Tabs moved to 0.4.0, and Open Folder and workspace imports to 0.5.0.
 - 0.4.0 got smaller: source-line mapping moved to 0.5.0, and the versioned plugin contract to 0.4.5.
 - New experience goals got homes: errors that link to the diagnostic reference (0.4.0), `lynx new` (0.4.5), runtime errors pointing at `.lynx` lines (0.5.0), the VS Code preview and accessibility warnings (0.6.0), and API calls (0.7.0).
