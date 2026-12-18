@@ -201,4 +201,22 @@ assert.throws(() => LYNX.compile('page "x"\nuse "bad"\nview:\n  text: "x"', { pl
   assert.strictEqual(location.href, "/login");
 }
 
+// Second security review (Codex and Claude, PR #23).
+// a. Loop variables can't shadow LYNX internals (__url, __esc, …) or JS keywords.
+assert.strictEqual(codeOf('page "x"\nstate u = "/a"\nview:\n  each __url in [1]:\n    link: "a"\n      @href: {u}'), "LNX528");
+assert.strictEqual(codeOf('page "x"\nview:\n  each item, __x in [1]:\n    text: "x"'), "LNX528");
+assert.strictEqual(codeOf('page "x"\nview:\n  each class in [1]:\n    text: "x"'), "LNX528");
+// b. Every element the HTML parser moves out of a paragraph is LNX525 (checked against Chromium).
+for (const tag of ["dd", "dt", "li", "table", "tr", "td", "center", "xmp"]) assert.strictEqual(codeOf(`page "x"\nview:\n  text: "a"\n    ${tag}: "b"`), "LNX525", tag);
+// c. The CLI refuses an output path that is a hard link to the source.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lynx-hardlink-"));
+  const source = path.join(dir, "app.lynx"), linked = path.join(dir, "linked.html");
+  fs.writeFileSync(source, 'page "x"\nview:\n  text: "hi"\n');
+  fs.linkSync(source, linked);
+  assert.throws(() => execFileSync(process.execPath, [path.join(__dirname, "../bin/lynx-cli.js"), "build", source, "-o", linked], { stdio: "pipe" }), e => e.status === 2);
+  assert.strictEqual(fs.readFileSync(source, "utf8"), 'page "x"\nview:\n  text: "hi"\n');
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
 console.log("Security regression tests passed.");

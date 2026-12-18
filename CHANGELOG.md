@@ -10,7 +10,7 @@
 ### Breaking changes
 
 - New error `LNX525`: `text:`, `title:`, `subtitle:`, `p` and `h1`–`h6` can no longer contain block elements such as a nested `text:` or `box:`. Browsers split those out of the paragraph, so the page didn't match the source (#22). This includes blocks inside inline wrappers (`text:` → `span:` → `box:`) and block content passed into a component slot that sits inside a paragraph. The bundled `events-and-forms.lynx` example had this bug and is fixed.
-- New error `LNX528`: an `each` loop variable can't use a reserved name such as `event` or `window`. Before, `each event in items` silently hid the browser event from `on` blocks inside the loop.
+- New error `LNX528`: an `each` loop variable can't use a reserved name such as `event`, `window`, a JavaScript keyword, or a name starting with `__`. Before, `each event in items` silently hid the browser event from `on` blocks inside the loop.
 - New error `LNX526`: `@on…` event-handler attributes and `@srcdoc` no longer accept dynamic values, because the browser would run the data as code or HTML.
 
 ### Security
@@ -21,6 +21,7 @@
 ### Fixes
 
 - Very deep nesting now reports `LNX110` instead of crashing with `LNX999`. Long chains of components inside components report their own code, `LNX527`, instead of an unclear `LNX603`.
+- `lynx build` also refuses an output path that is a hard link to the source file, not just the same path or a symlink.
 - The plugin errors `LNX702` and `LNX703` now point to the `use` line and include a hint.
 - Lines containing U+2028 or U+2029 now report `LNX111` instead of a confusing `LNX309` or `LNX602`.
 - Lines with long runs of spaces no longer slow the compiler down. A 100,000-space line took about 4 seconds, because of a slow trailing-whitespace check, and now takes under a millisecond.

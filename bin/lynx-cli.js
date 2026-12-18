@@ -4,7 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const LYNX = require("../compiler/lynx.js");
 function help() { console.log(`LYNX ${LYNX.version}\n\nUsage:\n  lynx input.lynx [-o output.html]\n  lynx build input.lynx [-o output.html]\n  lynx check input.lynx [--json]\n  lynx format input.lynx [--write]\n  lynx --help\n  lynx --version\n\nCommands:\n  build (default)  Compile a LYNX file to standalone HTML\n  check            Validate without writing HTML\n  format           Print formatted source or update it with --write\n\nOptions:\n  -o, --output     Output HTML filename (build only)\n  --json           Print validation/errors as JSON\n  --no-generator   Omit the generator meta tag (build only)\n  --write          Overwrite the source (format only)\n  --plugin FILE    Load a trusted JavaScript plugin; repeatable`); }
-function sameFile(a,b){ const real=p=>{try{return fs.realpathSync(p);}catch{return path.resolve(p);}}; return real(a)===real(b); }
+function sameFile(a,b){ const real=p=>{try{return fs.realpathSync(p);}catch{return path.resolve(p);}}; if(real(a)===real(b)) return true; try{ const x=fs.statSync(a), y=fs.statSync(b); return x.dev===y.dev && x.ino===y.ino && x.ino!==0; }catch{ return false; } }
 const FILE_ERRORS={ENOENT:"file or folder not found",EISDIR:"is a folder, not a file",EACCES:"permission denied",EPERM:"permission denied",ENOTDIR:"part of the path is not a folder"};
 function fileError(error){ return error&&FILE_ERRORS[error.code]&&error.path!==undefined?`Cannot use ${error.path}: ${FILE_ERRORS[error.code]}.`:null; }
 function fail(message, code=2){ console.error(message); process.exit(code); }
