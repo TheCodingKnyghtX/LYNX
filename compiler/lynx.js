@@ -27,28 +27,53 @@
     const trimmed = value.trim(); if (/^\{[\s\S]+\}$/.test(trimmed)) return true;
     const unquoted = stripQuotes(trimmed); return (unquoted !== trimmed || /^['"`]/.test(trimmed)) && (splitInterpolation(unquoted) || []).some(part => part.type === "expr");
   }
-  // LNX525: walk the tree as it will render, expanding components and putting
-  // each caller's slot content where the component's slot is, and report a block
-  // element that ends up anywhere inside <p> or <h1>-<h6>.
-  function checkPhrasingContent(nodes, context, componentMap, scope) {
-    const { phrasing, slot, stack } = scope;
-    for (const node of nodes) {
-      if (["if", "elseif", "else", "each"].includes(node.type)) { checkPhrasingContent(node.children, context, componentMap, scope); continue; }
-      if (node.type === "slot") { if (slot) checkPhrasingContent(slot.nodes, context, componentMap, { phrasing: phrasing || slot.scope.phrasing, slot: slot.scope.slot, stack: slot.scope.stack }); continue; }
-      if (node.type !== "element") continue;
-      const content = node.children.filter(x => !["attribute", "prop", "bind", "event"].includes(x.type));
-      const component = componentMap.get(node.originalTag);
-      if (component) {
-        if (stack.includes(component.name) || stack.length >= MAX_DEPTH) continue; // cycles and depth are reported elsewhere
-        checkPhrasingContent(component.children, context, componentMap, { phrasing, slot: { nodes: content, scope }, stack: [...stack, component.name] });
-        continue;
-      }
-      if (phrasing && BLOCK_TAGS.has(node.tag)) {
-        const where = `${phrasing.owner ? ` in component ${phrasing.owner}` : ""}${phrasing.node.line === node.line ? "" : ` (line ${phrasing.node.line})`}`;
-        throw errorAt(context, "LNX525", `${node.originalTag}: (<${node.tag}>) ends up inside ${phrasing.node.originalTag}: (<${phrasing.node.tag}>)${where}. The browser would split them apart.`, node.line, 1, phrasing.owner ? `Use inline content such as span:, link: or strong: here, or change ${phrasing.node.originalTag}: in component ${phrasing.owner} to box: (<div>).` : `Make ${node.originalTag}: a sibling of ${phrasing.node.originalTag}: instead, or change ${phrasing.node.originalTag}: to box: (<div>). Inline elements like span:, link: and strong: are fine inside.`);
-      }
-      checkPhrasingContent(content, context, componentMap, { phrasing: phrasing || (PHRASING_ONLY.has(node.tag) ? { node, owner: stack[stack.length - 1] || null } : null), slot, stack });
+  // LNX525: check the tree as it will render, with components expanded and each
+  // caller's slot content placed where the component's slot is. A block element
+  // anywhere inside <p> or <h1>-<h6> is an error. Each component is summarized
+  // once (its first block, whether it renders its slot, and the paragraph that
+  // slot sits in), so shared components are never expanded more than once.
+  const contentOf = node => node.children.filter(x => !["attribute", "prop", "bind", "event"].includes(x.type));
+  function phrasingChecker(context, componentMap) {
+    const summaries = new Map(), active = [];
+    const report = (node, phrasing) => {
+      const where = `${phrasing.owner ? ` in component ${phrasing.owner}` : ""}${phrasing.node.line === node.line ? "" : ` (line ${phrasing.node.line})`}`;
+      throw errorAt(context, "LNX525", `${node.originalTag}: (<${node.tag}>) ends up inside ${phrasing.node.originalTag}: (<${phrasing.node.tag}>)${where}. The browser would split them apart.`, node.line, 1, phrasing.owner ? `Use inline content such as span:, link: or strong: here, or change ${phrasing.node.originalTag}: in component ${phrasing.owner} to box: (<div>).` : `Make ${node.originalTag}: a sibling of ${phrasing.node.originalTag}: instead, or change ${phrasing.node.originalTag}: to box: (<div>). Inline elements like span:, link: and strong: are fine inside.`);
+    };
+    // The summary of a component as rendered on its own (caller content ignored).
+    function summary(component) {
+      if (summaries.has(component.name)) return summaries.get(component.name);
+      const empty = { block: null, rendersSlot: false, slotPhrasing: null };
+      if (active.includes(component.name) || active.length >= MAX_DEPTH) return empty; // cycles and depth are reported elsewhere
+      active.push(component.name);
+      const result = { block: null, rendersSlot: false, slotPhrasing: null };
+      walk(component.children, null, component.name, {
+        onBlock: node => { if (!result.block) result.block = node; },
+        onSlot: phrasing => { result.rendersSlot = true; if (phrasing && !result.slotPhrasing) result.slotPhrasing = phrasing; }
+      });
+      active.pop(); summaries.set(component.name, result); return result;
     }
+    // Walk nodes owned by one definition (or the view). phrasing is the nearest
+    // enclosing paragraph or heading; onBlock and onSlot collect a summary.
+    function walk(nodes, phrasing, owner, hooks) {
+      for (const node of nodes) {
+        if (["if", "elseif", "else", "each"].includes(node.type)) { walk(node.children, phrasing, owner, hooks); continue; }
+        if (node.type === "slot") { if (hooks) hooks.onSlot(phrasing); continue; }
+        if (node.type !== "element") continue;
+        const component = componentMap.get(node.originalTag);
+        if (component) {
+          const inner = summary(component);
+          if (inner.block) { if (phrasing) report(inner.block, phrasing); if (hooks) hooks.onBlock(inner.block); }
+          if (inner.rendersSlot) walk(contentOf(node), phrasing || inner.slotPhrasing, owner, hooks);
+          continue;
+        }
+        if (BLOCK_TAGS.has(node.tag)) { if (phrasing) report(node, phrasing); if (hooks) hooks.onBlock(node); }
+        walk(contentOf(node), phrasing || (PHRASING_ONLY.has(node.tag) ? { node, owner } : null), owner, hooks);
+      }
+    }
+    return {
+      view: nodes => walk(nodes, null, null, null),
+      component: component => { summary(component); walk(component.children, null, component.name, null); }
+    };
   }
   const RESERVED = new Set(["event", "window", "document", "console", "alert", "__root", "__render", "__queueRender", "__dispatch", "__report"]);
   const JS_RESERVED = new Set(["await", "break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete", "do", "else", "enum", "export", "extends", "false", "finally", "for", "function", "if", "implements", "import", "in", "instanceof", "interface", "let", "new", "null", "package", "private", "protected", "public", "return", "static", "super", "switch", "this", "throw", "true", "try", "typeof", "undefined", "var", "void", "while", "with", "yield", "arguments", "eval"]);
@@ -416,8 +441,9 @@
     const componentMap = new Map(doc.components.map(x => [x.name, x]));
     validateNodes(doc.view, context, stateNames, componentMap, new Set());
     for (const component of doc.components) validateNodes(component.children, context, stateNames, componentMap, new Set(component.params.map(x => x.name)), component);
-    checkPhrasingContent(doc.view, context, componentMap, { phrasing: null, slot: null, stack: [] });
-    for (const component of doc.components) checkPhrasingContent(component.children, context, componentMap, { phrasing: null, slot: null, stack: [component.name] });
+    const phrasingCheck = phrasingChecker(context, componentMap);
+    phrasingCheck.view(doc.view);
+    for (const component of doc.components) phrasingCheck.component(component);
     if (doc.title === "LYNX App") warningAt(context, "LNXW02", "No page title was declared; using “LYNX App”.", 1, 1, "Add page \"Your title\".");
   }
 

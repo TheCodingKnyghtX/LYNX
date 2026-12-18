@@ -177,4 +177,14 @@ assert.throws(() => LYNX.compile('page "x"\nuse "bad"\nview:\n  text: "x"', { pl
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
+// LNX525 summarizes each component once, so shared components that fan out
+// (each using the one before it twice) do not blow up the check.
+{
+  const chain = (leaf, n) => { let s = `page "x"\ncomponent C0():\n  ${leaf}\n`; for (let i = 1; i <= n; i++) s += `component C${i}():\n  C${i - 1}:\n  C${i - 1}:\n`; return s; };
+  const started = Date.now();
+  assert.doesNotThrow(() => LYNX.compile(chain('span: "a"', 60) + 'view:\n  text: "ok"\n'));
+  assert.throws(() => LYNX.compile(chain('box: "b"', 60) + 'view:\n  text: "x"\n    C60:\n'), e => e.code === "LNX525" && e.line === 3);
+  assert.ok(Date.now() - started < 1000, `fan-out components took ${Date.now() - started} ms`);
+}
+
 console.log("Security regression tests passed.");
