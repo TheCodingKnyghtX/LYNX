@@ -20,5 +20,5 @@ Doubled braces (`{{`, `}}`) were rejected because they look like other framework
 
 ## Consequences
 
-- Ships in 0.4.0 with PR #23.
+- Ships in 0.3.2 with PR #23.
 - Text that used `\{` or `\}` before changes meaning, as described in `MIGRATION.md`.

@@ -57,7 +57,7 @@ Checked by comparing 0.3.1 and this change on every string of up to 6 characters
 - Text without `\{` or `\}` that compiled in 0.3 renders identically, and none of it newly fails.
 - Text containing `\{` or `\}` changes meaning: the backslash is dropped and the brace is literal. In 0.3, `\{name}` showed a backslash before the value; now it is `LNX514` (the `}` is unmatched). Fix: remove the backslash, or use `{'\\'}{name}`.
 
-`MIGRATION.md` describes this under 0.3.1 to 0.4.0.
+`MIGRATION.md` describes this under 0.3.1 to 0.3.2.
 
 ## 9. Alternatives considered
 

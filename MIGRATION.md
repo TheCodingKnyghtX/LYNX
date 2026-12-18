@@ -82,9 +82,9 @@ No LYNX source changes are required for the diagnostic-code split. An unrecogniz
 
 If your editor integration, CI checks, or other tooling matches `LNX307` for malformed view lines, update that case to recognize `LNX309`. The diagnostic message, source location, and correction hint are unchanged.
 
-## Updating from 0.3.1 to 0.4.0 (unreleased)
+## Updating from 0.3.1 to 0.3.2 (unreleased)
 
-0.4.0 is still in development. These changes are on `main` so far.
+0.3.2 is a hardening release that is still in development. These changes are on `main` so far.
 
 ### New errors
 
