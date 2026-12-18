@@ -16,7 +16,8 @@
 ### Security
 
 - Dynamic URL attributes (`href`, `src`, `action`, `formaction` and others) and `go` now block `javascript:` and `vbscript:` URLs at runtime.
-- Dynamic `@style` object values can no longer add extra CSS declarations with `;`, `{` or `}`.
+- Dynamic `@style` objects can no longer add extra CSS declarations: values containing `;`, `{` or `}` and keys that aren't CSS property names are dropped. Interpolated values in quoted `@style` text follow the same rule (#24).
+- `bind` can only set `value` or `checked` (new error `LNX529`). Before, `bind innerHTML:`, `bind srcdoc:` and `bind href:` assigned data directly, which could run it as code and skipped the URL check (#24).
 
 ### Fixes
 

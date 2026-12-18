@@ -85,7 +85,7 @@ value     := "{" expression "}" | quoted-or-plain-text
 
 Attributes belong to HTML elements. Props belong to component uses. Quoted text supports `{expression}` interpolation. Each attribute name may appear once per element.
 
-Attributes whose names start with `on` followed by a letter (event handlers) and `@srcdoc` cannot use a dynamic value (`{expression}` or text with `{interpolation}`), because the browser would run the value as code or HTML (`LNX526`). Use `on event:` blocks instead. In URL attributes (`href`, `src`, `action`, `formaction`, `xlink:href`, `poster`, `cite`, `data`, `background`, `manifest`, `codebase`), a dynamic value that is a `javascript:` or `vbscript:` URL is replaced with `about:blank#blocked` at runtime, and a warning is logged. Browsers ignore case, control characters and spaces in the scheme, so the check does too. Fixed URL text is not changed, but a fixed `javascript:` or `vbscript:` URL gets warning `LNXW03`. In a dynamic `style` object, a value containing `;`, `{` or `}` is dropped. A dynamic attribute value of `false`, `null`, or `undefined` omits the attribute; `true` writes it without a value. A dynamic `class` value may be a string, array, or object of class names to Booleans. A dynamic `style` value may be an object whose camelCase keys become CSS property names.
+Attributes whose names start with `on` followed by a letter (event handlers) and `@srcdoc` cannot use a dynamic value (`{expression}` or text with `{interpolation}`), because the browser would run the value as code or HTML (`LNX526`). Use `on event:` blocks instead. In URL attributes (`href`, `src`, `action`, `formaction`, `xlink:href`, `poster`, `cite`, `data`, `background`, `manifest`, `codebase`), a dynamic value that is a `javascript:` or `vbscript:` URL is replaced with `about:blank#blocked` at runtime, and a warning is logged. Browsers ignore case, control characters and spaces in the scheme, so the check does too. Fixed URL text is not changed, but a fixed `javascript:` or `vbscript:` URL gets warning `LNXW03`. In a dynamic `style` object, an entry is dropped when its key is not a CSS property name (a letter followed by letters, digits, `-` or `_`, optionally starting with `-`; or a custom property: `--` followed by letters, digits, `-` or `_`) or its value contains `;`, `{` or `}`. In quoted `@style` text, an interpolated value containing `;`, `{` or `}` becomes empty, so `@style: "color: {c}"` can only set that one property. A whole-string expression such as `@style: {s}` is used as written, so build styles from data with the object form or interpolation. Values can still use `url(...)`, which loads that URL. A dynamic attribute value of `false`, `null`, or `undefined` omits the attribute; `true` writes it without a value. A dynamic `class` value may be a string, array, or object of class names to Booleans. A dynamic `style` value may be an object whose camelCase keys become CSS property names.
 
 ## Components
 
@@ -99,11 +99,12 @@ Parameters without defaults are required. Defaults are evaluated in component sc
 ## Bindings
 
 ```text
-binding := "bind" (property ("." binding-modifier)*)? ":" state-identifier
+binding := "bind" (bind-property ("." binding-modifier)*)? ":" state-identifier
+bind-property := "value" | "checked" | "auto"
 binding-modifier := "trim" | "number" | "lazy"
 ```
 
-Omitted property is `auto`, selecting `checked` for checkbox/radio inputs and `value` otherwise. Bindings must target mutable state. An element can have one binding, and each binding modifier may appear once. `.trim` trims string values, `.number` converts non-empty values to numbers and empty values to `null`, and `.lazy` updates on `change` instead of `input`. Checkbox, radio, and `select` bindings update on `change`.
+Any other property (`innerHTML`, `href`, `srcdoc`, …) is `LNX529`, because assigning data to it would bypass the HTML escaping and URL checks; use `@attribute: {value}` instead. Omitted property is `auto`, selecting `checked` for checkbox/radio inputs and `value` otherwise. Bindings must target mutable state. An element can have one binding, and each binding modifier may appear once. `.trim` trims string values, `.number` converts non-empty values to numbers and empty values to `null`, and `.lazy` updates on `change` instead of `input`. Checkbox, radio, and `select` bindings update on `change`.
 
 ## Events
 
@@ -236,6 +237,7 @@ A diagnostic can include severity, code, message, line, column, end column, and 
 | `LNX526` | Dynamic value on an event-handler attribute (`@on…`) or `@srcdoc` |
 | `LNX527` | Components used inside components more than 200 levels deep |
 | `LNX528` | Reserved name (such as `event`, `window`, a JavaScript keyword, or a name starting with `__`) used as an `each` loop variable |
+| `LNX529` | `bind` uses a property other than `value`, `checked` or `auto` |
 | `LNX601` | Invalid expression |
 | `LNX602` | Invalid statement code |
 | `LNX603` | Generated runtime JavaScript is invalid |
