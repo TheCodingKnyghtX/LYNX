@@ -4,7 +4,7 @@
 
 ### Language
 
-- Quoted text can show literal braces with `\{` and `\}`, and expressions can contain braces inside strings and objects, such as `{'}'}` and `{ {a: 1}.a }`.
+- Quoted text can show literal braces with `\{` and `\}`, and expressions can contain braces inside strings and objects, such as `{'}'}` and `{ {a: 1}.a }` (RFC 0002). Text without `\{` or `\}` keeps its 0.3 meaning.
 - New warning `LNXW03` for a fixed `javascript:` URL in `@href` and other URL attributes.
 
 ### Breaking changes

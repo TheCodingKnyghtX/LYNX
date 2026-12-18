@@ -146,6 +146,9 @@ assert.strictEqual(codeOf('page "x"\nstate items = [1]\nview:\n  each item, i in
   assert(render('page "x"\nstate name = "Ada"\nview:\n  text: "{ /\'/.test(name) } { 1 /* \' */ + 2 }"').html.includes("<p>false 3</p>"));
   assert.strictEqual(codeOf('page "x"\nview:\n  text: "a } b"'), "LNX514");
   assert.strictEqual(codeOf('page "x"\nview:\n  text: "{\'unclosed}"'), "LNX514");
+  // RFC 0002: text that compiled in 0.3 and has no \{ or \} keeps its 0.3 meaning.
+  assert(render('page "x"\nstate name = "Ada"\nview:\n  text: "a {{name}} b"').html.includes("<p>a {Ada} b</p>"));
+  assert(render('page "x"\nview:\n  text: "{{}} and }{"').html.includes("<p>{{}} and }{</p>"));
 }
 
 // 12. A fixed javascript: URL is allowed but warned about (LNXW03).
@@ -185,6 +188,17 @@ assert.throws(() => LYNX.compile('page "x"\nuse "bad"\nview:\n  text: "x"', { pl
   assert.doesNotThrow(() => LYNX.compile(chain('span: "a"', 60) + 'view:\n  text: "ok"\n'));
   assert.throws(() => LYNX.compile(chain('box: "b"', 60) + 'view:\n  text: "x"\n    C60:\n'), e => e.code === "LNX525" && e.line === 3);
   assert.ok(Date.now() - started < 1000, `fan-out components took ${Date.now() - started} ms`);
+}
+
+// The URL guard must exist before state initializers run: a state that calls
+// an action with `go` used to hit "Cannot access '__url' before initialization".
+{
+  const html = LYNX.compile('page "x"\naction redirect():\n  go "/login"\nstate result = redirect()\nview:\n  text: "hi"\n');
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const root = { innerHTML: "", querySelectorAll: () => [], addEventListener() {}, contains: () => false };
+  const location = { href: "" };
+  require("vm").runInNewContext(script, { window: { location, addEventListener() {} }, document: { getElementById: () => root, activeElement: null, addEventListener() {}, querySelectorAll: () => [] }, console, queueMicrotask: f => f(), requestAnimationFrame: f => f(), setTimeout, clearTimeout });
+  assert.strictEqual(location.href, "/login");
 }
 
 console.log("Security regression tests passed.");

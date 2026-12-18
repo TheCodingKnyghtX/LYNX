@@ -106,7 +106,7 @@ If your editor integration, CI checks, or other tooling matches `LNX307` for mal
 
 ### Literal braces in text
 
-`\{` and `\}` in quoted text now show a literal `{` or `}`. Before, a backslash before a brace stayed in the output and the brace still started an interpolation. Expressions can now contain braces inside strings and objects (`{'}'}`, `{ {a: 1}.a }`), which used to fail with `LNX601`.
+`\{` and `\}` in quoted text now show a literal `{` or `}` (RFC 0002). Before, a backslash before a brace stayed in the output and the brace still started an interpolation, so `"\{name}"` showed a backslash and the value. That text is now `LNX514`; remove the backslash. Text without `\{` or `\}` that compiled in 0.3 shows exactly the same output as before, including `{{name}}`. Expressions can now contain braces inside strings and objects (`{'}'}`, `{ {a: 1}.a }`), which used to fail with `LNX601`.
 
 ### Runtime safety
 

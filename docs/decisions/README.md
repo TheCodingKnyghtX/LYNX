@@ -12,3 +12,4 @@ Name each record `NNNN-short-title.md` and include:
 - **Consequences:** what changes, and what follow-up work it creates
 
 - [0001: Modules and imports](0001-modules-and-imports.md)
+- [0002: Literal braces in text](0002-literal-braces.md)

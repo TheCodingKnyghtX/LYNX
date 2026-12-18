@@ -538,7 +538,7 @@
   const __debounceTimers = new Map(), __throttleTimes = new Map(), __onceFired = new Set();
   const __esc = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
   const __classNames = (...values) => { const out = []; const add = value => { if (!value) return; if (Array.isArray(value)) { value.forEach(add); return; } if (typeof value === "object") { Object.keys(value).forEach(key => { if (value[key]) out.push(key); }); return; } String(value).split(/\\s+/).filter(Boolean).forEach(item => out.push(item)); }; values.forEach(add); return [...new Set(out)].join(" "); };
-  const __url = value => { if (value === false || value === null || value === undefined || value === true) return value; const text = String(value); if (/^(?:javascript|vbscript):/i.test(text.replace(/[\\u0000-\\u0020\\u007f-\\u009f]/g, ""))) { console.warn("LYNX blocked an unsafe URL:", text.slice(0, 80)); return "about:blank#blocked"; } return text; };
+  function __url(value) { if (value === false || value === null || value === undefined || value === true) return value; const text = String(value); if (/^(?:javascript|vbscript):/i.test(text.replace(/[\\u0000-\\u0020\\u007f-\\u009f]/g, ""))) { console.warn("LYNX blocked an unsafe URL:", text.slice(0, 80)); return "about:blank#blocked"; } return text; }
   const __attr = (name, value) => { if (value === false || value === null || value === undefined) return ""; if (value === true) return " " + name; if (name === "class") value = __classNames(value); if (name === "style" && value && typeof value === "object") value = Object.entries(value).filter(([,v]) => v !== null && v !== undefined && v !== false).filter(([,v]) => !/[;{}]/.test(String(v))).map(([k,v]) => k.replace(/[A-Z]/g, m => "-" + m.toLowerCase()) + ":" + v).join(";"); return " " + name + '=\"' + __esc(value) + '\"'; };
   const __list = value => Array.isArray(value) ? value : (value == null ? [] : (typeof value[Symbol.iterator] === "function" ? Array.from(value) : Object.entries(value)));
   const __event = config => { const id = __handlers.length, occurrence = __eventSiteCounts.get(config.site) || 0; __eventSiteCounts.set(config.site, occurrence + 1); config.key = config.site + ":" + occurrence; __handlers.push(config); return config.target === "element" ? " data-lynx-event-" + id : ""; };
@@ -664,6 +664,7 @@
   // object literals are understood, so {'}'} and { {a: 1}.a } work. An empty {} stays
   // literal text, as before. Returns null for unbalanced braces.
   function splitInterpolation(text) {
+    const legacy = splitInterpolation03(text); if (legacy) return legacy;
     const parts = []; let literal = "", i = 0;
     while (i < text.length) {
       const ch = text[i];
@@ -680,6 +681,21 @@
       parts.push({ type: "expr", value: text.slice(i + 1, end) }); i = end + 1;
     }
     if (literal) parts.push({ type: "text", value: literal });
+    return parts;
+  }
+  // The 0.3 reading: each brace-free {expression} is a value and every other brace
+  // is literal text. Text that compiled in 0.3 and has no \\{ or \\} keeps exactly
+  // that meaning, so {{name}} still shows the value inside literal braces.
+  function splitInterpolation03(text) {
+    if (/\\[{}]/.test(text)) return null;
+    const opens = (text.match(/\{/g) || []).length, closes = (text.match(/\}/g) || []).length; if (opens !== closes) return null;
+    const parts = [], regex = /\{([^{}]+)\}/g; let cursor = 0, match;
+    while ((match = regex.exec(text))) {
+      if (!parsesAsExpression(match[1])) return null;
+      if (match.index > cursor) parts.push({ type: "text", value: text.slice(cursor, match.index) });
+      parts.push({ type: "expr", value: match[1] }); cursor = match.index + match[0].length;
+    }
+    if (cursor < text.length) parts.push({ type: "text", value: text.slice(cursor) });
     return parts;
   }
   function parsesAsExpression(code) { try { new Function(`return (${code}\n);`); return true; } catch { return false; } }

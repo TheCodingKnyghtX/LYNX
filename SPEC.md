@@ -142,7 +142,7 @@ Any other line is a JavaScript-compatible statement. In event handlers, the curr
 
 Expressions use JavaScript-compatible expression syntax. They are used in state initialization, computed values, component defaults, conditions, loops, interpolation, dynamic attributes, and dynamic props.
 
-In quoted text, `{expression}` inserts a value. `\{` and `\}` are literal braces, and an empty `{}` is literal text. Braces inside the expression's strings, template literals and object literals don't end the expression. A `}` with no matching `{` is `LNX514`. Text interpolation is escaped with `__esc`. Attribute values are escaped with `__attr`. Expression syntax is checked with the JavaScript parser available in the host runtime.
+In quoted text, `{expression}` inserts a value. `\{` and `\}` are literal braces, and an empty `{}` is literal text. Text with no `\{` or `\}` is first read as in 0.3 (each brace-free `{...}` is a value and other braces are literal), so `{{name}}` shows the value inside literal braces. See RFC 0002. Braces inside the expression's strings, template literals and object literals don't end the expression. A `}` with no matching `{` is `LNX514`. Text interpolation is escaped with `__esc`. Attribute values are escaped with `__attr`. Expression syntax is checked with the JavaScript parser available in the host runtime.
 
 ## Rendering
 
