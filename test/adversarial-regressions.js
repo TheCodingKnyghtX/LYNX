@@ -64,5 +64,8 @@ function launch(source){ const html=LYNX.compile(source), root=rootMock(), body=
  const cssClose=LYNX.compile('page "css"\nstyles:\n  body:\n    content: "</style><script>bad()</script>"\nview:\n  text: "x"'); assert.strictEqual((cssClose.match(/<\/style>/gi)||[]).length,1);
  // Warnings collected before a fatal error remain available through validate().
  const warned=LYNX.validate('page "x"   \nview:\n  button ???'); assert.strictEqual(warned.ok,false); assert(warned.diagnostics.some(x=>x.code==='LNXW01'));
+ // Element names that match Object.prototype members are ordinary tags, not aliases (found by test/fuzz.js).
+ for(const name of ['constructor','toString','hasOwnProperty','valueOf']) assert(LYNX.compile(`page "x"\nview:\n  ${name}: "hi"`).includes(`<${name.toLowerCase()}>hi</${name.toLowerCase()}>`), `${name} should compile as a plain element`);
+ assert(LYNX.compile('page "x"\nuse "p"\nview:\n  constructor: "a"',{plugins:[{name:"p",aliases:{constructor:{tag:"section"}}}]}).includes('<section>a</section>'), 'a plugin may define an alias named constructor');
  console.log('Adversarial regression tests passed.');
 })().catch(e=>{console.error(e);process.exit(1);});

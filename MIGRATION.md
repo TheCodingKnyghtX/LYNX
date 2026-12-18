@@ -81,3 +81,40 @@ Existing source without `use` declarations remains compatible. Plugin source mus
 No LYNX source changes are required for the diagnostic-code split. An unrecognized view line (for example, `= oops` inside `view:`) now reports `LNX309` rather than `LNX307`. Incompatible event filters still report `LNX307`.
 
 If your editor integration, CI checks, or other tooling matches `LNX307` for malformed view lines, update that case to recognize `LNX309`. The diagnostic message, source location, and correction hint are unchanged.
+
+## Updating from 0.3.1 to 0.3.2 (unreleased)
+
+0.3.2 is a hardening release that is still in development. These changes are on `main` so far.
+
+### New errors
+
+- **`LNX525`: block elements inside text lines.** `text:`, `title:`, `subtitle:`, `p` and `h1`–`h6` can now hold only inline elements such as `span:`, `link:` or `strong:`. Before, a nested `text:` or `box:` compiled, but the browser split it out of the paragraph, so styles and events landed on the wrong element. Move the inner element out as a sibling, or change the outer element to `box:`:
+
+  ```text
+  // Before (now LNX525)            // After
+  p:                                text: "{message}"
+    @class: "notice"                  @class: "notice"
+    text: "{message}"
+  ```
+
+- **`LNX528`: reserved loop variables.** `each event in items:` and other reserved names (`window`, `document`, JavaScript keywords such as `class`, and names starting with `__`, which LYNX uses internally) are rejected, because they hid the browser event, globals or LYNX's own helpers inside the loop. Rename the loop variable.
+- **`LNX526`: dynamic event-handler attributes.** `@onclick: {value}`, `@onerror: "…{value}…"` and other `@on…` attributes, plus `@srcdoc`, no longer accept dynamic values, because the browser would run the data as code or HTML. Use `on click:` blocks instead. Fixed text still works.
+- **`LNX110`**: blocks nested more than 200 levels deep. Before, this crashed with `LNX999`.
+- **`LNX527`**: components used inside components more than 200 levels deep. Before, this gave an unclear `LNX603` stack-overflow error.
+- **`LNXW03`** (warning): a fixed `@href: "javascript:…"`. Use an `on click:` block instead.
+- **`LNX111`**: a line containing the invisible characters U+2028 or U+2029. Before, this gave a confusing `LNX309` or `LNX602`.
+
+### Literal braces in text
+
+`\{` and `\}` in quoted text now show a literal `{` or `}` (RFC 0002). Before, a backslash before a brace stayed in the output and the brace still started an interpolation, so `"\{name}"` showed a backslash and the value. That text is now `LNX514`; remove the backslash. Text without `\{` or `\}` that compiled in 0.3 shows exactly the same output as before, including `{{name}}`. Expressions can now contain braces inside strings and objects (`{'}'}`, `{ {a: 1}.a }`), which used to fail with `LNX601`.
+
+### Runtime safety
+
+- A dynamic URL attribute (`@href: {link}` and similar) or `go` value that is a `javascript:` or `vbscript:` URL is replaced with `about:blank#blocked`, and a warning is logged in the browser console. Fixed URL text is unchanged.
+- In a dynamic `@style` object, a value containing `;`, `{` or `}` is dropped, so data can't add extra CSS declarations.
+
+### Other fixes
+
+- Element names such as `constructor`, `toString` and `valueOf` compile as ordinary elements instead of crashing with `LNX999`.
+- A tab inside text (not in the indentation) no longer counts as a tab-indentation error.
+- `lynx build app.lynx -o app.lynx` now refuses to overwrite the source file.

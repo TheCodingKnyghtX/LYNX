@@ -2,9 +2,38 @@
 
 ## Unreleased
 
+### Language
+
+- Quoted text can show literal braces with `\{` and `\}`, and expressions can contain braces inside strings and objects, such as `{'}'}` and `{ {a: 1}.a }` (RFC 0002). Text without `\{` or `\}` keeps its 0.3 meaning.
+- New warning `LNXW03` for a fixed `javascript:` URL in `@href` and other URL attributes.
+
+### Breaking changes
+
+- New error `LNX525`: `text:`, `title:`, `subtitle:`, `p` and `h1`–`h6` can no longer contain block elements such as a nested `text:` or `box:`. Browsers split those out of the paragraph, so the page didn't match the source (#22). This includes blocks inside inline wrappers (`text:` → `span:` → `box:`) and block content passed into a component slot that sits inside a paragraph. The bundled `events-and-forms.lynx` example had this bug and is fixed.
+- New error `LNX528`: an `each` loop variable can't use a reserved name such as `event`, `window`, a JavaScript keyword, or a name starting with `__`. Before, `each event in items` silently hid the browser event from `on` blocks inside the loop.
+- New error `LNX526`: `@on…` event-handler attributes and `@srcdoc` no longer accept dynamic values, because the browser would run the data as code or HTML.
+
+### Security
+
+- Dynamic URL attributes (`href`, `src`, `action`, `formaction` and others) and `go` now block `javascript:` and `vbscript:` URLs at runtime.
+- Dynamic `@style` object values can no longer add extra CSS declarations with `;`, `{` or `}`.
+
+### Fixes
+
+- Very deep nesting now reports `LNX110` instead of crashing with `LNX999`. Long chains of components inside components report their own code, `LNX527`, instead of an unclear `LNX603`.
+- `lynx build` also refuses an output path that is a hard link to the source file, not just the same path or a symlink.
+- The plugin errors `LNX702` and `LNX703` now point to the `use` line and include a hint.
+- Lines containing U+2028 or U+2029 now report `LNX111` instead of a confusing `LNX309` or `LNX602`.
+- Lines with long runs of spaces no longer slow the compiler down. A 100,000-space line took about 4 seconds, because of a slow trailing-whitespace check, and now takes under a millisecond.
+- A tab inside text is no longer reported as a tab-indentation error.
+- `lynx build` refuses to overwrite its own source file, and missing files or folders get a plain-language error.
+- Element names that match built-in JavaScript object properties, such as `constructor`, `toString` or `valueOf`, now compile as ordinary elements instead of failing with the internal error `LNX999`. A plugin can now also define an alias with one of those names. Found by the new fuzz test (#19).
+
 ### Testing
 
 - Added golden output tests. Every example's compiled HTML, and a representative input for each diagnostic code, are now saved and compared on every test run (#19).
+- Added a fuzz test that compiles thousands of randomly changed programs on every test run. It checks that the compiler never crashes, hangs or reports `LNX999`, and that generated pages stay well formed (#19).
+- Added `test/security.js`, with regression tests for every security and robustness fix above.
 - Added tests that plugin transforms run before semantic validation: a plugin can supply a component the page uses, and mistakes a plugin introduces are still reported (#19).
 
 ### Studio

@@ -5,9 +5,8 @@ state accepted = false
 state message = "Waiting for input"
 
 component Notice(text, kind = "info"):
-  p:
+  text: "{text}"
     @class: {"notice " + kind}
-    text: "{text}"
 
 styles:
   body:

@@ -7,12 +7,74 @@
 
   const VERSION = "0.3.1";
   const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
-  const ALIASES = {
+  // Null prototype, so names like `constructor` or `toString` are not aliases.
+  const ALIASES = Object.assign(Object.create(null), {
     box: { tag: "div", classes: [] }, row: { tag: "div", classes: ["lynx-row"] },
     column: { tag: "div", classes: ["lynx-column"] }, stack: { tag: "div", classes: ["lynx-stack"] },
     text: { tag: "p", classes: [] }, title: { tag: "h1", classes: [] }, subtitle: { tag: "h2", classes: [] },
     link: { tag: "a", classes: [] }, image: { tag: "img", classes: [] }, field: { tag: "input", classes: [] }
-  };
+  });
+  const MAX_DEPTH = 200;
+  // Attributes whose value the browser runs as JavaScript or parses as HTML.
+  const CODE_ATTRIBUTE = /^(?:on[a-z]|srcdoc$)/i;
+  // Attributes that hold a URL; dynamic values are checked at runtime by __url.
+  const URL_ATTRIBUTES = new Set(["href", "src", "action", "formaction", "xlink:href", "poster", "cite", "data", "background", "manifest", "codebase"]);
+  // Elements whose content model is phrasing content only (HTML: <p>, <h1>-<h6>).
+  const PHRASING_ONLY = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6"]);
+  // Elements that are flow (block) content and cannot appear inside phrasing-only elements.
+  const BLOCK_TAGS = new Set(["address", "article", "aside", "blockquote", "center", "dd", "details", "dialog", "dir", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "hr", "li", "main", "menu", "nav", "ol", "p", "listing", "plaintext", "pre", "search", "section", "summary", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "ul", "xmp"]);
+  function isDynamicValue(value) {
+    const trimmed = value.trim(); if (/^\{[\s\S]+\}$/.test(trimmed)) return true;
+    const unquoted = stripQuotes(trimmed); return (unquoted !== trimmed || /^['"`]/.test(trimmed)) && (splitInterpolation(unquoted) || []).some(part => part.type === "expr");
+  }
+  // LNX525: check the tree as it will render, with components expanded and each
+  // caller's slot content placed where the component's slot is. A block element
+  // anywhere inside <p> or <h1>-<h6> is an error. Each component is summarized
+  // once (its first block, whether it renders its slot, and the paragraph that
+  // slot sits in), so shared components are never expanded more than once.
+  const contentOf = node => node.children.filter(x => !["attribute", "prop", "bind", "event"].includes(x.type));
+  function phrasingChecker(context, componentMap) {
+    const summaries = new Map(), active = [];
+    const report = (node, phrasing) => {
+      const where = `${phrasing.owner ? ` in component ${phrasing.owner}` : ""}${phrasing.node.line === node.line ? "" : ` (line ${phrasing.node.line})`}`;
+      throw errorAt(context, "LNX525", `${node.originalTag}: (<${node.tag}>) ends up inside ${phrasing.node.originalTag}: (<${phrasing.node.tag}>)${where}. The browser would split them apart.`, node.line, 1, phrasing.owner ? `Use inline content such as span:, link: or strong: here, or change ${phrasing.node.originalTag}: in component ${phrasing.owner} to box: (<div>).` : `Make ${node.originalTag}: a sibling of ${phrasing.node.originalTag}: instead, or change ${phrasing.node.originalTag}: to box: (<div>). Inline elements like span:, link: and strong: are fine inside.`);
+    };
+    // The summary of a component as rendered on its own (caller content ignored).
+    function summary(component) {
+      if (summaries.has(component.name)) return summaries.get(component.name);
+      const empty = { block: null, rendersSlot: false, slotPhrasing: null };
+      if (active.includes(component.name) || active.length >= MAX_DEPTH) return empty; // cycles and depth are reported elsewhere
+      active.push(component.name);
+      const result = { block: null, rendersSlot: false, slotPhrasing: null };
+      walk(component.children, null, component.name, {
+        onBlock: node => { if (!result.block) result.block = node; },
+        onSlot: phrasing => { result.rendersSlot = true; if (phrasing && !result.slotPhrasing) result.slotPhrasing = phrasing; }
+      });
+      active.pop(); summaries.set(component.name, result); return result;
+    }
+    // Walk nodes owned by one definition (or the view). phrasing is the nearest
+    // enclosing paragraph or heading; onBlock and onSlot collect a summary.
+    function walk(nodes, phrasing, owner, hooks) {
+      for (const node of nodes) {
+        if (["if", "elseif", "else", "each"].includes(node.type)) { walk(node.children, phrasing, owner, hooks); continue; }
+        if (node.type === "slot") { if (hooks) hooks.onSlot(phrasing); continue; }
+        if (node.type !== "element") continue;
+        const component = componentMap.get(node.originalTag);
+        if (component) {
+          const inner = summary(component);
+          if (inner.block) { if (phrasing) report(inner.block, phrasing); if (hooks) hooks.onBlock(inner.block); }
+          if (inner.rendersSlot) walk(contentOf(node), phrasing || inner.slotPhrasing, owner, hooks);
+          continue;
+        }
+        if (BLOCK_TAGS.has(node.tag)) { if (phrasing) report(node, phrasing); if (hooks) hooks.onBlock(node); }
+        walk(contentOf(node), phrasing || (PHRASING_ONLY.has(node.tag) ? { node, owner } : null), owner, hooks);
+      }
+    }
+    return {
+      view: nodes => walk(nodes, null, null, null),
+      component: component => { summary(component); walk(component.children, null, component.name, null); }
+    };
+  }
   const RESERVED = new Set(["event", "window", "document", "console", "alert", "__root", "__render", "__queueRender", "__dispatch", "__report"]);
   const JS_RESERVED = new Set(["await", "break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete", "do", "else", "enum", "export", "extends", "false", "finally", "for", "function", "if", "implements", "import", "in", "instanceof", "interface", "let", "new", "null", "package", "private", "protected", "public", "return", "static", "super", "switch", "this", "throw", "true", "try", "typeof", "undefined", "var", "void", "while", "with", "yield", "arguments", "eval"]);
   const KEY_FILTERS = { enter: "Enter", escape: "Escape", esc: "Escape", space: " ", tab: "Tab", up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", delete: "Delete", backspace: "Backspace" };
@@ -23,7 +85,7 @@
     if (!/^[a-z][a-z0-9-]*$/.test(plugin.name || "")) throw new LynxError("A plugin needs a lowercase kebab-case name.", { code: "LNX700", hint: "Example: lynx-toolkit" });
     const value={...plugin,version:String(plugin.version||"0.0.0"),aliases:plugin.aliases||{},actions:plugin.actions||{},styles:String(plugin.styles||""),runtime:String(plugin.runtime||"")};
     value.aliases=Object.fromEntries(Object.entries(value.aliases).map(([name,alias])=>{
-      const invalid=()=>new LynxError(`Plugin ${value.name} has an invalid alias “${name}”.`,{code:"LNX702"});
+      const invalid=()=>Object.assign(new LynxError(`Plugin ${value.name} has an invalid alias “${name}”.`,{code:"LNX702",hint:"Alias names must start with a lowercase letter and use only letters, digits, - or _, and each alias needs a lowercase tag, such as { tag: \"section\" }."}),{pluginName:value.name});
       if(!/^[a-z][\w-]*$/.test(name)||!alias||typeof alias!=="object") throw invalid();
       const tag=alias.tag;
       if(!/^[a-z][\w-]*$/.test(tag||"")) throw invalid();
@@ -33,7 +95,7 @@
       for(const key of Reflect.ownKeys(alias)) if(key!=="tag"&&key!=="classes"&&Object.prototype.propertyIsEnumerable.call(alias,key)) copy[key]=alias[key];
       return [name,{...copy,tag,classes:Array.isArray(classes)?classes.map(String):[]}];
     }));
-    for(const [name,fn] of Object.entries(value.actions)) if(!/^[a-z][\w-]*$/.test(name)||typeof fn!=="function") throw new LynxError(`Plugin ${value.name} has an invalid action “${name}”.`,{code:"LNX703"});
+    for(const [name,fn] of Object.entries(value.actions)) if(!/^[a-z][\w-]*$/.test(name)||typeof fn!=="function") throw Object.assign(new LynxError(`Plugin ${value.name} has an invalid action “${name}”.`,{code:"LNX703",hint:"Action names must start with a lowercase letter and use only letters, digits, - or _, and each action must be a function."}),{pluginName:value.name});
     return value;
   }
   function registerPlugin(plugin){const value=normalizePlugin(plugin);PLUGIN_REGISTRY.set(value.name,value);return value;}
@@ -78,7 +140,11 @@
       const lines = tokenize(source, context);
       if (!lines.length) throw errorAt(context, "LNX002", "The LYNX file is empty.", 1, 1, "Add a view: block with at least one element.");
       const doc = parseDocument(lines, context);
-      const pool=pluginPool(options.plugins); context.plugins=doc.uses.map(use=>{const plugin=pool.get(use.name);if(!plugin)throw errorAt(context,"LNX701",`Plugin “${use.name}” is not available.`,use.line,1,"Register it, pass it in compile options, or load it with --plugin.");return plugin;});
+      let pool; try { pool=pluginPool(options.plugins); } catch (error) {
+        // Point plugin definition errors at the use line that activates the plugin.
+        if (error instanceof LynxError && !error.line && error.pluginName) { const use = doc.uses.find(x => x.name === error.pluginName); throw errorAt(context, error.code, error.message, use ? use.line : 1, 1, error.hint); }
+        throw error;
+      } context.plugins=doc.uses.map(use=>{const plugin=pool.get(use.name);if(!plugin)throw errorAt(context,"LNX701",`Plugin “${use.name}” is not available.`,use.line,1,"Register it, pass it in compile options, or load it with --plugin.");return plugin;});
       applyPluginAliases(doc,context);
       for(const plugin of context.plugins)if(typeof plugin.transformDocument==="function")try{plugin.transformDocument(doc,{version:VERSION});}catch(cause){throw errorAt(context,"LNX704",`Plugin ${plugin.name} transform failed: ${cause.message}`,1,1,"Check the plugin implementation.",null,cause);}
       validateDocument(doc, context);
@@ -113,14 +179,21 @@
   }
 
   function tokenize(source, context) {
-    const result = [];
+    const result = []; const open = [];
     for (let i = 0; i < context.rawLines.length; i += 1) {
       const raw = context.rawLines[i];
-      if (raw.includes("\t")) throw errorAt(context, "LNX101", "Tabs are not allowed for indentation.", i + 1, raw.indexOf("\t") + 1, "Replace tabs with spaces. The formatter uses two spaces per level.");
-      if (/\s+$/.test(raw) && raw.trim()) warningAt(context, "LNXW01", "Trailing whitespace.", i + 1, raw.length, "Run Format in the playground.");
+      const lead = raw.match(/^[ \t]*/)[0];
+      if (lead.includes("\t")) throw errorAt(context, "LNX101", "Tabs are not allowed for indentation.", i + 1, lead.indexOf("\t") + 1, "Replace tabs with spaces. The formatter uses two spaces per level.");
+      const separator = raw.search(/[\u2028\u2029]/);
+      if (separator >= 0) throw errorAt(context, "LNX111", "This line contains an invisible Unicode line separator (U+2028 or U+2029).", i + 1, separator + 1, "Delete the invisible character. To show one in text, write {\"\\u2028\"}.");
+      if (/\s$/.test(raw) && raw.trim()) warningAt(context, "LNXW01", "Trailing whitespace.", i + 1, raw.length, "Run Format in the playground.");
       if (!raw.trim() || raw.trimStart().startsWith("//")) continue;
       const indent = raw.match(/^ */)[0].length;
       const text = raw.trim();
+      // Track open blocks so absurdly deep nesting is a clear error, not a stack overflow.
+      while (open.length && open[open.length - 1] >= indent) open.pop();
+      open.push(indent);
+      if (open.length > MAX_DEPTH) throw errorAt(context, "LNX110", `Blocks are nested more than ${MAX_DEPTH} levels deep.`, i + 1, indent + 1, "Move deeply nested content into a component, or flatten the structure.");
       result.push({ indent, text, raw, line: i + 1, column: indent + 1 });
     }
     return result;
@@ -368,6 +441,9 @@
     const componentMap = new Map(doc.components.map(x => [x.name, x]));
     validateNodes(doc.view, context, stateNames, componentMap, new Set());
     for (const component of doc.components) validateNodes(component.children, context, stateNames, componentMap, new Set(component.params.map(x => x.name)), component);
+    const phrasingCheck = phrasingChecker(context, componentMap);
+    phrasingCheck.view(doc.view);
+    for (const component of doc.components) phrasingCheck.component(component);
     if (doc.title === "LYNX App") warningAt(context, "LNXW02", "No page title was declared; using “LYNX App”.", 1, 1, "Add page \"Your title\".");
   }
 
@@ -386,7 +462,7 @@
       if (node.type === "if" || node.type === "elseif") validateExpression(node.expression, context, node.line, "condition");
       if (node.type === "else" && (!nodes[i - 1] || !["if", "elseif"].includes(nodes[i - 1].type))) throw errorAt(context, "LNX503", "else: must immediately follow if: or else if: at the same indentation.", node.line, 1);
       if (node.type === "elseif" && (!nodes[i - 1] || !["if", "elseif"].includes(nodes[i - 1].type))) throw errorAt(context, "LNX504", "else if: must immediately follow if: or another else if:.", node.line, 1);
-      if (node.type === "each") { validateExpression(node.expression, context, node.line, "loop collection"); validateNodes(node.children, context, stateNames, componentMap, new Set([...scope, node.item, node.indexName]), ownerComponent); continue; }
+      if (node.type === "each") { for (const name of [node.item, node.indexName]) if (RESERVED.has(name) || name.startsWith("__") || JS_RESERVED.has(name)) throw errorAt(context, "LNX528", `Loop variable “${name}” is reserved.`, node.line, 1, name === "event" ? "Pick another name, such as item: inside on blocks, event already means the browser event." : name.startsWith("__") ? "Names starting with __ are used inside LYNX itself. Pick another name, such as item." : "This name is reserved by LYNX or JavaScript. Pick another name, such as item."); validateExpression(node.expression, context, node.line, "loop collection"); validateNodes(node.children, context, stateNames, componentMap, new Set([...scope, node.item, node.indexName]), ownerComponent); continue; }
       if (["if", "elseif", "else"].includes(node.type)) { validateNodes(node.children, context, stateNames, componentMap, scope, ownerComponent); continue; }
       if (node.type === "slot" && !ownerComponent) throw errorAt(context, "LNX505", "slot can only be used inside a component.", node.line, 1, "Move slot: into a component declaration.");
       if (node.type !== "element") continue;
@@ -413,7 +489,7 @@
         for (const mod of bind.modifiers) if (!["trim", "number", "lazy"].includes(mod)) throw errorAt(context, "LNX513", `Unknown binding modifier “${mod}”.`, bind.line, 1, "Use trim, number, or lazy.");
       }
       const attributeNames = new Set();
-      for (const attr of attrs) { if (attributeNames.has(attr.name)) throw errorAt(context, "LNX523", `Attribute @${attr.name} is declared more than once.`, attr.line, 1, "Keep one value for each attribute."); if (attr.name === "id" && node.id) throw errorAt(context, "LNX524", "The element ID is declared in both shorthand and @id.", attr.line, 1, "Keep either #id or @id, not both."); attributeNames.add(attr.name); validateValue(attr.value, context, attr.line, `attribute @${attr.name}`); }
+      for (const attr of attrs) { if (attributeNames.has(attr.name)) throw errorAt(context, "LNX523", `Attribute @${attr.name} is declared more than once.`, attr.line, 1, "Keep one value for each attribute."); if (attr.name === "id" && node.id) throw errorAt(context, "LNX524", "The element ID is declared in both shorthand and @id.", attr.line, 1, "Keep either #id or @id, not both."); attributeNames.add(attr.name); validateValue(attr.value, context, attr.line, `attribute @${attr.name}`); if (URL_ATTRIBUTES.has(attr.name.toLowerCase()) && !isDynamicValue(attr.value) && /^(?:javascript|vbscript):/i.test(stripQuotes(attr.value.trim()).replace(/[\u0000-\u0020\u007f-\u009f]/g, ""))) warningAt(context, "LNXW03", `@${attr.name} uses a javascript: URL.`, attr.line, 1, "Use an on click: block for behavior, and keep @href for real addresses."); if (CODE_ATTRIBUTE.test(attr.name) && isDynamicValue(attr.value)) throw errorAt(context, "LNX526", `@${attr.name} cannot use a dynamic value, because the browser runs it as code or HTML.`, attr.line, 1, /^on/i.test(attr.name) ? `Use on ${attr.name.slice(2).toLowerCase()}: with an action block instead.` : "Give it fixed text, or show the content with elements instead."); }
       if (node.text) validateInterpolations(node.text, context, node.line);
       for (const event of events) validateStatementBlock(compileActions(event.actions, context), context, event.line, `${event.event} event`, ["event"]);
       validateNodes(node.children.filter(x => !["attribute", "prop", "bind", "event"].includes(x.type)), context, stateNames, componentMap, scope, ownerComponent);
@@ -426,10 +502,9 @@
   }
 
   function validateInterpolations(text, context, line) {
-    const regex = /\{([^{}]+)\}/g; let match;
-    while ((match = regex.exec(text))) validateExpression(match[1], context, line, "interpolation");
-    const opens = (text.match(/\{/g) || []).length, closes = (text.match(/\}/g) || []).length;
-    if (opens !== closes) throw errorAt(context, "LNX514", "Unbalanced braces in an interpolated value.", line, 1, "Every {expression} needs a closing brace.");
+    const parts = splitInterpolation(text);
+    if (!parts) throw errorAt(context, "LNX514", "Unbalanced braces in an interpolated value.", line, 1, "Every {expression} needs a closing brace. To show a brace as text, write \\{ or \\}.");
+    for (const part of parts) if (part.type === "expr") validateExpression(part.value, context, line, "interpolation");
   }
 
   function validateExpression(expression, context, line, label) {
@@ -463,7 +538,8 @@
   const __debounceTimers = new Map(), __throttleTimes = new Map(), __onceFired = new Set();
   const __esc = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
   const __classNames = (...values) => { const out = []; const add = value => { if (!value) return; if (Array.isArray(value)) { value.forEach(add); return; } if (typeof value === "object") { Object.keys(value).forEach(key => { if (value[key]) out.push(key); }); return; } String(value).split(/\\s+/).filter(Boolean).forEach(item => out.push(item)); }; values.forEach(add); return [...new Set(out)].join(" "); };
-  const __attr = (name, value) => { if (value === false || value === null || value === undefined) return ""; if (value === true) return " " + name; if (name === "class") value = __classNames(value); if (name === "style" && value && typeof value === "object") value = Object.entries(value).filter(([,v]) => v !== null && v !== undefined && v !== false).map(([k,v]) => k.replace(/[A-Z]/g, m => "-" + m.toLowerCase()) + ":" + v).join(";"); return " " + name + '=\"' + __esc(value) + '\"'; };
+  function __url(value) { if (value === false || value === null || value === undefined || value === true) return value; const text = String(value); if (/^(?:javascript|vbscript):/i.test(text.replace(/[\\u0000-\\u0020\\u007f-\\u009f]/g, ""))) { console.warn("LYNX blocked an unsafe URL:", text.slice(0, 80)); return "about:blank#blocked"; } return text; }
+  const __attr = (name, value) => { if (value === false || value === null || value === undefined) return ""; if (value === true) return " " + name; if (name === "class") value = __classNames(value); if (name === "style" && value && typeof value === "object") value = Object.entries(value).filter(([,v]) => v !== null && v !== undefined && v !== false).filter(([,v]) => !/[;{}]/.test(String(v))).map(([k,v]) => k.replace(/[A-Z]/g, m => "-" + m.toLowerCase()) + ":" + v).join(";"); return " " + name + '=\"' + __esc(value) + '\"'; };
   const __list = value => Array.isArray(value) ? value : (value == null ? [] : (typeof value[Symbol.iterator] === "function" ? Array.from(value) : Object.entries(value)));
   const __event = config => { const id = __handlers.length, occurrence = __eventSiteCounts.get(config.site) || 0; __eventSiteCounts.set(config.site, occurrence + 1); config.key = config.site + ":" + occurrence; __handlers.push(config); return config.target === "element" ? " data-lynx-event-" + id : ""; };
   const __bind = config => { const occurrence = __bindSiteCounts.get(config.site) || 0; __bindSiteCounts.set(config.site, occurrence + 1); const key = config.site + ":" + occurrence; __bindings.set(key, config); return " data-lynx-bind=\\\"" + key + "\\\""; };
@@ -532,7 +608,7 @@
     let attrs = ""; if (node.id) attrs += ` id="${escapeAttribute(node.id)}"`;
     if (classAttribute) attrs += `\${__attr("class", __classNames(${JSON.stringify(node.classes.join(" "))}, ${compileValueExpression(classAttribute.value)}))}`;
     else if (node.classes.length) attrs += ` class="${escapeAttribute(node.classes.join(" "))}"`;
-    for (const attr of attributes) if (attr !== classAttribute) attrs += `\${__attr(${JSON.stringify(attr.name)}, ${compileValueExpression(attr.value)})}`;
+    for (const attr of attributes) if (attr !== classAttribute) attrs += `\${__attr(${JSON.stringify(attr.name)}, ${URL_ATTRIBUTES.has(attr.name.toLowerCase()) && isDynamicValue(attr.value) ? `__url(${compileValueExpression(attr.value)})` : compileValueExpression(attr.value)})}`;
     for (const event of events) attrs += `\${__event(${compileEventConfig(event, env.context)})}`;
     if (bindings.length) { const binding = bindings[0]; attrs += `\${__bind({ site: ${JSON.stringify("bind:" + binding.line)}, getter: () => ${binding.name}, setter: value => { ${binding.name} = value; }, property: ${JSON.stringify(binding.property)}, modifiers: ${JSON.stringify(binding.modifiers)} })}`; }
     if (VOID_TAGS.has(node.tag)) { if (node.text || content.length) throw new LynxError(`<${node.tag}> cannot contain text or child elements.`, { code: "LNX517", line: node.line }); return `<${node.tag}${attrs}>`; }
@@ -540,6 +616,7 @@
   }
 
   function compileComponent(node, component, env) {
+    if (env.componentStack.length >= MAX_DEPTH) throw new LynxError(`Components are nested more than ${MAX_DEPTH} levels deep.`, { code: "LNX527", line: node.line, hint: "Flatten the component structure so fewer components sit inside each other." });
     if (env.componentStack.includes(component.name)) throw new LynxError(`Recursive component cycle: ${[...env.componentStack, component.name].join(" -> ")}`, { code: "LNX518", line: node.line, hint: "Recursive components are not supported. Remove the cycle between these components." });
     const props = new Map(node.children.filter(x => x.type === "prop").map(x => [x.name, x]));
     const slotNodes = node.children.filter(x => !["prop", "attribute", "event", "bind"].includes(x.type));
@@ -568,7 +645,7 @@
       match = text.match(/^clear\s+([A-Za-z_$][\w$]*)$/); if (match) return `${match[1]} = Array.isArray(${match[1]}) ? [] : "";`;
       match = text.match(/^show\s+(.+)$/); if (match) return `alert(${match[1]});`;
       match = text.match(/^log\s+(.+)$/); if (match) return `console.log(${match[1]});`;
-      match = text.match(/^go\s+(.+)$/); if (match) return `window.location.href = ${match[1]};`;
+      match = text.match(/^go\s+(.+)$/); if (match) return `window.location.href = __url(${match[1]});`;
       match = text.match(/^dispatch\s+(.+?)(?:\s+with\s+(.+))?$/); if (match) return `__dispatch(${match[1]}, ${match[2] || "null"}, __currentEvent && __currentEvent.currentTarget ? __currentEvent.currentTarget : __root);`;
       if (text === "prevent") return "if (__currentEvent && __currentEvent.cancelable !== false) __currentEvent.preventDefault();"; if (text === "stop") return "if (__currentEvent) __currentEvent.stopPropagation();";
       return /[;{}]$/.test(text) ? text : `${text};`;
@@ -582,16 +659,67 @@
     return JSON.stringify(trimmed);
   }
 
+  // Splits quoted text into literal parts and {expression} parts. \{ and \} are
+  // literal braces. Braces inside an expression's strings, template literals and
+  // object literals are understood, so {'}'} and { {a: 1}.a } work. An empty {} stays
+  // literal text, as before. Returns null for unbalanced braces.
+  function splitInterpolation(text) {
+    const legacy = splitInterpolation03(text); if (legacy) return legacy;
+    const parts = []; let literal = "", i = 0;
+    while (i < text.length) {
+      const ch = text[i];
+      if (ch === "\\" && (text[i + 1] === "{" || text[i + 1] === "}")) { literal += text[i + 1]; i += 2; continue; }
+      if (ch === "}") return null;
+      if (ch !== "{") { literal += ch; i += 1; continue; }
+      if (text[i + 1] === "}") { literal += "{}"; i += 2; continue; }
+      // Keep the 0.3 reading when the next } closes a brace-free expression that
+      // parses, so regex literals and comments with quotes keep working.
+      const close = text.indexOf("}", i + 1), open = text.indexOf("{", i + 1);
+      let end = close > i + 1 && (open < 0 || open > close) && parsesAsExpression(text.slice(i + 1, close)) ? close : findExpressionEnd(text, i + 1);
+      if (end < 0) return null;
+      if (literal) parts.push({ type: "text", value: literal }); literal = "";
+      parts.push({ type: "expr", value: text.slice(i + 1, end) }); i = end + 1;
+    }
+    if (literal) parts.push({ type: "text", value: literal });
+    return parts;
+  }
+  // The 0.3 reading: each brace-free {expression} is a value and every other brace
+  // is literal text. Text that compiled in 0.3 and has no \\{ or \\} keeps exactly
+  // that meaning, so {{name}} still shows the value inside literal braces.
+  function splitInterpolation03(text) {
+    if (/\\[{}]/.test(text)) return null;
+    const opens = (text.match(/\{/g) || []).length, closes = (text.match(/\}/g) || []).length; if (opens !== closes) return null;
+    const parts = [], regex = /\{([^{}]+)\}/g; let cursor = 0, match;
+    while ((match = regex.exec(text))) {
+      if (!parsesAsExpression(match[1])) return null;
+      if (match.index > cursor) parts.push({ type: "text", value: text.slice(cursor, match.index) });
+      parts.push({ type: "expr", value: match[1] }); cursor = match.index + match[0].length;
+    }
+    if (cursor < text.length) parts.push({ type: "text", value: text.slice(cursor) });
+    return parts;
+  }
+  function parsesAsExpression(code) { try { new Function(`return (${code}\n);`); return true; } catch { return false; } }
+  function findExpressionEnd(text, start) {
+    const stack = ["{"];
+    for (let i = start; i < text.length; i += 1) {
+      const ch = text[i], top = stack[stack.length - 1];
+      if (top === "'" || top === '"') { if (ch === "\\") i += 1; else if (ch === top) stack.pop(); continue; }
+      if (top === "`") { if (ch === "\\") i += 1; else if (ch === "`") stack.pop(); else if (ch === "$" && text[i + 1] === "{") { stack.push("{"); i += 1; } continue; }
+      if (ch === "'" || ch === '"' || ch === "`") stack.push(ch);
+      else if (ch === "{") stack.push("{");
+      else if (ch === "}") { stack.pop(); if (!stack.length) return i; }
+    }
+    return -1;
+  }
   function compileRawString(text) {
-    let output = "", cursor = 0; const regex = /\{([^{}]+)\}/g; let match;
-    while ((match = regex.exec(text))) { output += escapeTemplate(text.slice(cursor, match.index)); output += `\${String(${match[1]} ?? "")}`; cursor = match.index + match[0].length; }
-    output += escapeTemplate(text.slice(cursor)); return `\`${output}\``;
+    let output = ""; for (const part of splitInterpolation(text) || [{ type: "text", value: text }]) output += part.type === "text" ? escapeTemplate(part.value) : `\${String(${part.value} ?? "")}`;
+    return `\`${output}\``;
   }
 
   function compileText(text) {
-    text = stripQuotes(text.trim()); let output = "", cursor = 0; const regex = /\{([^{}]+)\}/g; let match;
-    while ((match = regex.exec(text))) { output += escapeTemplate(escapeHtml(text.slice(cursor, match.index))); output += `\${__esc(${match[1]})}`; cursor = match.index + match[0].length; }
-    output += escapeTemplate(escapeHtml(text.slice(cursor))); return output;
+    text = stripQuotes(text.trim()); let output = "";
+    for (const part of splitInterpolation(text) || [{ type: "text", value: text }]) output += part.type === "text" ? escapeTemplate(escapeHtml(part.value)) : `\${__esc(${part.value})}`;
+    return output;
   }
 
   function format(source, indentSize = 2) {
