@@ -98,8 +98,13 @@ If your editor integration, CI checks, or other tooling matches `LNX307` for mal
   ```
 
 - **`LNX526`: dynamic event-handler attributes.** `@onclick: {value}`, `@onerror: "…{value}…"` and other `@on…` attributes, plus `@srcdoc`, no longer accept dynamic values, because the browser would run the data as code or HTML. Use `on click:` blocks instead. Fixed text still works.
-- **`LNX110`**: blocks nested more than 200 levels deep. Before, this crashed with `LNX999`.
+- **`LNX110`**: blocks, or components inside components, nested more than 200 levels deep. Before, this crashed with `LNX999` or gave an unclear `LNX603` stack-overflow error.
+- **`LNXW03`** (warning): a fixed `@href: "javascript:…"`. Use an `on click:` block instead.
 - **`LNX111`**: a line containing the invisible characters U+2028 or U+2029. Before, this gave a confusing `LNX309` or `LNX602`.
+
+### Literal braces in text
+
+`\{` and `\}` in quoted text now show a literal `{` or `}`. Before, a backslash before a brace stayed in the output and the brace still started an interpolation. Expressions can now contain braces inside strings and objects (`{'}'}`, `{ {a: 1}.a }`), which used to fail with `LNX601`.
 
 ### Runtime safety
 

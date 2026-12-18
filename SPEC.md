@@ -85,7 +85,7 @@ value     := "{" expression "}" | quoted-or-plain-text
 
 Attributes belong to HTML elements. Props belong to component uses. Quoted text supports `{expression}` interpolation. Each attribute name may appear once per element.
 
-Attributes whose names start with `on` followed by a letter (event handlers) and `@srcdoc` cannot use a dynamic value (`{expression}` or text with `{interpolation}`), because the browser would run the value as code or HTML (`LNX526`). Use `on event:` blocks instead. In URL attributes (`href`, `src`, `action`, `formaction`, `xlink:href`, `poster`, `cite`, `data`, `background`, `manifest`, `codebase`), a dynamic value that is a `javascript:` or `vbscript:` URL is replaced with `about:blank#blocked` at runtime, and a warning is logged. Browsers ignore case, control characters and spaces in the scheme, so the check does too. Fixed URL text is not changed. In a dynamic `style` object, a value containing `;`, `{` or `}` is dropped. A dynamic attribute value of `false`, `null`, or `undefined` omits the attribute; `true` writes it without a value. A dynamic `class` value may be a string, array, or object of class names to Booleans. A dynamic `style` value may be an object whose camelCase keys become CSS property names.
+Attributes whose names start with `on` followed by a letter (event handlers) and `@srcdoc` cannot use a dynamic value (`{expression}` or text with `{interpolation}`), because the browser would run the value as code or HTML (`LNX526`). Use `on event:` blocks instead. In URL attributes (`href`, `src`, `action`, `formaction`, `xlink:href`, `poster`, `cite`, `data`, `background`, `manifest`, `codebase`), a dynamic value that is a `javascript:` or `vbscript:` URL is replaced with `about:blank#blocked` at runtime, and a warning is logged. Browsers ignore case, control characters and spaces in the scheme, so the check does too. Fixed URL text is not changed, but a fixed `javascript:` or `vbscript:` URL gets warning `LNXW03`. In a dynamic `style` object, a value containing `;`, `{` or `}` is dropped. A dynamic attribute value of `false`, `null`, or `undefined` omits the attribute; `true` writes it without a value. A dynamic `class` value may be a string, array, or object of class names to Booleans. A dynamic `style` value may be an object whose camelCase keys become CSS property names.
 
 ## Components
 
@@ -142,7 +142,7 @@ Any other line is a JavaScript-compatible statement. In event handlers, the curr
 
 Expressions use JavaScript-compatible expression syntax. They are used in state initialization, computed values, component defaults, conditions, loops, interpolation, dynamic attributes, and dynamic props.
 
-Text interpolation is escaped with `__esc`. Attribute values are escaped with `__attr`. Expression syntax is checked with the JavaScript parser available in the host runtime.
+In quoted text, `{expression}` inserts a value. `\{` and `\}` are literal braces, and an empty `{}` is literal text. Braces inside the expression's strings, template literals and object literals don't end the expression. A `}` with no matching `{` is `LNX514`. Text interpolation is escaped with `__esc`. Attribute values are escaped with `__attr`. Expression syntax is checked with the JavaScript parser available in the host runtime.
 
 ## Rendering
 
@@ -190,7 +190,7 @@ A diagnostic can include severity, code, message, line, column, end column, and 
 | `LNX107` | A block header has no indented block |
 | `LNX108` | More than one `page` declaration |
 | `LNX109` | More than one `lang` declaration |
-| `LNX110` | Blocks nested more than 200 levels deep |
+| `LNX110` | Blocks, or components inside components, nested more than 200 levels deep |
 | `LNX111` | Invisible Unicode line separator (U+2028 or U+2029) in a line |
 | `LNX201` | Unexpected indentation between style selectors |
 | `LNX202` | Style selector without a trailing colon |
@@ -248,6 +248,7 @@ A diagnostic can include severity, code, message, line, column, end column, and 
 | `LNX999` | Unexpected internal error |
 | `LNXW01` | Warning: trailing whitespace |
 | `LNXW02` | Warning: no `page` title declared |
+| `LNXW03` | Warning: a fixed URL attribute uses a `javascript:` or `vbscript:` URL |
 
 ## Plugin extension model
 

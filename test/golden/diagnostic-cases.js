@@ -66,6 +66,7 @@ module.exports = [
   { code: "LNX702", name: "invalid plugin alias", source: 'page "x"\nuse "bad-alias"\n' + V, plugins: ["bad-alias"] },
   { code: "LNX703", name: "invalid plugin action", source: 'page "x"\nuse "bad-action"\n' + V, plugins: ["bad-action"] },
   { code: "LNX704", name: "plugin transform throws", source: 'page "x"\nuse "throwing-transform"\n' + V, plugins: ["throwing-transform"] },
+  { code: "LNXW03", name: "fixed javascript url", source: 'page "x"\nview:\n  link: "go"\n    @href: "javascript:void(0)"' },
   { code: "LNX705", name: "plugin used twice", source: 'page "x"\nuse "lynx-toolkit"\nuse "lynx-toolkit"\n' + V, plugins: ["lynx-toolkit"] },
   { code: "LNX706", name: "plugin alias conflict", source: 'page "x"\nuse "card-div"\nuse "card-p"\n' + V, plugins: ["card-div", "card-p"] },
 ];

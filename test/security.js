@@ -105,6 +105,31 @@ assert.strictEqual(codeOf('page "x"\ncomponent H1():\n  section:\n    slot:\nvie
 assert.strictEqual(codeOf('page "x"\ncomponent Div():\n  span: "x"\nview:\n  text: "a"\n    Div:'), null);
 assert.strictEqual(codeOf('page "x"\ncomponent Div():\n  box: "x"\nview:\n  text: "a"\n    Div:'), "LNX525");
 
+// 11. Literal braces and braces inside expressions (owner chose backslash escapes).
+{
+  const page = render('page "x"\nstate name = "Ada"\nstate level = "high"\nview:\n  main:\n    text: "Write \\{name\\} for {name}"\n    text: "{\'}\'} and { {low: 1, high: 3}[level] } and {`t-${name}`} and a{}b"\n    div: "x"\n      @title: "\\{{name}\\}"');
+  assert(page.html.includes("<p>Write {name} for Ada</p>"), page.html);
+  assert(page.html.includes("<p>} and 3 and t-Ada and a{}b</p>"), page.html);
+  assert(page.html.includes('title="{Ada}"'), page.html);
+  assert.strictEqual(codeOf('page "x"\nview:\n  text: "a } b"'), "LNX514");
+  assert.strictEqual(codeOf('page "x"\nview:\n  text: "{\'unclosed}"'), "LNX514");
+}
+
+// 12. A fixed javascript: URL is allowed but warned about (LNXW03).
+assert(LYNX.compileDetailed('page "x"\nview:\n  link: "go"\n    @href: " JavaScript:void(0)"').warnings.some(w => w.code === "LNXW03"));
+assert(!LYNX.compileDetailed('page "x"\nview:\n  link: "go"\n    @href: "/javascript-guide"').warnings.length);
+
+// 13. Plugin definition errors point at the use line, with a hint.
+assert.throws(() => LYNX.compile('page "x"\nuse "bad"\nview:\n  text: "x"', { plugins: [{ name: "bad", aliases: { Bad: { tag: "div" } } }] }), e => e.code === "LNX702" && e.line === 2 && Boolean(e.hint));
+assert.throws(() => LYNX.compile('page "x"\nuse "bad"\nview:\n  text: "x"', { plugins: [{ name: "bad", actions: { "x y": () => "" } }] }), e => e.code === "LNX703" && e.line === 2 && Boolean(e.hint));
+
+// 14. Long chains of components give LNX110, not a stack overflow (LNX603).
+{
+  let source = 'page "x"\n';
+  for (let i = 0; i < 1000; i++) source += `component C${i}():\n  ${i ? `C${i - 1}:` : 'text: "x"'}\n`;
+  assert.strictEqual(codeOf(source + "view:\n  C999:"), "LNX110");
+}
+
 // 10. The CLI refuses to overwrite its own source file with HTML.
 {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lynx-security-"));

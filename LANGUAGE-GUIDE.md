@@ -193,7 +193,15 @@ text: "{signedIn ? 'Sign out' : 'Sign in'}"
 text: "{tasks.filter(task => task.done).length} complete"
 ```
 
-The compiler checks expression syntax and reports the source line if an expression cannot be parsed (`LNX601`). An expression must fit on one line, and an expression inside text interpolation cannot itself contain `{` or `}`.
+The compiler checks expression syntax and reports the source line if an expression cannot be parsed (`LNX601`). An expression must fit on one line. It can contain braces inside strings and objects, such as `{'}'}` or `{ {low: 1, high: 3}[level] }`.
+
+To show a curly brace as text, put a backslash before it:
+
+```lynx view
+text: "Write \{name\} to insert a value."
+```
+
+This shows `Write {name} to insert a value.` An empty `{}` is also shown as-is.
 
 ## Elements
 

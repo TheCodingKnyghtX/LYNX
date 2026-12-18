@@ -25,7 +25,7 @@
   const BLOCK_TAGS = new Set(["address", "article", "aside", "blockquote", "details", "dialog", "div", "dl", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "hr", "li", "main", "menu", "nav", "ol", "p", "pre", "search", "section", "summary", "table", "ul"]);
   function isDynamicValue(value) {
     const trimmed = value.trim(); if (/^\{[\s\S]+\}$/.test(trimmed)) return true;
-    const unquoted = stripQuotes(trimmed); return (unquoted !== trimmed || /^['"`]/.test(trimmed)) && /\{[^{}]+\}/.test(unquoted);
+    const unquoted = stripQuotes(trimmed); return (unquoted !== trimmed || /^['"`]/.test(trimmed)) && (splitInterpolation(unquoted) || []).some(part => part.type === "expr");
   }
   // First block-level element among view children, looking through if/each and into
   // components whose top-level content is block-level.
@@ -50,7 +50,7 @@
     if (!/^[a-z][a-z0-9-]*$/.test(plugin.name || "")) throw new LynxError("A plugin needs a lowercase kebab-case name.", { code: "LNX700", hint: "Example: lynx-toolkit" });
     const value={...plugin,version:String(plugin.version||"0.0.0"),aliases:plugin.aliases||{},actions:plugin.actions||{},styles:String(plugin.styles||""),runtime:String(plugin.runtime||"")};
     value.aliases=Object.fromEntries(Object.entries(value.aliases).map(([name,alias])=>{
-      const invalid=()=>new LynxError(`Plugin ${value.name} has an invalid alias “${name}”.`,{code:"LNX702"});
+      const invalid=()=>Object.assign(new LynxError(`Plugin ${value.name} has an invalid alias “${name}”.`,{code:"LNX702",hint:"Alias names must start with a lowercase letter and use only letters, digits, - or _, and each alias needs a lowercase tag, such as { tag: \"section\" }."}),{pluginName:value.name});
       if(!/^[a-z][\w-]*$/.test(name)||!alias||typeof alias!=="object") throw invalid();
       const tag=alias.tag;
       if(!/^[a-z][\w-]*$/.test(tag||"")) throw invalid();
@@ -60,7 +60,7 @@
       for(const key of Reflect.ownKeys(alias)) if(key!=="tag"&&key!=="classes"&&Object.prototype.propertyIsEnumerable.call(alias,key)) copy[key]=alias[key];
       return [name,{...copy,tag,classes:Array.isArray(classes)?classes.map(String):[]}];
     }));
-    for(const [name,fn] of Object.entries(value.actions)) if(!/^[a-z][\w-]*$/.test(name)||typeof fn!=="function") throw new LynxError(`Plugin ${value.name} has an invalid action “${name}”.`,{code:"LNX703"});
+    for(const [name,fn] of Object.entries(value.actions)) if(!/^[a-z][\w-]*$/.test(name)||typeof fn!=="function") throw Object.assign(new LynxError(`Plugin ${value.name} has an invalid action “${name}”.`,{code:"LNX703",hint:"Action names must start with a lowercase letter and use only letters, digits, - or _, and each action must be a function."}),{pluginName:value.name});
     return value;
   }
   function registerPlugin(plugin){const value=normalizePlugin(plugin);PLUGIN_REGISTRY.set(value.name,value);return value;}
@@ -105,7 +105,11 @@
       const lines = tokenize(source, context);
       if (!lines.length) throw errorAt(context, "LNX002", "The LYNX file is empty.", 1, 1, "Add a view: block with at least one element.");
       const doc = parseDocument(lines, context);
-      const pool=pluginPool(options.plugins); context.plugins=doc.uses.map(use=>{const plugin=pool.get(use.name);if(!plugin)throw errorAt(context,"LNX701",`Plugin “${use.name}” is not available.`,use.line,1,"Register it, pass it in compile options, or load it with --plugin.");return plugin;});
+      let pool; try { pool=pluginPool(options.plugins); } catch (error) {
+        // Point plugin definition errors at the use line that activates the plugin.
+        if (error instanceof LynxError && !error.line && error.pluginName) { const use = doc.uses.find(x => x.name === error.pluginName); throw errorAt(context, error.code, error.message, use ? use.line : 1, 1, error.hint); }
+        throw error;
+      } context.plugins=doc.uses.map(use=>{const plugin=pool.get(use.name);if(!plugin)throw errorAt(context,"LNX701",`Plugin “${use.name}” is not available.`,use.line,1,"Register it, pass it in compile options, or load it with --plugin.");return plugin;});
       applyPluginAliases(doc,context);
       for(const plugin of context.plugins)if(typeof plugin.transformDocument==="function")try{plugin.transformDocument(doc,{version:VERSION});}catch(cause){throw errorAt(context,"LNX704",`Plugin ${plugin.name} transform failed: ${cause.message}`,1,1,"Check the plugin implementation.",null,cause);}
       validateDocument(doc, context);
@@ -447,7 +451,7 @@
         for (const mod of bind.modifiers) if (!["trim", "number", "lazy"].includes(mod)) throw errorAt(context, "LNX513", `Unknown binding modifier “${mod}”.`, bind.line, 1, "Use trim, number, or lazy.");
       }
       const attributeNames = new Set();
-      for (const attr of attrs) { if (attributeNames.has(attr.name)) throw errorAt(context, "LNX523", `Attribute @${attr.name} is declared more than once.`, attr.line, 1, "Keep one value for each attribute."); if (attr.name === "id" && node.id) throw errorAt(context, "LNX524", "The element ID is declared in both shorthand and @id.", attr.line, 1, "Keep either #id or @id, not both."); attributeNames.add(attr.name); validateValue(attr.value, context, attr.line, `attribute @${attr.name}`); if (CODE_ATTRIBUTE.test(attr.name) && isDynamicValue(attr.value)) throw errorAt(context, "LNX526", `@${attr.name} cannot use a dynamic value, because the browser runs it as code or HTML.`, attr.line, 1, /^on/i.test(attr.name) ? `Use on ${attr.name.slice(2).toLowerCase()}: with an action block instead.` : "Give it fixed text, or show the content with elements instead."); }
+      for (const attr of attrs) { if (attributeNames.has(attr.name)) throw errorAt(context, "LNX523", `Attribute @${attr.name} is declared more than once.`, attr.line, 1, "Keep one value for each attribute."); if (attr.name === "id" && node.id) throw errorAt(context, "LNX524", "The element ID is declared in both shorthand and @id.", attr.line, 1, "Keep either #id or @id, not both."); attributeNames.add(attr.name); validateValue(attr.value, context, attr.line, `attribute @${attr.name}`); if (URL_ATTRIBUTES.has(attr.name.toLowerCase()) && !isDynamicValue(attr.value) && /^(?:javascript|vbscript):/i.test(stripQuotes(attr.value.trim()).replace(/[\u0000-\u0020\u007f-\u009f]/g, ""))) warningAt(context, "LNXW03", `@${attr.name} uses a javascript: URL.`, attr.line, 1, "Use an on click: block for behavior, and keep @href for real addresses."); if (CODE_ATTRIBUTE.test(attr.name) && isDynamicValue(attr.value)) throw errorAt(context, "LNX526", `@${attr.name} cannot use a dynamic value, because the browser runs it as code or HTML.`, attr.line, 1, /^on/i.test(attr.name) ? `Use on ${attr.name.slice(2).toLowerCase()}: with an action block instead.` : "Give it fixed text, or show the content with elements instead."); }
       if (node.text) validateInterpolations(node.text, context, node.line);
       if (!component && PHRASING_ONLY.has(node.tag)) { const block = findBlockChild(node.children, componentMap); if (block) throw errorAt(context, "LNX525", `${node.originalTag}: (<${node.tag}>) cannot contain ${block.originalTag}: (<${block.tag}>). The browser would split them apart.`, block.line, 1, `Make ${block.originalTag}: a sibling of ${node.originalTag}: instead, or change ${node.originalTag}: to box: (<div>). Inline elements like span:, link: and strong: are fine inside.`); }
       for (const event of events) validateStatementBlock(compileActions(event.actions, context), context, event.line, `${event.event} event`, ["event"]);
@@ -461,10 +465,9 @@
   }
 
   function validateInterpolations(text, context, line) {
-    const regex = /\{([^{}]+)\}/g; let match;
-    while ((match = regex.exec(text))) validateExpression(match[1], context, line, "interpolation");
-    const opens = (text.match(/\{/g) || []).length, closes = (text.match(/\}/g) || []).length;
-    if (opens !== closes) throw errorAt(context, "LNX514", "Unbalanced braces in an interpolated value.", line, 1, "Every {expression} needs a closing brace.");
+    const parts = splitInterpolation(text);
+    if (!parts) throw errorAt(context, "LNX514", "Unbalanced braces in an interpolated value.", line, 1, "Every {expression} needs a closing brace. To show a brace as text, write \\{ or \\}.");
+    for (const part of parts) if (part.type === "expr") validateExpression(part.value, context, line, "interpolation");
   }
 
   function validateExpression(expression, context, line, label) {
@@ -576,6 +579,7 @@
   }
 
   function compileComponent(node, component, env) {
+    if (env.componentStack.length >= MAX_DEPTH) throw new LynxError(`Components are nested more than ${MAX_DEPTH} levels deep.`, { code: "LNX110", line: node.line, hint: "Flatten the component structure so fewer components sit inside each other." });
     if (env.componentStack.includes(component.name)) throw new LynxError(`Recursive component cycle: ${[...env.componentStack, component.name].join(" -> ")}`, { code: "LNX518", line: node.line, hint: "Recursive components are not supported. Remove the cycle between these components." });
     const props = new Map(node.children.filter(x => x.type === "prop").map(x => [x.name, x]));
     const slotNodes = node.children.filter(x => !["prop", "attribute", "event", "bind"].includes(x.type));
@@ -618,16 +622,46 @@
     return JSON.stringify(trimmed);
   }
 
+  // Splits quoted text into literal parts and {expression} parts. \{ and \} are
+  // literal braces. Braces inside an expression's strings, template literals and
+  // object literals are understood, so {'}'} and { {a: 1}.a } work. An empty {} stays
+  // literal text, as before. Returns null for unbalanced braces.
+  function splitInterpolation(text) {
+    const parts = []; let literal = "", i = 0;
+    while (i < text.length) {
+      const ch = text[i];
+      if (ch === "\\" && (text[i + 1] === "{" || text[i + 1] === "}")) { literal += text[i + 1]; i += 2; continue; }
+      if (ch === "}") return null;
+      if (ch !== "{") { literal += ch; i += 1; continue; }
+      if (text[i + 1] === "}") { literal += "{}"; i += 2; continue; }
+      const end = findExpressionEnd(text, i + 1); if (end < 0) return null;
+      if (literal) parts.push({ type: "text", value: literal }); literal = "";
+      parts.push({ type: "expr", value: text.slice(i + 1, end) }); i = end + 1;
+    }
+    if (literal) parts.push({ type: "text", value: literal });
+    return parts;
+  }
+  function findExpressionEnd(text, start) {
+    const stack = ["{"];
+    for (let i = start; i < text.length; i += 1) {
+      const ch = text[i], top = stack[stack.length - 1];
+      if (top === "'" || top === '"') { if (ch === "\\") i += 1; else if (ch === top) stack.pop(); continue; }
+      if (top === "`") { if (ch === "\\") i += 1; else if (ch === "`") stack.pop(); else if (ch === "$" && text[i + 1] === "{") { stack.push("{"); i += 1; } continue; }
+      if (ch === "'" || ch === '"' || ch === "`") stack.push(ch);
+      else if (ch === "{") stack.push("{");
+      else if (ch === "}") { stack.pop(); if (!stack.length) return i; }
+    }
+    return -1;
+  }
   function compileRawString(text) {
-    let output = "", cursor = 0; const regex = /\{([^{}]+)\}/g; let match;
-    while ((match = regex.exec(text))) { output += escapeTemplate(text.slice(cursor, match.index)); output += `\${String(${match[1]} ?? "")}`; cursor = match.index + match[0].length; }
-    output += escapeTemplate(text.slice(cursor)); return `\`${output}\``;
+    let output = ""; for (const part of splitInterpolation(text) || [{ type: "text", value: text }]) output += part.type === "text" ? escapeTemplate(part.value) : `\${String(${part.value} ?? "")}`;
+    return `\`${output}\``;
   }
 
   function compileText(text) {
-    text = stripQuotes(text.trim()); let output = "", cursor = 0; const regex = /\{([^{}]+)\}/g; let match;
-    while ((match = regex.exec(text))) { output += escapeTemplate(escapeHtml(text.slice(cursor, match.index))); output += `\${__esc(${match[1]})}`; cursor = match.index + match[0].length; }
-    output += escapeTemplate(escapeHtml(text.slice(cursor))); return output;
+    text = stripQuotes(text.trim()); let output = "";
+    for (const part of splitInterpolation(text) || [{ type: "text", value: text }]) output += part.type === "text" ? escapeTemplate(escapeHtml(part.value)) : `\${__esc(${part.value})}`;
+    return output;
   }
 
   function format(source, indentSize = 2) {

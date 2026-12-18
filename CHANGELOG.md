@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Language
+
+- Quoted text can show literal braces with `\{` and `\}`, and expressions can contain braces inside strings and objects, such as `{'}'}` and `{ {a: 1}.a }`.
+- New warning `LNXW03` for a fixed `javascript:` URL in `@href` and other URL attributes.
+
 ### Breaking changes
 
 - New error `LNX525`: `text:`, `title:`, `subtitle:`, `p` and `h1`–`h6` can no longer contain block elements such as a nested `text:` or `box:`. Browsers split those out of the paragraph, so the page didn't match the source (#22). The bundled `events-and-forms.lynx` example had this bug and is fixed.
@@ -14,7 +19,8 @@
 
 ### Fixes
 
-- Very deep nesting now reports `LNX110` instead of crashing with `LNX999`.
+- Very deep nesting, including long chains of components, now reports `LNX110` instead of crashing with `LNX999` or `LNX603`.
+- The plugin errors `LNX702` and `LNX703` now point to the `use` line and include a hint.
 - Lines containing U+2028 or U+2029 now report `LNX111` instead of a confusing `LNX309` or `LNX602`.
 - Lines with long runs of spaces no longer slow the compiler down. A 100,000-space line took about 4 seconds, because of a slow trailing-whitespace check, and now takes under a millisecond.
 - A tab inside text is no longer reported as a tab-indentation error.
