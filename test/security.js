@@ -219,4 +219,13 @@ for (const tag of ["dd", "dt", "li", "table", "tr", "td", "center", "xmp"]) asse
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
+// #24: bind can only set value or checked (LNX529), and style data can't add declarations.
+for (const property of ["innerHTML", "outerHTML", "srcdoc", "href", "src", "className"]) assert.strictEqual(codeOf(`page "x"\nstate s = ""\nview:\n  input:\n    bind ${property}: s`), "LNX529", property);
+for (const line of ["bind: s", "bind value: s", "bind value.trim.lazy: s", "bind checked: s"]) assert.strictEqual(codeOf(`page "x"\nstate s = ""\nview:\n  input:\n    ${line}`), null, line);
+{
+  const html = render('page "x"\nstate k = "color:red;display"\nstate c = "red;display:none"\nstate d = "blue"\nview:\n  div: "a"\n    @style: {{[k]: "none", fontSize: "2px", "--gap": "1px"}}\n  div: "b"\n    @style: "color: {c}; background: {d}"').html;
+  assert(html.includes('style="font-size:2px;--gap:1px"'), html);
+  assert(html.includes('style="color: ; background: blue"'), html);
+}
+
 console.log("Security regression tests passed.");

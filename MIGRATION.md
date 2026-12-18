@@ -97,6 +97,7 @@ If your editor integration, CI checks, or other tooling matches `LNX307` for mal
     text: "{message}"
   ```
 
+- **`LNX529`: `bind` properties.** `bind` now only accepts `value`, `checked`, or no property. `bind innerHTML:`, `bind href:`, `bind srcdoc:` and other properties are rejected, because they put data straight into HTML or URLs without LYNX's escaping and checks. Use `text: "{value}"` to show data, or `@href: {value}` and other attributes, which are checked.
 - **`LNX528`: reserved loop variables.** `each event in items:` and other reserved names (`window`, `document`, JavaScript keywords such as `class`, and names starting with `__`, which LYNX uses internally) are rejected, because they hid the browser event, globals or LYNX's own helpers inside the loop. Rename the loop variable.
 - **`LNX526`: dynamic event-handler attributes.** `@onclick: {value}`, `@onerror: "…{value}…"` and other `@on…` attributes, plus `@srcdoc`, no longer accept dynamic values, because the browser would run the data as code or HTML. Use `on click:` blocks instead. Fixed text still works.
 - **`LNX110`**: blocks nested more than 200 levels deep. Before, this crashed with `LNX999`.
@@ -111,7 +112,7 @@ If your editor integration, CI checks, or other tooling matches `LNX307` for mal
 ### Runtime safety
 
 - A dynamic URL attribute (`@href: {link}` and similar) or `go` value that is a `javascript:` or `vbscript:` URL is replaced with `about:blank#blocked`, and a warning is logged in the browser console. Fixed URL text is unchanged.
-- In a dynamic `@style` object, a value containing `;`, `{` or `}` is dropped, so data can't add extra CSS declarations.
+- In a dynamic `@style` object, a value containing `;`, `{` or `}`, or a key that isn't a CSS property name, is dropped, so data can't add extra CSS declarations. In quoted `@style` text such as `"color: {c}"`, an interpolated value containing `;`, `{` or `}` becomes empty.
 
 ### Other fixes
 
