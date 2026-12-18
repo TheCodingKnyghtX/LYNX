@@ -3,6 +3,7 @@
 - **Status:** Accepted by the owner on 2026-12-17 (decision record: `docs/decisions/0001-modules-and-imports.md`)
 - **Author:** Claude Code. **Reviewer:** Codex.
 - **Target release:** 0.5.0 (roadmap Phase 3). Implementation starts after the Phase 2 compiler stage split in 0.4.0.
+- **Amended 2026-12-18:** the module warning is `LNXW04`, not `LNXW03`, which TheCodingKnyghtX/LYNX#23 assigned to the fixed dangerous-URL warning. Owner approval is in TheCodingKnyghtX/LYNX#25.
 - **Related:** TheCodingKnyghtX/LYNX#1 (0.3.1 baseline, shipped as `v0.3.1`), TheCodingKnyghtX/LYNX#18 (multi-file Studio)
 
 ## Summary
@@ -53,7 +54,7 @@ The **entry file** is the file you compile or open. Every file reached through `
 ### 2.3 Rules
 
 - **Everything is public.** Every top-level component and action in a module can be imported. There is no `export` keyword, so splitting a file is cut, paste, and add one `import` line. `export` can be added later without breaking these files.
-- **State lives in the entry file.** Only the entry file declares `state` and `computed`. Both are visible to module code by name, as they are to single-file components today. When module code uses one, the compiler gives warning `LNXW03`, because that module only works in an app that declares that state. Component-local state is a later RFC (roadmap 0.6 to 0.7).
+- **State lives in the entry file.** Only the entry file declares `state` and `computed`. Both are visible to module code by name, as they are to single-file components today. When module code uses one, the compiler gives warning `LNXW04`, because that module only works in an app that declares that state. Component-local state is a later RFC (roadmap 0.6 to 0.7).
 - **Styles** in a module are included once, however many files import it. They stay global CSS, in a fixed order (section 4.3).
 - **Plugins are per file.** Each file lists the plugins it uses with its own `use` lines. Plugin aliases and action words work only in files that declare the plugin. Plugin styles and runtime code are included once. Plugins must still be passed to the compiler, as today.
 
@@ -165,7 +166,7 @@ A new `LNX8xx` family, to be added to `AGENTS.md`. Every diagnostic has the file
 | `LNX807` | Declaration not allowed in a module file |
 | `LNX808` | Program has `import` but the compiler has no way to load files |
 | `LNX809` | Same file imported twice in one file |
-| `LNXW03` | Warning: a module uses a name it neither declares nor imports (likely entry-file state) |
+| `LNXW04` | Warning: a module uses a name it neither declares nor imports (likely entry-file state) |
 
 ## 6. Security
 
@@ -200,7 +201,7 @@ Fully additive. Valid 0.3 programs give the same output, programs without import
 
 - Parsing: every valid form, and malformed lines.
 - Resolving: with `files`, with `resolveImport`, and through the CLI on real files.
-- Diagnostics: each `LNX8xx` code and `LNXW03`, including the file named and the cycle chain order.
+- Diagnostics: each `LNX8xx` code and `LNXW04`, including the file named and the cycle chain order.
 - Paths: `../` out of the root, absolute paths, URLs, symbolic links out of the root, and case mismatches.
 - Canonical identity: a link and a normal path to one module give one copy of its styles and declarations, and a cycle through the link is still detected.
 - Linking: same-named private helpers in two modules, a helper kept for an imported component, and same-named actions that don't collide.
@@ -217,7 +218,7 @@ Fully additive. Valid 0.3 programs give the same output, programs without import
 1. Syntax: `import Card from "./card.lynx"`.
 2. No `export` keyword yet. Every component and action can be imported.
 3. `state` and `computed` only in the entry file.
-4. The `LNXW03` warning is enough for module code that reads entry-file state.
+4. The `LNXW04` warning is enough for module code that reads entry-file state.
 5. The `LNX8xx` family is approved.
 6. Plugins are declared per file.
 7. Studio starts with the "needs the CLI" diagnostic. Multi-file Studio is planned in #18.
