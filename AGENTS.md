@@ -78,7 +78,7 @@ By owner direction (2026-12-17, recorded on TheCodingKnyghtX/LYNX#19 and TheCodi
 
 ## Current priorities
 
-`LYNX-Project-Roadmap.md` is the authority for release order and scope. In short:
+`LYNX-Project-Roadmap.md` is the authority for release order and scope. Every release has an engine half and a small experience half that a beginner notices; the experience half must not depend on, or hold up, the engine half. Ship each feature with its diagnostics, docs and tests, and don't make the first-15-minutes beginner journey worse. In short:
 
 ### Now: 0.3.2 security hardening checkpoint (prospective, not yet tagged)
 
@@ -89,11 +89,13 @@ Owner-approved scope (TheCodingKnyghtX/LYNX#25):
 - A generated-artifact drift check in CI.
 - Compatibility and migration notes, a known-limitations note, and release preparation.
 
+Experience half: Studio hosted on GitHub Pages as an installable app (TheCodingKnyghtX/LYNX#18 step 1) and a short first-page guide. It needs the owner to enable Pages and does not block the security tag.
+
 Comprehensive automated browser testing and compiler resource budgets are deferred to 0.4.0. Do not call 0.3.2 released until the owner approves and the tag exists.
 
 ### Next: 0.4.0 core engine (TheCodingKnyghtX/LYNX#19)
 
-No new language syntax. Pin to the released 0.3.2 golden outputs. Add the club-events starter and one real-browser state and focus smoke test in CI before moving compiler code. Then split the compiler by stage in small PRs, keeping plugins before semantic validation and the public API.
+No new language syntax. Pin to the released 0.3.2 golden outputs. Add the club-events starter and one real-browser state and focus smoke test in CI before moving compiler code. Then split the compiler by stage in small PRs, keeping plugins before semantic validation and the public API. Experience half: errors that link to the diagnostic reference (TheCodingKnyghtX/LYNX#14), and Studio tabs.
 
 ### Later
 

@@ -3,7 +3,7 @@
 **Planning baseline:** latest release `v0.3.1`; merged working baseline `main` at `17c96e5a602723399b777c7f99639307c14944af` (merge of PR #23)  
 **Next checkpoint:** 0.3.2 (prospective, not yet tagged)  
 **Planning date:** December 18, 2026 (replaces the December 7, 2026 plan; see [History](#history))  
-**Planning decisions:** approved by the project owner on TheCodingKnyghtX/LYNX#25 (2026-12-18)  
+**Planning decisions:** approved by the project owner on TheCodingKnyghtX/LYNX#25 (2026-12-18). The two-half release design below was approved by the owner on 2026-12-18 in a Claude Code session and is under Codex review in this PR.  
 **Assumption:** Part-time development by the project owner, assisted by Claude Code and Codex
 
 ## Executive direction
@@ -18,6 +18,18 @@ The CLI should become the primary interface for serious projects. LYNX Studio sh
 Standalone HTML should remain a supported output target. The development implementation can be modular even when the final application is bundled into one portable HTML file.
 
 **Release rule:** one good feature at a time. Each release finishes one coherent goal before the next one starts building on it.
+
+### Every release has two halves
+
+LYNX has to be easy to use and well engineered. To keep both moving, every release from 0.3.2 on has:
+
+- **An engine half:** correctness, security, architecture, CI, limits and tooling internals. This is most of the work, and its quality gates don't relax.
+- **An experience half:** one improvement a beginner notices. It is deliberately small, and it must not depend on the same release's engine half, so it can't hold up or be held up by that work.
+
+Two rules connect them:
+
+- **Each feature ships complete.** Its diagnostics, documentation, tests and security notes land in the same PR, not in a later "docs release".
+- **The first 15 minutes must not get worse.** We keep one written beginner journey: open or install LYNX, make a first page, add something interactive, hit an error and fix it, then share the page. Each release keeps that journey the same length or shorter. Real people who haven't used LYNX try it at 0.4.5, 0.6 and 0.8, and we record where they get stuck.
 
 ### Long-term goals
 
@@ -103,23 +115,39 @@ These apply from 0.3.2 onward, in addition to the definition of done in `AGENTS.
 - Real-browser checks name the browsers and versions actually used. Mock and VM tests do not count as browser coverage.
 - `CHANGELOG.md`, `MIGRATION.md`, `SPEC.md` and the package version agree with the release.
 - A short known-limitations note states the trusted-source and trusted-plugin model and the open risks. Green CI is not a security guarantee.
+- The release's experience half is done, or the release notes say why it moved.
+- The first-15-minutes journey is no longer or harder than in the previous release.
 - The owner approves the release scope and the tag.
 
 ## Release ladder
 
 Timelines are loose estimates measured from the previous milestone, not deadlines. They are re-estimated after each release.
 
+| Version | Engine half | Experience half |
+| --- | --- | --- |
+| 0.3.2 | Finish the security hardening | Try LYNX from a link: hosted, installable Studio |
+| 0.4.0 | Compiler split by stage, browser CI | Errors that teach, and Studio tabs |
+| 0.4.5 | Installable CLI, packaging tests, plugin contract version | Install and go: `lynx new` and `lynx build --open` |
+| 0.5.0 | Modules (RFC 0001), source-line mapping | Real projects: folders, imports and live preview |
+| 0.6.0 | Keyed loops and DOM identity | VS Code preview and accessibility warnings |
+| 0.7.0 | Component-local state, slots, lifecycle, plugin capabilities | API calls with loading and error states |
+| 0.8 beta | Language server, plugin API v1 candidate | Templates, deploy guide, public beta |
+| 0.9 RC | Grammar freeze, deprecation policy, outside security review | Complete docs and migration guide |
+| 1.0 | Stable compatibility, security and release policy | The first-15-minutes journey works without help |
+
 ### 0.3.2: Security hardening checkpoint
 
 **Status:** prospective, not yet tagged. Most of the work is merged (TheCodingKnyghtX/LYNX#23).  
 **Rough size:** days to about two weeks part-time.
 
-**Goals (owner-approved scope):**
+**Engine half (owner-approved scope, TheCodingKnyghtX/LYNX#25):**
 
 - Finish the TheCodingKnyghtX/LYNX#23 and TheCodingKnyghtX/LYNX#24 hardening. TheCodingKnyghtX/LYNX#24 is fixed by PR TheCodingKnyghtX/LYNX#26: `bind` accepts only `value`, `checked` or no property (`LNX529`), and dynamic `style` data cannot add CSS declarations.
 - Focused regression checks, including a targeted real-browser verification in Chromium of the TheCodingKnyghtX/LYNX#24 fixes: blocked bindings, ordinary binds that still work, and the dynamic-style policy. This is a documented manual or scripted check, not a new CI browser job.
 - Add the generated-artifact drift check to CI.
 - Compatibility and migration notes, a known-limitations note, version alignment, and release preparation.
+
+**Experience half:** Studio on GitHub Pages as an installable, offline app (TheCodingKnyghtX/LYNX#18 step 1), a "Try LYNX" link in the README, and a short "your first page in 5 minutes" guide. This needs the owner to enable Pages. It does **not** block the `v0.3.2` tag: if Pages isn't ready, it ships right after the tag and the release notes say so.
 
 **Not in 0.3.2:** comprehensive automated browser testing and compiler resource budgets. Both move to 0.4.0. Resource-limit risks are listed in the known-limitations note and linked to TheCodingKnyghtX/LYNX#19. A new finding severe enough to block the release reopens this decision with the owner.
 
@@ -137,53 +165,67 @@ Timelines are loose estimates measured from the previous milestone, not deadline
 **Tracker:** TheCodingKnyghtX/LYNX#19 (original Phase 2).  
 **Rough size:** one to two months part-time.
 
-**Goals:**
+**Engine half:**
 
 - No new language syntax. Programs that compile on the released 0.3.2 produce the same HTML and diagnostics, compared against the pinned 0.3.2 golden outputs. Intended bug fixes are listed explicitly and approved.
 - Before any code moves: the club-events starter project (two reusable components) and one real-browser state and focus smoke test running in CI.
 - Split the compiler by stage in small PRs, one stage per PR. Keep the current order, with plugins resolved and applied before semantic validation, and keep the public 0.3 API. Parse moves first; the runtime generator moves last.
-- Source-line mapping in its own PR, after the split.
 - Expanded real-browser test suite in CI.
-- Compiler resource budgets, and a size and speed report for the examples and the starter.
-- A versioned plugin contract: version number, predictable order and conflicts, plugin name and hook in errors. No new plugin features. Plugin capability metadata from the December 7 plan is deferred.
+- Basic compiler resource budgets, and a size and speed report for the examples and the starter.
 - CLI contract tests for the existing commands (`build`, `check`, `check --json`, `format`) with fixed exit codes and documented JSON. No new commands (TheCodingKnyghtX/LYNX#20).
-- The diagnostic reference (TheCodingKnyghtX/LYNX#14).
 - `docs/architecture.md` and `SECURITY.md` (threat model).
+
+**Experience half:**
+
+- **Errors that teach:** the diagnostic reference (TheCodingKnyghtX/LYNX#14), with every error code linking to its page: what went wrong, a broken example, and the fix. The CLI and Studio show the link.
+- Studio tabs and a multi-file workspace (TheCodingKnyghtX/LYNX#18 step 2).
+
+**Moved out of 0.4.0 to keep it focused:** source-line mapping goes to 0.5.0. The versioned plugin contract goes to 0.4.5.
 
 **Dependencies:** 0.3.2 tagged and pinned.
 
-**Exit gate:** the "Done when" list on TheCodingKnyghtX/LYNX#19, plus the release quality gates.
+**Exit gate:** the "Done when" list on TheCodingKnyghtX/LYNX#19, adjusted for the items moved above, plus the release quality gates.
 
 ### 0.4.5: Installable CLI and build-to-browser workflow
 
 **Trackers:** TheCodingKnyghtX/LYNX#20, TheCodingKnyghtX/LYNX#4. Owner-approved as a named milestone on TheCodingKnyghtX/LYNX#25.  
 **Rough size:** a few weeks part-time.
 
-**Goals:**
+**Engine half:**
 
 - A clean packed install (`npm pack`, installed into a clean temporary project) tested in CI on Linux and Windows.
 - A `files` allowlist and package metadata, with a test of the packed file list.
-- One reliable build-to-browser flow, such as `lynx build app.lynx --open`. Opening the browser is a best-effort step after a successful write; on failure the file stays and its path is printed. Machine-readable output stays separate from color and launch status.
-- A short guide for editing the starter in an ordinary editor, building, opening and reading an error.
+- A versioned plugin contract: a version number, predictable order and conflicts, and the plugin name and hook in errors. No new plugin features.
+
+**Experience half:**
+
+- **Install and go:** `lynx new` creates the club-events starter, and `lynx build app.lynx --open` builds it and opens it. Opening the browser is a best-effort step after a successful write; on failure the file stays and its path is printed. Machine-readable output stays separate from color and launch status.
+- One starter used everywhere: the guide, Studio and the CLI walkthrough.
+- **First beginner test:** two or three people who haven't used LYNX follow the first-15-minutes journey without help. Their sticking points become issues.
 
 **Not in 0.4.5:** public npm publication. It stays on hold until the owner approves it separately. Live development (`lynx dev`) and imports are 0.5.0.
 
 **Dependencies:** 0.4.0 CLI contract tests.
 
-**Exit gate:** a new user can install from the packed tarball on Linux and Windows, build the starter, open it in a browser, and understand a diagnostic, all verified from a clean environment.
+**Exit gate:** a new user can install from the packed tarball on Linux and Windows, create and build the starter, open it in a browser, and understand a diagnostic, all verified from a clean environment.
 
 ### 0.5.0: Modules and multi-file projects
 
 **Tracker:** accepted RFC 0001 (`docs/rfcs/0001-modules-and-imports.md`, TheCodingKnyghtX/LYNX#9). Original Phase 3.  
 **Rough size:** one to three months part-time.
 
-**Goals:**
+**Engine half:**
 
 - Implement RFC 0001 after the 0.4.0 stage split: deterministic local imports, project-root and path protections, cycle diagnostics, and file-qualified diagnostics.
 - Output is still one standalone HTML file. No remote imports.
 - `LNXW04` is approved and reserved for module code that depends on entry-file state (PR TheCodingKnyghtX/LYNX#27). `LNXW03` stays the fixed dangerous-URL warning.
-- CLI: `lynx dev` with a private local preview, workspace configuration, and runtime-error-to-source tracing, as broken down on TheCodingKnyghtX/LYNX#20.
-- Studio step 4 of TheCodingKnyghtX/LYNX#18: workspace imports in Studio.
+- Source-line mapping (moved from 0.4.0), in its own PR.
+
+**Experience half:**
+
+- **Real projects:** Studio Open Folder (TheCodingKnyghtX/LYNX#18 step 3) and workspace imports in Studio (step 4).
+- `lynx dev` with a private local preview that reloads on save, as broken down on TheCodingKnyghtX/LYNX#20.
+- Runtime errors in the browser point at the `.lynx` file and line.
 
 **Decide explicitly, do not assume:** separated web assets as a second build target, static-asset handling, and `lynx.config.json`. These were in the December 7 Phase 3 list but are not in RFC 0001.
 
@@ -191,62 +233,94 @@ Timelines are loose estimates measured from the previous milestone, not deadline
 
 **Exit gate:** a new user can install LYNX, start a project, import local components, run a development preview, get useful cross-file diagnostics, and build deployable standalone HTML from a clean checkout.
 
-### 0.6 to 0.7: Component and rendering maturity
+### 0.6.0: Rendering and identity
 
-Original Phase 4. Each item below needs its own RFC where `AGENTS.md` requires one.
+Original Phase 4, first half. Each item needs its own RFC where `AGENTS.md` requires one.
+
+**Engine half:**
 
 - Keyed loops and stable DOM identity.
 - Minimal DOM reconciliation or another well-tested update strategy.
-- Component-local state, named slots and lifecycle or cleanup primitives, each after its semantics are testable.
 - Better preservation of focus, selection, media and scroll state.
-- Accessibility diagnostics for images, labels, headings, buttons, links and keyboard use.
+- Performance budgets checked in CI.
+
+**Experience half:**
+
+- **VS Code preview:** file recognition, highlighting, indentation and snippets, then compiler diagnostics and formatting through the CLI. Workspace-plugin execution is gated on explicit trust.
+- **Accessibility warnings:** images without `alt`, inputs without labels, heading order, and keyboard access.
+- Second beginner test of the first-15-minutes journey.
+
+**Exit gate:** medium-sized apps update predictably without routinely replacing the whole root, and the VS Code preview installs and highlights a project.
+
+### 0.7.0: Components and data
+
+Original Phase 4, second half. Each item needs its own RFC.
+
+**Engine half:**
+
+- Component-local state, named slots and lifecycle or cleanup primitives, each after its semantics are testable.
+- Plugin capability metadata: plugins declare whether they use the DOM, storage, clipboard, navigation or the network. It is documented and shown, not yet enforced.
 - Evaluate scoped styles without making ordinary global CSS harder to understand.
 
-**Exit gate:** medium-sized apps update predictably without routinely replacing the whole root, and component instances have stable, documented identity.
+**Experience half:**
+
+- **API calls:** an RFC and implementation for fetching data, with built-in loading and error states, so beginners don't drop into raw JavaScript for the most common web task. It needs a security and trust review, and makes no implicit network calls.
+
+**Exit gate:** component instances have stable, documented identity, and a beginner can load and show remote data with clear loading and error states.
 
 ### 0.8 beta: Editor tooling and public beta
 
 Original Phase 5.
 
-- An early VS Code preview (file recognition, highlighting, indentation, snippets, then compiler diagnostics and formatting) may come earlier, once the CLI workflow is usable.
+**Engine half:**
+
 - An editor-independent language server: diagnostics, formatting, completion, hover help, symbols and go-to-definition.
-- Workspace-plugin execution in editors gated on explicit trust.
+- A release candidate of plugin API v1.
 - Plugin discovery and local installation without silently running remote code.
-- Project templates, a small example gallery, and static-hosting deployment docs.
-- A closed beginner usability study. Telemetry policy defined before any collection; default to none.
+- A draft compatibility policy and a plan for an outside security review.
+
+**Experience half:**
+
+- Project templates, a small example gallery, and a one-click guide for deploying to GitHub Pages or another static host.
+- A public beta, with a closed beginner usability study. Telemetry policy is defined before any collection, and the default is none.
 
 **Exit gate:** outside testers can install the toolchain, learn the core language, build a multi-file app, understand failures, and use normal editor workflows without developer help.
+
+### 0.9 release candidate
+
+**Engine half:** the core grammar is frozen, the deprecation and migration procedure is published, large-project benchmarks run, and the outside security review is done with its findings fixed or documented.
+
+**Experience half:** the complete language reference, tutorial path, troubleshooting guide and plugin API reference, and a migration guide from 0.x.
+
+**Exit gate:** no open release-blocking issues, and the release candidate builds reproducibly.
 
 ### 1.0: Stable release
 
 Original Phase 6. At least a few months of beta use after 0.8.
 
-- Frozen core grammar, a published compatibility policy, and deprecation and migration procedures.
-- Security review of the compiler, CLI, preview, path resolution and plugin loading.
-- Performance budgets and large-project benchmarks.
+- A published compatibility policy, with deprecation and migration procedures in force.
 - Tested operating systems, Node versions and browsers.
-- Complete language reference, tutorial path, troubleshooting guide and plugin API reference.
 - Reproducible release artifacts, checksums where practical, and clean-install verification.
 - Project name, package name, domain and trademark questions resolved before broad promotion.
 
-**Exit gate:** the core syntax is stable, upgrades are predictable, releases are reproducible, major workflows have automated coverage, and beta users have finished real projects without relying on undocumented behavior.
+**Exit gate:** the core syntax is stable, upgrades are predictable, releases are reproducible, major workflows have automated coverage, beta users have finished real projects without relying on undocumented behavior, and a new user completes the first-15-minutes journey without help.
 
 ## Studio track (parallel)
 
 **Tracker:** TheCodingKnyghtX/LYNX#18, approved by the owner on 2026-12-17. No language change and no RFC of its own.
 
-| Step | Work | Depends on |
-| --- | --- | --- |
-| 1 | GitHub Pages deployment and installable, offline Studio | Owner enabling Pages (Settings, Pages, Source: GitHub Actions). Blocked until then |
-| 2 | Tabs and a multi-file workspace | Step 1 |
-| 3 | Open Folder, with honest per-browser save behavior | Step 2 |
-| 4 | Workspace imports in Studio | RFC 0001 implementation (0.5.0) |
+| Step | Work | Target release | Depends on |
+| --- | --- | --- | --- |
+| 1 | GitHub Pages deployment and installable, offline Studio | 0.3.2 experience half | Owner enabling Pages (Settings, Pages, Source: GitHub Actions). Blocked until then |
+| 2 | Tabs and a multi-file workspace | 0.4.0 experience half | Step 1 |
+| 3 | Open Folder, with honest per-browser save behavior | 0.5.0 experience half | Step 2 |
+| 4 | Workspace imports in Studio | 0.5.0 experience half | RFC 0001 implementation |
 
 Rules for the track:
 
 - Separate small PRs. Coordinate generated-file changes (`playground.html`) with core work so two PRs do not rebuild it at once.
 - Keep the downloadable offline Studio and the sandboxed preview.
-- Studio work does not delay the security or core release gates.
+- Studio is each release's experience half where the table says so, but it never delays the security or core release gates.
 
 ## Ongoing reliability practice
 
@@ -267,8 +341,10 @@ Loose estimates for part-time work, each measured from the previous milestone. T
 | 0.4.0 core engine | One to two months |
 | 0.4.5 installable CLI | A few weeks |
 | 0.5.0 modules | One to three months |
-| 0.6 to 0.7 components and rendering | Several months |
-| 0.8 beta | Several months, overlapping 0.6 to 0.7 |
+| 0.6.0 rendering and identity | A few months |
+| 0.7.0 components and data | A few months |
+| 0.8 beta | Several months, overlapping 0.6 and 0.7 |
+| 0.9 release candidate | A few weeks to two months |
 | 1.0 | At least a few months of beta use after 0.8 |
 
 Agent help can speed up implementation, documentation and testing. It cannot replace compatibility testing, security review, or feedback from beginners using LYNX without its creators present.
@@ -282,8 +358,8 @@ Carried over from the December 7 plan, with current status where it changed.
 - Full-root rerendering and DOM identity
 - Unkeyed loop reordering
 - Global-only component state
-- Lack of source mapping (source-line map in 0.4.0)
-- Plugin authority, API stability, and conflict behavior (versioned contract in 0.4.0)
+- Lack of source mapping (source-line map in 0.5.0)
+- Plugin authority, API stability, and conflict behavior (versioned contract in 0.4.5, capability metadata in 0.7.0)
 - Local path traversal and cycle handling in future imports (0.5.0)
 - Generated HTML size growth (size report and budgets in 0.4.0)
 - CSS parsing edge cases and dynamic-style policy (TheCodingKnyghtX/LYNX#24)
@@ -291,8 +367,8 @@ Carried over from the December 7 plan, with current status where it changed.
 - Browser-specific focus and event behavior
 - Studio preview isolation and error reporting
 - CLI packaging and cross-platform path behavior (0.4.5)
-- Accessibility defaults and diagnostics
-- Absence of external beginner usability testing
+- Accessibility defaults and diagnostics (warnings in 0.6.0)
+- Absence of external beginner usability testing (first test at 0.4.5, then 0.6.0 and 0.8)
 
 ## History
 
@@ -318,6 +394,15 @@ Agreed on TheCodingKnyghtX/LYNX#25 and approved by the owner:
 - Studio became an approved parallel track (TheCodingKnyghtX/LYNX#18).
 - The default workflow became Claude Code authors, Codex reviews and verifies.
 - `LNXW04` was reserved for the RFC 0001 module warning; `LNXW03` stays the dangerous-URL warning.
+
+Approved by the owner later on December 18, 2026, in a Claude Code session (Codex review pending in this PR):
+
+- Every release has an engine half and an experience half, and must not make the first-15-minutes beginner journey worse.
+- Studio hosting became 0.3.2's experience half, without blocking the security tag. Tabs moved to 0.4.0, and Open Folder and workspace imports to 0.5.0.
+- 0.4.0 got smaller: source-line mapping moved to 0.5.0, and the versioned plugin contract to 0.4.5.
+- New experience goals got homes: errors that link to the diagnostic reference (0.4.0), `lynx new` (0.4.5), runtime errors pointing at `.lynx` lines (0.5.0), the VS Code preview and accessibility warnings (0.6.0), and API calls (0.7.0).
+- 0.6 and 0.7 became separate releases, and a 0.9 release candidate was added.
+- Beginner usability tests start at 0.4.5 instead of 0.8.
 
 ## Definition of a successful project
 
