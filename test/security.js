@@ -111,6 +111,8 @@ assert.strictEqual(codeOf('page "x"\ncomponent Div():\n  box: "x"\nview:\n  text
   assert(page.html.includes("<p>Write {name} for Ada</p>"), page.html);
   assert(page.html.includes("<p>} and 3 and t-Ada and a{}b</p>"), page.html);
   assert(page.html.includes('title="{Ada}"'), page.html);
+  // Regex literals and comments containing quotes still work (Codex review on #23).
+  assert(render('page "x"\nstate name = "Ada"\nview:\n  text: "{ /\'/.test(name) } { 1 /* \' */ + 2 }"').html.includes("<p>false 3</p>"));
   assert.strictEqual(codeOf('page "x"\nview:\n  text: "a } b"'), "LNX514");
   assert.strictEqual(codeOf('page "x"\nview:\n  text: "{\'unclosed}"'), "LNX514");
 }

@@ -842,13 +842,18 @@ view:
       if (ch === "}") return null;
       if (ch !== "{") { literal += ch; i += 1; continue; }
       if (text[i + 1] === "}") { literal += "{}"; i += 2; continue; }
-      const end = findExpressionEnd(text, i + 1); if (end < 0) return null;
+      // Keep the 0.3 reading when the next } closes a brace-free expression that
+      // parses, so regex literals and comments with quotes keep working.
+      const close = text.indexOf("}", i + 1), open = text.indexOf("{", i + 1);
+      let end = close > i + 1 && (open < 0 || open > close) && parsesAsExpression(text.slice(i + 1, close)) ? close : findExpressionEnd(text, i + 1);
+      if (end < 0) return null;
       if (literal) parts.push({ type: "text", value: literal }); literal = "";
       parts.push({ type: "expr", value: text.slice(i + 1, end) }); i = end + 1;
     }
     if (literal) parts.push({ type: "text", value: literal });
     return parts;
   }
+  function parsesAsExpression(code) { try { new Function(`return (${code}\n);`); return true; } catch { return false; } }
   function findExpressionEnd(text, start) {
     const stack = ["{"];
     for (let i = start; i < text.length; i += 1) {
