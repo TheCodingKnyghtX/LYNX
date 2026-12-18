@@ -105,6 +105,27 @@ assert.strictEqual(codeOf('page "x"\ncomponent H1():\n  section:\n    slot:\nvie
 assert.strictEqual(codeOf('page "x"\ncomponent Div():\n  span: "x"\nview:\n  text: "a"\n    Div:'), null);
 assert.strictEqual(codeOf('page "x"\ncomponent Div():\n  box: "x"\nview:\n  text: "a"\n    Div:'), "LNX525");
 
+// Codex handoff on #22: blocks hidden under inline wrappers, and through a component slot.
+assert.strictEqual(codeOf('page "x"\nview:\n  p: "a"\n    strong: "b"'), null);
+assert.strictEqual(codeOf('page "x"\nview:\n  text: "a"\n    span: "s"\n      box: "b"'), "LNX525");
+assert.strictEqual(codeOf('page "x"\nview:\n  p:\n    strong:\n      link: "l"\n        if true:\n          ul:'), "LNX525");
+{
+  const lead = 'page "x"\ncomponent Lead():\n  text:\n    slot:\nview:\n  Lead:\n';
+  let error = null; try { LYNX.compile(lead + '    text: "inner"'); } catch (e) { error = e; }
+  assert(error && error.code === "LNX525" && error.line === 7, "block slot content points at the caller's line");
+  assert(/Lead:.*text: \(<p>\)/.test(error.message));
+  assert.strictEqual(codeOf(lead + '    strong: "inner"'), null);
+  assert.strictEqual(codeOf(lead.replace("view:\n  Lead:\n", 'view:\n  Lead: "hello"')), null);
+  assert.strictEqual(codeOf('page "x"\ncomponent Lead():\n  text:\n    span:\n      slot:\nview:\n  Lead:\n    box: "x"'), "LNX525");
+  assert.strictEqual(codeOf('page "x"\ncomponent Inner():\n  text:\n    slot:\ncomponent Outer():\n  Inner:\n    slot:\nview:\n  Outer:\n    box: "x"'), "LNX525");
+  assert.strictEqual(codeOf('page "x"\ncomponent Panel():\n  box:\n    slot:\nview:\n  Panel:\n    box: "x"'), null);
+}
+
+// A loop variable cannot shadow a reserved name such as event (found while prototyping #19).
+assert.strictEqual(codeOf('page "x"\nstate items = [1]\nview:\n  each event in items:\n    button: "x"\n      on click:\n        log event'), "LNX528");
+assert.strictEqual(codeOf('page "x"\nstate items = [1]\nview:\n  each item, window in items:\n    text: "x"'), "LNX528");
+assert.strictEqual(codeOf('page "x"\nstate items = [1]\nview:\n  each item, i in items:\n    text: "{item}"'), null);
+
 // 11. Literal braces and braces inside expressions (owner chose backslash escapes).
 {
   const page = render('page "x"\nstate name = "Ada"\nstate level = "high"\nview:\n  main:\n    text: "Write \\{name\\} for {name}"\n    text: "{\'}\'} and { {low: 1, high: 3}[level] } and {`t-${name}`} and a{}b"\n    div: "x"\n      @title: "\\{{name}\\}"');

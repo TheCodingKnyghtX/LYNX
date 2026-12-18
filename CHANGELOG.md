@@ -9,7 +9,8 @@
 
 ### Breaking changes
 
-- New error `LNX525`: `text:`, `title:`, `subtitle:`, `p` and `h1`–`h6` can no longer contain block elements such as a nested `text:` or `box:`. Browsers split those out of the paragraph, so the page didn't match the source (#22). The bundled `events-and-forms.lynx` example had this bug and is fixed.
+- New error `LNX525`: `text:`, `title:`, `subtitle:`, `p` and `h1`–`h6` can no longer contain block elements such as a nested `text:` or `box:`. Browsers split those out of the paragraph, so the page didn't match the source (#22). This includes blocks inside inline wrappers (`text:` → `span:` → `box:`) and block content passed into a component slot that sits inside a paragraph. The bundled `events-and-forms.lynx` example had this bug and is fixed.
+- New error `LNX528`: an `each` loop variable can't use a reserved name such as `event` or `window`. Before, `each event in items` silently hid the browser event from `on` blocks inside the loop.
 - New error `LNX526`: `@on…` event-handler attributes and `@srcdoc` no longer accept dynamic values, because the browser would run the data as code or HTML.
 
 ### Security

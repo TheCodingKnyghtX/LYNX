@@ -97,6 +97,7 @@ If your editor integration, CI checks, or other tooling matches `LNX307` for mal
     text: "{message}"
   ```
 
+- **`LNX528`: reserved loop variables.** `each event in items:` and other reserved names (`window`, `document`, …) are rejected, because they hid the browser event and globals inside the loop. Rename the loop variable.
 - **`LNX526`: dynamic event-handler attributes.** `@onclick: {value}`, `@onerror: "…{value}…"` and other `@on…` attributes, plus `@srcdoc`, no longer accept dynamic values, because the browser would run the data as code or HTML. Use `on click:` blocks instead. Fixed text still works.
 - **`LNX110`**: blocks nested more than 200 levels deep. Before, this crashed with `LNX999`.
 - **`LNX527`**: components used inside components more than 200 levels deep. Before, this gave an unclear `LNX603` stack-overflow error.

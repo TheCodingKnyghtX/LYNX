@@ -688,6 +688,19 @@
     },
     "warnings": []
   },
+  "reserved loop variable": {
+    "ok": false,
+    "diagnostic": {
+      "severity": "error",
+      "code": "LNX528",
+      "message": "Loop variable “event” is reserved.",
+      "line": 4,
+      "column": 1,
+      "endColumn": 1,
+      "hint": "Pick another name, such as item: inside on blocks, event already means the browser event."
+    },
+    "warnings": []
+  },
   "invalid expression": {
     "ok": false,
     "diagnostic": {

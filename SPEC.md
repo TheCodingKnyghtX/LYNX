@@ -48,7 +48,7 @@ component-use   := ComponentName ":" component-child-block
 slot            := "slot" | "slot:"
 ```
 
-Element children may include elements, components, conditions, loops, attributes, bindings, and events. An element may have inline text, a child block, or both. `p`, `h1`–`h6` and aliases that produce them (`text`, `title`, `subtitle`) can contain only inline elements. A block element among their children (for example `div`, `p`, `section`, `ul` or `table`, directly or through `if`, `each` or a component whose content is block-level) is `LNX525`, because browsers would move it out of the paragraph or heading. Void HTML elements (`area`, `base`, `br`, `col`, `embed`, `hr`, `img`, `input`, `link`, `meta`, `param`, `source`, `track`, `wbr`, and aliases that produce them) cannot have text or element children.
+Element children may include elements, components, conditions, loops, attributes, bindings, and events. An element may have inline text, a child block, or both. `p`, `h1`–`h6` and aliases that produce them (`text`, `title`, `subtitle`) can contain only inline elements. A block element among their descendants (for example `div`, `p`, `section`, `ul` or `table`, directly, inside inline elements such as `span`, through `if` or `each`, through a component whose content is block-level, or passed into a component slot that sits inside a paragraph) is `LNX525`, because browsers would move it out of the paragraph or heading. Void HTML elements (`area`, `base`, `br`, `col`, `embed`, `hr`, `img`, `input`, `link`, `meta`, `param`, `source`, `track`, `wbr`, and aliases that produce them) cannot have text or element children.
 
 `each` iterates arrays and other iterables. Plain objects iterate their `[key, value]` entries, and `null` or `undefined` produce no items. When the index name is omitted, it is `index`. `else if` and `else` must immediately follow an `if` or `else if` at the same indentation.
 
@@ -235,6 +235,7 @@ A diagnostic can include severity, code, message, line, column, end column, and 
 | `LNX525` | Block element inside `text:`, `title:`, `subtitle:`, `p` or `h1`–`h6` |
 | `LNX526` | Dynamic value on an event-handler attribute (`@on…`) or `@srcdoc` |
 | `LNX527` | Components used inside components more than 200 levels deep |
+| `LNX528` | Reserved name (such as `event` or `window`) used as an `each` loop variable |
 | `LNX601` | Invalid expression |
 | `LNX602` | Invalid statement code |
 | `LNX603` | Generated runtime JavaScript is invalid |

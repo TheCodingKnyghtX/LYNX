@@ -37,6 +37,25 @@
       const component = componentMap.get(child.originalTag);
       if (component) { if (!seen.has(component.name)) { seen.add(component.name); if (findBlockChild(component.children, componentMap, seen)) return child; } continue; }
       if (BLOCK_TAGS.has(child.tag)) return child;
+      // Inline wrappers do not help: <p><span><div> is still split by the browser.
+      const nested = findBlockChild(child.children, componentMap, seen); if (nested) return nested;
+    }
+    return null;
+  }
+  // The p/h1-h6 element that a component's default slot renders inside, if any.
+  function slotPhrasingParent(children, componentMap, parent = null, seen = new Set()) {
+    for (const child of children) {
+      if (child.type === "slot") { if (parent) return parent; continue; }
+      if (["if", "elseif", "else", "each"].includes(child.type)) { const found = slotPhrasingParent(child.children, componentMap, parent, seen); if (found) return found; continue; }
+      if (child.type !== "element") continue;
+      const component = componentMap.get(child.originalTag);
+      if (component) {
+        // Our slot content is passed on into this component's own slot.
+        let inner = parent;
+        if (!inner && !seen.has(component.name)) { seen.add(component.name); inner = slotPhrasingParent(component.children, componentMap, null, seen); }
+        const found = slotPhrasingParent(child.children, componentMap, inner, seen); if (found) return found; continue;
+      }
+      const found = slotPhrasingParent(child.children, componentMap, parent || (PHRASING_ONLY.has(child.tag) ? child : null), seen); if (found) return found;
     }
     return null;
   }
@@ -424,7 +443,7 @@
       if (node.type === "if" || node.type === "elseif") validateExpression(node.expression, context, node.line, "condition");
       if (node.type === "else" && (!nodes[i - 1] || !["if", "elseif"].includes(nodes[i - 1].type))) throw errorAt(context, "LNX503", "else: must immediately follow if: or else if: at the same indentation.", node.line, 1);
       if (node.type === "elseif" && (!nodes[i - 1] || !["if", "elseif"].includes(nodes[i - 1].type))) throw errorAt(context, "LNX504", "else if: must immediately follow if: or another else if:.", node.line, 1);
-      if (node.type === "each") { validateExpression(node.expression, context, node.line, "loop collection"); validateNodes(node.children, context, stateNames, componentMap, new Set([...scope, node.item, node.indexName]), ownerComponent); continue; }
+      if (node.type === "each") { for (const name of [node.item, node.indexName]) if (RESERVED.has(name)) throw errorAt(context, "LNX528", `Loop variable “${name}” is reserved.`, node.line, 1, name === "event" ? "Pick another name, such as item: inside on blocks, event already means the browser event." : "Pick another name for the loop variable."); validateExpression(node.expression, context, node.line, "loop collection"); validateNodes(node.children, context, stateNames, componentMap, new Set([...scope, node.item, node.indexName]), ownerComponent); continue; }
       if (["if", "elseif", "else"].includes(node.type)) { validateNodes(node.children, context, stateNames, componentMap, scope, ownerComponent); continue; }
       if (node.type === "slot" && !ownerComponent) throw errorAt(context, "LNX505", "slot can only be used inside a component.", node.line, 1, "Move slot: into a component declaration.");
       if (node.type !== "element") continue;
@@ -453,6 +472,7 @@
       const attributeNames = new Set();
       for (const attr of attrs) { if (attributeNames.has(attr.name)) throw errorAt(context, "LNX523", `Attribute @${attr.name} is declared more than once.`, attr.line, 1, "Keep one value for each attribute."); if (attr.name === "id" && node.id) throw errorAt(context, "LNX524", "The element ID is declared in both shorthand and @id.", attr.line, 1, "Keep either #id or @id, not both."); attributeNames.add(attr.name); validateValue(attr.value, context, attr.line, `attribute @${attr.name}`); if (URL_ATTRIBUTES.has(attr.name.toLowerCase()) && !isDynamicValue(attr.value) && /^(?:javascript|vbscript):/i.test(stripQuotes(attr.value.trim()).replace(/[\u0000-\u0020\u007f-\u009f]/g, ""))) warningAt(context, "LNXW03", `@${attr.name} uses a javascript: URL.`, attr.line, 1, "Use an on click: block for behavior, and keep @href for real addresses."); if (CODE_ATTRIBUTE.test(attr.name) && isDynamicValue(attr.value)) throw errorAt(context, "LNX526", `@${attr.name} cannot use a dynamic value, because the browser runs it as code or HTML.`, attr.line, 1, /^on/i.test(attr.name) ? `Use on ${attr.name.slice(2).toLowerCase()}: with an action block instead.` : "Give it fixed text, or show the content with elements instead."); }
       if (node.text) validateInterpolations(node.text, context, node.line);
+      if (component) { const holder = slotPhrasingParent(component.children, componentMap); const block = holder && findBlockChild(node.children, componentMap); if (block) throw errorAt(context, "LNX525", `${component.name}: puts its slot inside ${holder.originalTag}: (<${holder.tag}>), so it cannot take ${block.originalTag}: (<${block.tag}>). The browser would split them apart.`, block.line, 1, `Pass inline content such as span:, link: or strong: to ${component.name}:, or change ${holder.originalTag}: in ${component.name} to box: (<div>).`); }
       if (!component && PHRASING_ONLY.has(node.tag)) { const block = findBlockChild(node.children, componentMap); if (block) throw errorAt(context, "LNX525", `${node.originalTag}: (<${node.tag}>) cannot contain ${block.originalTag}: (<${block.tag}>). The browser would split them apart.`, block.line, 1, `Make ${block.originalTag}: a sibling of ${node.originalTag}: instead, or change ${node.originalTag}: to box: (<div>). Inline elements like span:, link: and strong: are fine inside.`); }
       for (const event of events) validateStatementBlock(compileActions(event.actions, context), context, event.line, `${event.event} event`, ["event"]);
       validateNodes(node.children.filter(x => !["attribute", "prop", "bind", "event"].includes(x.type)), context, stateNames, componentMap, scope, ownerComponent);
