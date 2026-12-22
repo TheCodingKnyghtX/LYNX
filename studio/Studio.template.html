@@ -385,10 +385,12 @@ view:
     if(!window.LYNXAssist||!assistBox||source.selectionStart!==source.selectionEnd){ closeAssist(); return; }
     let result=null; try { result=LYNXAssist.complete(source.value,source.selectionStart,{force,limit:phoneLayout.matches?12:40}); } catch(error) { result=null; }
     if(!result||!result.items.length){ closeAssist(); return; }
-    assistState=result; assistIndex=0; renderAssist();
+    assistState={...result,snapshot:source.value,caret:source.selectionStart}; assistIndex=0; renderAssist();
   }
   function acceptAssist(index=assistIndex) {
     if(!assistState) return false; const entry=assistState.items[index]; if(!entry) return false;
+    // The text or caret moved since the list was made (for example Shift+Tab outdented): make a fresh list instead.
+    if(assistState.snapshot!==source.value||assistState.caret!==source.selectionStart){ updateAssist(); return false; }
     const done=LYNXAssist.accept(source.value,assistState,entry); closeAssist();
     assistMuted=true; try { replaceRange(done.from,done.to,done.insert); } finally { assistMuted=false; }
     source.setSelectionRange(done.cursor,done.cursor); updateEditorChrome(); scheduleRun();
@@ -404,6 +406,7 @@ view:
     if(event.key==="ArrowDown"||event.key==="ArrowUp"){ event.preventDefault(); const n=assistState.items.length; assistIndex=(assistIndex+(event.key==="ArrowDown"?1:n-1))%n; renderAssist(); }
     else if((event.key==="Enter"&&!event.shiftKey&&!event.ctrlKey&&!event.metaKey)||(event.key==="Tab"&&!event.shiftKey)){ event.preventDefault(); if(event.stopImmediatePropagation) event.stopImmediatePropagation(); acceptAssist(); }
     else if(event.key==="Escape"){ event.preventDefault(); closeAssist(); }
+    else if(event.key==="Tab"&&event.shiftKey) closeAssist();
     else if(event.key==="ArrowLeft"||event.key==="ArrowRight"||event.key==="Home"||event.key==="End"||event.key==="PageUp"||event.key==="PageDown") closeAssist();
   });
   source.addEventListener("blur",()=>setTimeout(()=>{ if(document.activeElement!==source) closeAssist(); },150));

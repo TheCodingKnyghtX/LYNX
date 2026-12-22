@@ -59,6 +59,13 @@ const caret = page => page.$eval("#source", s => s.selectionStart);
       assert(!(await open(page)), "Escape closes the menu");
       await page.keyboard.press("Enter");
       assert((await value(page)).endsWith("increment c\n        "), "Enter keeps the indent and, with the menu closed, adds a line");
+      // Shift+Tab with the list open outdents and closes the list; Tab then doesn't insert at stale offsets.
+      await setSource(page, 'page "Test"\nview:\n  ');
+      await page.keyboard.type("bu"); assert(await open(page));
+      await page.keyboard.press("Shift+Tab");
+      assert(!(await open(page)), "Shift+Tab closes the list");
+      await page.keyboard.press("Tab");
+      assert(!(await value(page)).includes("bubutton"), "no stale insert after Shift+Tab: " + JSON.stringify(await value(page)));
       // Arrow keys choose, Ctrl+Space opens by hand.
       await setSource(page, START + 'text: "Hi {');
       await page.keyboard.press("Control+Space");

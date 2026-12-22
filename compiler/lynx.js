@@ -92,7 +92,13 @@
     "pre progress q rp rt ruby s samp script search section select slot small source span strong style sub summary sup table tbody td template " +
     "textarea tfoot th thead time title tr track u ul var video wbr " +
     "svg g path circle ellipse line polyline polygon rect text tspan defs use symbol lineargradient radialgradient stop clippath mask pattern " +
-    "image foreignobject marker filter desc math").split(" "));
+    "image foreignobject marker filter desc math animate animatemotion animatetransform set mpath metadata view switch discard " +
+    "feblend fecolormatrix fecomponenttransfer fecomposite feconvolvematrix fediffuselighting fedisplacementmap fedistantlight fedropshadow " +
+    "feflood fefunca fefuncb fefuncg fefuncr fegaussianblur feimage femerge femergenode femorphology feoffset fepointlight fespecularlighting " +
+    "fespotlight fetile feturbulence " +
+    "mi mn mo ms mspace mtext mrow mfrac msqrt mroot mstyle merror mpadded mphantom menclose msub msup msubsup munder mover munderover " +
+    "mmultiscripts mprescripts mtable mtr mtd semantics annotation annotation-xml " +
+    "selectedcontent fencedframe acronym big font nobr strike tt marquee noembed").split(" "));
   const PLUGIN_REGISTRY = new Map();
   function normalizePlugin(plugin) {
     if (!plugin || typeof plugin !== "object") throw new LynxError("A plugin must export an object.", { code: "LNX700" });
@@ -195,15 +201,17 @@
 
   // A "Did you mean" suggestion for a misspelled word. fix tells an editor what to change:
   // replace the first whole-word `find` on `line` with `replace`. Returns null when nothing is close.
-  function suggestion(context, word, choices, line) {
+  // `lead` is a regular expression for the text just before the word, so the fix targets the
+  // diagnosed token even when the same word appears elsewhere on the line.
+  function suggestion(context, word, choices, line, lead = "^|[^\\w$-]") {
     const near = nearest(word, choices);
     if (!near || near === word) return null;
-    const column = findWord(context.rawLines[line - 1] || "", word);
+    const column = findWord(context.rawLines[line - 1] || "", word, lead);
     return { hint: `Did you mean “${near}”?`, column, fix: { line, column, find: word, replace: near } };
   }
-  function findWord(text, word) {
+  function findWord(text, word, lead) {
     const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const match = new RegExp(`(^|[^\\w$-])(${escaped})(?![\\w$-])`).exec(text);
+    const match = new RegExp(`(${lead})(${escaped})(?![\\w$-])`).exec(text);
     return match ? match.index + match[1].length + 1 : 1;
   }
 
@@ -279,7 +287,7 @@
         doc.view = parsed.nodes; i = parsed.index; continue;
       }
       const keyword = line.text.split(/[\s:]/)[0];
-      const near = suggestion(context, keyword, TOP_LEVEL, line.line);
+      const near = suggestion(context, keyword, TOP_LEVEL, line.line, "^\\s*");
       throw errorAt(context, "LNX105", `Unknown top-level declaration “${line.text}”.`, line.line, line.column, near ? near.hint : `Valid top-level declarations are: ${TOP_LEVEL.join(", ")}.`, null, null, near && near.fix);
     }
     if (!doc.view.length) throw errorAt(context, "LNX106", "A LYNX file needs a non-empty view: block.", lines[lines.length - 1].line, 1, "Add view: at the top level, then indent page elements beneath it.");
@@ -373,7 +381,7 @@
     for (const token of tokens) {
       let m = token.match(/^debounce\((\d+)\)$/); if (m) { if (sawDebounce) throw errorAt(context, "LNX304", "The debounce modifier was repeated.", line.line, line.column, "Keep only one .debounce(ms) modifier."); sawDebounce = true; debounce = Number(m[1]); continue; }
       m = token.match(/^throttle\((\d+)\)$/); if (m) { if (sawThrottle) throw errorAt(context, "LNX304", "The throttle modifier was repeated.", line.line, line.column, "Keep only one .throttle(ms) modifier."); sawThrottle = true; throttle = Number(m[1]); continue; }
-      if (!KNOWN_MODIFIERS.has(token)) { const near = /^[A-Za-z]+$/.test(token) ? suggestion(context, token, [...KNOWN_MODIFIERS], line.line) : null; throw errorAt(context, "LNX302", `Unknown event modifier “${token}”.`, line.line, line.column, near ? `${near.hint} Modifiers are prevent, stop, once, capture, passive, self, key names, mouse buttons, debounce(ms) and throttle(ms).` : "Use prevent, stop, once, capture, passive, self, key names, mouse buttons, debounce(ms), or throttle(ms).", null, null, near && near.fix); }
+      if (!KNOWN_MODIFIERS.has(token)) { const near = /^[A-Za-z]+$/.test(token) ? suggestion(context, token, [...KNOWN_MODIFIERS], line.line, "\\.") : null; throw errorAt(context, "LNX302", `Unknown event modifier “${token}”.`, line.line, line.column, near ? `${near.hint} Modifiers are prevent, stop, once, capture, passive, self, key names, mouse buttons, debounce(ms) and throttle(ms).` : "Use prevent, stop, once, capture, passive, self, key names, mouse buttons, debounce(ms), or throttle(ms).", null, null, near && near.fix); }
       modifiers.push(token);
     }
     if (!event) throw errorAt(context, "LNX302", "An event name is required.", line.line, line.column, "Example: on click:");
@@ -491,9 +499,9 @@
       if (node.type === "slot" && !ownerComponent) throw errorAt(context, "LNX505", "slot can only be used inside a component.", node.line, 1, "Move slot: into a component declaration.");
       if (node.type !== "element") continue;
       const component = componentMap.get(node.originalTag);
-      if (/^[A-Z]/.test(node.originalTag) && !component) { const near = suggestion(context, node.originalTag, [...componentMap.keys()], node.line); throw errorAt(context, "LNX506", `Unknown component “${node.originalTag}”.`, node.line, 1, near ? near.hint : "Declare it with component Name(...): before view:.", null, null, near && near.fix); }
+      if (/^[A-Z]/.test(node.originalTag) && !component) { const near = suggestion(context, node.originalTag, [...componentMap.keys()], node.line, "^\\s*"); throw errorAt(context, "LNX506", `Unknown component “${node.originalTag}”.`, node.line, 1, near ? near.hint : "Declare it with component Name(...): before view:.", null, null, near && near.fix); }
       if (!component && /^[a-z]/.test(node.originalTag) && !node.originalTag.includes("-") && node.tag === node.originalTag.toLowerCase() && !ALIASES[node.originalTag] && !KNOWN_ELEMENTS.has(node.tag) && !BLOCK_TAGS.has(node.tag)) {
-        const near = suggestion(context, node.originalTag, [...KNOWN_ELEMENTS, ...Object.keys(ALIASES)], node.line);
+        const near = suggestion(context, node.originalTag, [...KNOWN_ELEMENTS, ...Object.keys(ALIASES)], node.line, "^\\s*");
         warningAt(context, "LNXW05", `“${node.originalTag}” is not an HTML element.`, node.line, near ? near.column : 1, near ? near.hint : "Check the spelling. A custom element needs a dash in its name, such as my-widget.", near && near.fix);
       }
       const attrs = node.children.filter(x => x.type === "attribute");
@@ -507,16 +515,16 @@
           throw errorAt(context, "LNX519", `Attributes, bindings, and events cannot be attached directly to component ${component.name}.`, invalid.line, 1, "Pass data with prop declarations and place events on an HTML element inside the component or its slot.");
         }
         const allowed = new Set(component.params.map(x => x.name)); const seen = new Set();
-        for (const prop of props) { if (!allowed.has(prop.name)) { const near = suggestion(context, prop.name, [...allowed], prop.line); throw errorAt(context, "LNX508", `Component ${component.name} has no prop named “${prop.name}”.`, prop.line, 1, (near ? near.hint + " " : "") + `Available props: ${[...allowed].join(", ") || "none"}.`, null, null, near && near.fix); } if (seen.has(prop.name)) throw errorAt(context, "LNX509", `Prop “${prop.name}” is provided more than once.`, prop.line, 1, "Give each prop once."); seen.add(prop.name); validateValue(prop.value, context, prop.line, `prop ${prop.name}`); }
+        for (const prop of props) { if (!allowed.has(prop.name)) { const near = suggestion(context, prop.name, [...allowed], prop.line, "^\\s*prop\\s+"); throw errorAt(context, "LNX508", `Component ${component.name} has no prop named “${prop.name}”.`, prop.line, 1, (near ? near.hint + " " : "") + `Available props: ${[...allowed].join(", ") || "none"}.`, null, null, near && near.fix); } if (seen.has(prop.name)) throw errorAt(context, "LNX509", `Prop “${prop.name}” is provided more than once.`, prop.line, 1, "Give each prop once."); seen.add(prop.name); validateValue(prop.value, context, prop.line, `prop ${prop.name}`); }
         for (const param of component.params) if (!param.defaultExpression && !seen.has(param.name)) throw errorAt(context, "LNX510", `Component ${component.name} requires prop “${param.name}”.`, node.line, 1, `Add prop ${param.name}: value beneath ${component.name}:`);
       }
       if (binds.length > 1) throw errorAt(context, "LNX511", "An element can only have one bind declaration.", binds[1].line, 1, "Use a separate element for each value you bind.");
       for (const bind of binds) {
-        if (!BIND_PROPERTIES.has(bind.property)) { const near = suggestion(context, bind.property, ["value", "checked"], bind.line); if (near) throw errorAt(context, "LNX529", `bind ${bind.property}: is not supported. bind can only set value or checked.`, bind.line, 1, near.hint, null, null, near.fix); }
+        if (!BIND_PROPERTIES.has(bind.property)) { const near = suggestion(context, bind.property, ["value", "checked"], bind.line, "^\\s*bind\\s+"); if (near) throw errorAt(context, "LNX529", `bind ${bind.property}: is not supported. bind can only set value or checked.`, bind.line, 1, near.hint, null, null, near.fix); }
         if (!BIND_PROPERTIES.has(bind.property)) throw errorAt(context, "LNX529", `bind ${bind.property}: is not supported. bind can only set value or checked.`, bind.line, 1, /^(?:inner|outer)html$|^srcdoc$/i.test(bind.property) ? "Setting HTML from data lets that data run as code. Show data with text: \"{value}\" instead." : URL_ATTRIBUTES.has(bind.property.toLowerCase()) ? `Use @${bind.property.toLowerCase()}: {${bind.name}} instead. LYNX checks URLs set that way.` : `Use bind value:, bind checked:, or an attribute such as @${bind.property.toLowerCase()}: {${bind.name}}.`);
-        if (!stateNames.has(bind.name)) { const near = suggestion(context, bind.name, [...stateNames], bind.line); throw errorAt(context, "LNX512", `Cannot bind to unknown or read-only value “${bind.name}”.`, bind.line, 1, near ? `${near.hint} Bindings must target a declared state variable.` : "Bindings must target a declared state variable.", null, null, near && near.fix); }
+        if (!stateNames.has(bind.name)) { const near = suggestion(context, bind.name, [...stateNames], bind.line, ":\\s*"); throw errorAt(context, "LNX512", `Cannot bind to unknown or read-only value “${bind.name}”.`, bind.line, 1, near ? `${near.hint} Bindings must target a declared state variable.` : "Bindings must target a declared state variable.", null, null, near && near.fix); }
         if (new Set(bind.modifiers).size !== bind.modifiers.length) throw errorAt(context, "LNX522", "A binding modifier was repeated.", bind.line, 1, "Remove the duplicate binding modifier.");
-        for (const mod of bind.modifiers) if (!BIND_MODIFIERS.includes(mod)) { const near = suggestion(context, mod, BIND_MODIFIERS, bind.line); throw errorAt(context, "LNX513", `Unknown binding modifier “${mod}”.`, bind.line, 1, near ? `${near.hint} Use trim, number, or lazy.` : "Use trim, number, or lazy.", null, null, near && near.fix); }
+        for (const mod of bind.modifiers) if (!BIND_MODIFIERS.includes(mod)) { const near = suggestion(context, mod, BIND_MODIFIERS, bind.line, "\\."); throw errorAt(context, "LNX513", `Unknown binding modifier “${mod}”.`, bind.line, 1, near ? `${near.hint} Use trim, number, or lazy.` : "Use trim, number, or lazy.", null, null, near && near.fix); }
       }
       const attributeNames = new Set();
       for (const attr of attrs) { if (attributeNames.has(attr.name)) throw errorAt(context, "LNX523", `Attribute @${attr.name} is declared more than once.`, attr.line, 1, "Keep one value for each attribute."); if (attr.name === "id" && node.id) throw errorAt(context, "LNX524", "The element ID is declared in both shorthand and @id.", attr.line, 1, "Keep either #id or @id, not both."); attributeNames.add(attr.name); validateValue(attr.value, context, attr.line, `attribute @${attr.name}`); if (URL_ATTRIBUTES.has(attr.name.toLowerCase()) && !isDynamicValue(attr.value) && /^(?:javascript|vbscript):/i.test(stripQuotes(attr.value.trim()).replace(/[\u0000-\u0020\u007f-\u009f]/g, ""))) warningAt(context, "LNXW03", `@${attr.name} uses a javascript: URL.`, attr.line, 1, "Use an on click: block for behavior, and keep @href for real addresses."); if (CODE_ATTRIBUTE.test(attr.name) && isDynamicValue(attr.value)) throw errorAt(context, "LNX526", `@${attr.name} cannot use a dynamic value, because the browser runs it as code or HTML.`, attr.line, 1, /^on/i.test(attr.name) ? `Use on ${attr.name.slice(2).toLowerCase()}: with an action block instead.` : "Give it fixed text, or show the content with elements instead."); }
@@ -550,8 +558,10 @@
       for (const action of actions) {
         const first = action.text.trim().match(/^([a-z]+)\s+[^\s=(.[]/);
         if (!first || words.includes(first[1]) || JS_RESERVED.has(first[1])) continue;
-        const near = suggestion(context, first[1], words, action.line);
-        if (near) throw errorAt(context, "LNX602", `Invalid code in ${label}: “${first[1]}” is not a built-in action.`, action.line, near.column, near.hint, null, cause, near.fix);
+        const near = suggestion(context, first[1], words, action.line, "^\\s*");
+        // Only blame a statement that is broken on its own and works with the suggested word.
+        const compiles = text => { try { new Function(...params, compileActions([{ ...action, text }], context)); return true; } catch (_) { return false; } };
+        if (near && !compiles(action.text) && compiles(action.text.trim().replace(first[1], near.fix.replace))) throw errorAt(context, "LNX602", `Invalid code in ${label}: “${first[1]}” is not a built-in action.`, action.line, near.column, near.hint, null, cause, near.fix);
       }
       throw errorAt(context, "LNX602", `Invalid code in ${label}: ${cause.message}`, line, 1, "Use a built-in action or a valid JavaScript-compatible statement.", null, cause); }
   }

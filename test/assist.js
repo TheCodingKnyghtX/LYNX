@@ -28,6 +28,22 @@ for (const [code, source, expected] of fixCases) {
   const after = LYNX.validate(applied.text);
   assert(!after.diagnostics.some(d => d.code === code && d.line === expected.line), `${code} is gone after the fix:\n${applied.text}\n${JSON.stringify(after.diagnostics)}`);
 }
+// Review findings on PR 41: the fix targets the diagnosed token, not an earlier copy of the word.
+{
+  const src = 'page "a"\nstate vale = ""\nview:\n  field:\n    bind value: value';
+  const d = LYNX.validate(src).diagnostics[0];
+  assert.strictEqual(d.code, "LNX512"); assert.strictEqual(d.fix.column, 17);
+  assert.strictEqual(A.applyFix(src, d.fix).text.split("\n")[4], "    bind value: vale");
+}
+// A valid statement isn't blamed for a syntax error elsewhere in the block.
+{
+  const d = LYNX.validate('page "a"\nstate tog = 0\naction bump():\n  tog += 1\n  const bad =\nview:\n  text: "x"').diagnostics[0];
+  assert.strictEqual(d.code, "LNX602"); assert(!d.fix, "no fix for tog += 1");
+  const d2 = LYNX.validate('page "a"\nstate tog = 0\naction bump():\n  tog = tog + 1\n  incremnt tog\nview:\n  text: "x"').diagnostics[0];
+  assert.strictEqual(d2.fix.find, "incremnt"); assert.strictEqual(d2.fix.line, 5);
+}
+// Valid SVG and MathML elements don't get the misspelled-element warning.
+assert.deepStrictEqual(LYNX.validate('page "a"\nview:\n  svg:\n    circle:\n      animate:\n        @attributeName: "r"\n    set:\n    metadata:\n    view:\n    fegaussianblur:\n  math:\n    mi: "x"').diagnostics, []);
 // The compile error object carries the same fix as validate() does.
 try { LYNX.compile('stat count = 0\nview:\n  text: "x"'); assert.fail("should throw"); }
 catch (error) { assert.deepStrictEqual(error.toDiagnostic().fix, { line: 1, column: 1, find: "stat", replace: "state" }); }
