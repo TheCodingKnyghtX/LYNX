@@ -60,6 +60,10 @@ If a test fails because you meant to change output or a diagnostic, run `node sc
 
 A failure prints the seed, the input number and a replay command, for example `node test/fuzz.js --seed 20261217 --index 42`. To search further, run `node test/fuzz.js --seed <any number> --count 50000`. Fix the bug and add a regression test for it. Do not change the seed to make CI pass.
 
+### Browser tests
+
+`npm run test:browser` opens the club events starter (`starters/club-events/`) in a real Chromium through Playwright. It types in a bound field, presses buttons with the keyboard, and checks the rendered text, focus and tab order after each rerender. CI runs it on every pull request. Locally, run `npm ci` and `npx playwright install chromium` first. If a Chromium is already installed, set `LYNX_CHROMIUM_PATH` to its executable instead. `npm test` stays dependency-free.
+
 ## Pull requests
 
 Changes reach `main` only through pull requests. A significant pull request states the problem, the behavior before and after, the files changed, the tests and commands run with their results, compatibility and security impact, known limitations, and any decisions needed from the project owner. When practical, one agent authors a change and the other reviews it.
