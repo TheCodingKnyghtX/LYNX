@@ -4,7 +4,7 @@
 
 ### Studio
 
-- Autocomplete lists common HTML elements first. SVG drawing parts, MathML, outdated tags and page-level tags such as `head` move to the end of the suggestions, and are labelled "SVG" or "MathML". Inside an `svg:` block, SVG parts are suggested first.
+- Autocomplete lists common HTML elements first. SVG drawing parts, MathML, outdated tags and page-level tags such as `head` move to the end of the suggestions, and are labelled "SVG" or "MathML". Inside an `svg:` block (but not its `foreignobject:`), SVG parts are suggested first. A tag you've typed in full stays at the top, and tags that start with what you typed stay ahead of looser matches.
 
 ## 0.3.2 — 2026-12-22
 

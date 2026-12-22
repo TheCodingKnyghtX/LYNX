@@ -179,6 +179,23 @@ const fs = require("fs"); const path = require("path");
   const outCi = labels('page "a"\nview:\n  ci');
   order(outCi, "cite", "circle");
   { const t = 'page "a"\nview:\n  svg:\n    ci'; assert.strictEqual(A.complete(t, t.length).items[0].detail, "SVG"); }
+  // An exact name stays first, and prefix matches stay ahead of contains/fuzzy matches, whatever their tier.
+  const first = (prefix, pre = "") => { const t = 'page "a"\nview:\n  ' + pre + prefix; return A.complete(t, t.length, { force: true }).items[0].label; };
+  for (const name of ["caption", "del", "area", "body", "head", "b", "u", "i", "s", "set", "mn", "tt"]) assert.strictEqual(first(name), name, `exact ${name} first`);
+  order(labels('page "a"\nview:\n  out'), "output", "blockquote");
+  order(labels('page "a"\nview:\n  ab'), "abbr", "label");
+  order(labels('page "a"\nview:\n  in'), "ins", "bind");
+  // Labels: only real MathML is "MathML", only real SVG parts are "SVG".
+  const detail = (name) => { const t = 'page "a"\nview:\n  ' + name; return A.complete(t, t.length, { force: true }).items.find(i => i.label === name).detail; };
+  for (const [name, d] of [["marquee", "HTML"], ["meta", "HTML"], ["fencedframe", "HTML"], ["menu", "HTML"], ["semantics", "MathML"], ["mrow", "MathML"], ["math", "MathML"], ["fegaussianblur", "SVG"], ["circle", "SVG"]]) assert.strictEqual(detail(name), d, `${name} is ${d}`);
+  // svg context: shorthand selectors and nested children count; foreignobject and svgx don't.
+  assert.strictEqual(first("st", "svg:\n    "), "stop", "SVG parts rank first inside svg:");
+  assert.strictEqual(first("ci", "svg.icon#logo:\n    "), "circle");
+  assert.strictEqual(first("ci", "svg:\n    g:\n      "), "circle");
+  assert.strictEqual(first("ci", "svgx:\n    "), "cite");
+  order(labels('page "a"\nview:\n  svg:\n    foreignobject:\n      di'), "div", "discard");
+  // Ctrl+Space with nothing typed: common elements come before rare ones.
+  { const t = 'page "a"\nview:\n  '; const all = A.complete(t, t.length, { force: true, limit: 400 }).items.map(i => i.label); order(all, "div", "fegaussianblur"); order(all, "section", "semantics"); }
 }
 
 for (const file of fs.readdirSync(path.join(__dirname, "../examples")).filter(f => f.endsWith(".lynx"))) {

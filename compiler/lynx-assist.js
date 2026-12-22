@@ -32,22 +32,37 @@
   // SVG parts move up to tier 0.
   const COMMON_ELEMENTS = new Set(("main header footer nav section article aside div span p h1 h2 h3 h4 h5 h6 a img button input label " +
     "form select option textarea ul ol li table thead tbody tfoot tr th td strong em small br hr code pre blockquote figure figcaption " +
-    "video audio iframe details summary dialog time mark canvas svg progress meter fieldset legend picture source").split(" "));
+    "video audio iframe details summary dialog time mark canvas svg progress meter fieldset legend picture source caption dl dt dd " +
+    "b i sub sup datalist optgroup").split(" "));
   const SVG_PARTS = new Set(("g path circle ellipse line polyline polygon rect text tspan defs use symbol lineargradient radialgradient " +
     "stop clippath mask pattern image foreignobject marker filter desc animate animatemotion animatetransform set mpath metadata view " +
     "switch discard").split(" "));
   const RARE_ELEMENTS = new Set(("math mi mn mo ms mspace mtext mrow mfrac msqrt mroot mstyle merror mpadded mphantom menclose msub " +
     "msup msubsup munder mover munderover mmultiscripts mprescripts mtable mtr mtd semantics annotation annotation-xml selectedcontent " +
     "fencedframe acronym big font nobr strike tt marquee noembed html head body base meta link script style title noscript param").split(" "));
+  const MATHML = new Set(("math mi mn mo ms mspace mtext mrow mfrac msqrt mroot mstyle merror mpadded mphantom menclose msub msup " +
+    "msubsup munder mover munderover mmultiscripts mprescripts mtable mtr mtd semantics annotation annotation-xml").split(" "));
+  const isSvgPart = name => SVG_PARTS.has(name) || (/^fe/.test(name) && !RARE_ELEMENTS.has(name));
+  // Inside svg: (and not inside its foreignobject), SVG parts rank ahead of everything else (tier -1).
   function elementTier(name, inSvg) {
-    if (SVG_PARTS.has(name) || /^fe/.test(name)) return inSvg ? 0 : 2;
+    if (isSvgPart(name)) return inSvg ? -1 : 2;
     if (COMMON_ELEMENTS.has(name)) return 0;
     return RARE_ELEMENTS.has(name) ? 2 : 1;
   }
   function elementDetail(name) {
-    if (SVG_PARTS.has(name) || /^fe/.test(name)) return "SVG";
-    if (/^(?:math|m[a-z]+|semantics|annotation(?:-xml)?)$/.test(name) && RARE_ELEMENTS.has(name)) return "MathML";
+    if (isSvgPart(name)) return "SVG";
+    if (MATHML.has(name)) return "MathML";
     return "HTML";
+  }
+  // The nearest svg or foreignobject ancestor decides: SVG parts are expected under svg:, HTML again under foreignobject:.
+  function insideSvg(chain) {
+    for (const line of chain) {
+      const m = line.text.match(/^([a-z][\w-]*)(?:[.#][\w-]+)*:/);
+      if (!m) continue;
+      if (m[1] === "svg") return true;
+      if (m[1] === "foreignobject") return false;
+    }
+    return false;
   }
 
   const KEY_EVENT = /^key(?:down|up|press)$/i;
@@ -189,7 +204,7 @@
     const chain = ancestors(lines, row, typed ? indent : Math.max(indent, 1));
     const top = chain.length ? chain[chain.length - 1] : null;
     const decl = declarations(lines);
-    const ctx = { decl, indent, scope: [], inEvent: false, inComponent: false, componentUse: null, inSvg: chain.some(line => /^svg(?:[.#][\w-]+)*:/.test(line.text)) };
+    const ctx = { decl, indent, scope: [], inEvent: false, inComponent: false, componentUse: null, inSvg: insideSvg(chain) };
     let section = "top";
     if (top) {
       if (top.text === "view:") section = "view";
@@ -287,7 +302,8 @@
   // The rest of the word after the caret. In code (expressions, actions) a dash is minus, not part of a name.
   function wordTail(after, identifier) { const m = after.match(identifier ? /^[\w$]*/ : /^[\w$-]*/); return m ? m[0].length : 0; }
 
-  // Common suggestions first (lower tier), then within a tier: prefix matches, then other matches, in list order.
+  // An exact name first, then prefix matches, then other matches. Within each group, common suggestions (lower tier) come first,
+  // keeping list order inside a tier.
   function byTier(list) { return list.map((entry, i) => [entry, i]).sort((a, b) => (a[0].tier || 0) - (b[0].tier || 0) || a[1] - b[1]).map(x => x[0]); }
   function rank(list, prefix) {
     const seen = new Set(); const unique = list.filter(x => !seen.has(x.label) && seen.add(x.label));
@@ -300,7 +316,10 @@
       else if (p.length > 1 && label.includes(p)) contains.push(entry);
       else if (p.length > 2 && subsequence(p, label)) fuzzy.push(entry);
     }
-    return byTier([...starts, ...contains, ...fuzzy]);
+    const ordered = [...byTier(starts), ...byTier([...contains, ...fuzzy])];
+    const exact = ordered.findIndex(entry => entry.label.toLowerCase() === p);
+    if (exact > 0) ordered.unshift(ordered.splice(exact, 1)[0]);
+    return ordered;
   }
   function subsequence(needle, hay) { let i = 0; for (const ch of hay) if (ch === needle[i]) i += 1; return i === needle.length; }
 
