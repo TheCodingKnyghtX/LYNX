@@ -15,7 +15,7 @@ This guide teaches the LYNX language as implemented in the current 0.3 prototype
 5. Select **Download HTML** to export a standalone webpage.
 6. Select **Save .lynx** to keep the editable source.
 
-While you type, Studio suggests what fits at the cursor, such as elements, events after `on`, and your own state names inside `{ }`. On a computer, use the arrow keys and Enter or Tab to insert one, Esc to close the list, and Ctrl+Space to open it. On a phone, tap a suggestion in the strip above the keyboard. Enter keeps your indentation and indents one more level after a line ending in `:`. When an error says "Did you mean …?", the **Fix** button in Diagnostics makes the change.
+While you type, Studio suggests what fits at the cursor, such as elements, events after `on`, and your own state names inside `{ }`. On a computer, use the arrow keys and Enter or Tab to insert one, Esc to close the list, and Ctrl+Space (Option+Esc on a Mac, where macOS keeps Ctrl+Space) to open it. On a phone, tap a suggestion in the strip above the keyboard. Enter keeps your indentation and indents one more level after a line ending in `:`. When an error says "Did you mean …?", the **Fix** button in Diagnostics makes the change.
 
 Studio is self-contained and works offline. It keeps a recovery copy of your source in browser local storage.
 
@@ -324,18 +324,16 @@ Components are reusable view blocks. Component names must begin with a capital l
 
 ```lynx declarations
 component Badge(label, tone = "neutral"):
-  span:
+  span: "{label}"
     @class: {"badge " + tone}
-    text: "{label}"
 ```
 
 Use the component in the view by supplying props:
 
 ```lynx
 component Badge(label, tone = "neutral"):
-  span:
+  span: "{label}"
     @class: {"badge " + tone}
-    text: "{label}"
 
 view:
   Badge:
@@ -582,6 +580,27 @@ ready:
 ```
 
 Use it for startup behavior. Browser APIs are available. If `ready:` changes state, the view rerenders. There is no matching teardown block yet.
+
+### Loading data and timers
+
+State changed inside a `setTimeout`, `setInterval`, `requestAnimationFrame` or `fetch` callback also rerenders the view, so loading data works the way you would expect:
+
+```lynx
+page "Load data"
+state users = []
+state status = "Loading…"
+
+ready:
+  fetch("https://example.com/users.json").then(response => response.json()).then(data => { users = data; status = "Loaded" }).catch(() => { status = "Could not load users" })
+
+view:
+  main:
+    text: "{status}"
+    each user in users:
+      text: "{user.name}"
+```
+
+`await` is not allowed directly in `ready:` or action lines (`LNX602`), but it works inside an `async` function you call there. For other callbacks, such as a `WebSocket` message, dispatch an event and change state in an `on document name:` handler.
 
 ## Error handling and diagnostics
 

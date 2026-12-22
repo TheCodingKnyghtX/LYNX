@@ -42,7 +42,7 @@ view:
         field:
           @type: "checkbox"
           bind checked: accepted
-        text: "Accept terms"
+        span: "Accept terms"
       button: "Save"
         @type: "submit"
     Notice:

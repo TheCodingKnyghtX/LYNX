@@ -242,7 +242,7 @@ view:
     prop title: "Hello"
     button: "Click"
       on click.prevent:
-        increment count</pre><h3>Shortcuts</h3><p><kbd>Ctrl/Cmd+Enter</kbd> Run · <kbd>Ctrl/Cmd+S</kbd> Save source · <kbd>Ctrl/Cmd+Shift+F</kbd> Format · <kbd>Tab</kbd> Indent · <kbd>Ctrl+Space</kbd> Suggestions.</p><h3>Suggestions and fixes</h3><p>Studio suggests code as you type. Use the arrow keys and <kbd>Enter</kbd> or <kbd>Tab</kbd> to insert, <kbd>Esc</kbd> to close. On a phone, tap a suggestion above the keyboard. When an error says "Did you mean…?", the <strong>Fix</strong> button in Diagnostics changes it for you.</p><h3>More</h3><p>For keyboard events, focus an input or use <strong>Focus preview</strong> before testing document/window listeners. Open the <strong>Docs</strong> tab for the embedded overview, language guide, code help guide, plugin guide, specification, migration guide, changelog, and debugging guide for complete syntax, components, events, binding modifiers, compiler API, CLI commands, security guidance, and limitations.</p></div>
+        increment count</pre><h3>Shortcuts</h3><p><kbd>Ctrl/Cmd+Enter</kbd> Run · <kbd>Ctrl/Cmd+S</kbd> Save source · <kbd>Ctrl/Cmd+Shift+F</kbd> Format · <kbd>Tab</kbd> Indent · <kbd>Ctrl+Space</kbd> Suggestions (<kbd>Option+Esc</kbd> on a Mac).</p><h3>Suggestions and fixes</h3><p>Studio suggests code as you type. Use the arrow keys and <kbd>Enter</kbd> or <kbd>Tab</kbd> to insert, <kbd>Esc</kbd> to close. On a phone, tap a suggestion above the keyboard. When an error says "Did you mean…?", the <strong>Fix</strong> button in Diagnostics changes it for you.</p><h3>More</h3><p>For keyboard events, focus an input or use <strong>Focus preview</strong> before testing document/window listeners. Open the <strong>Docs</strong> tab for the embedded overview, language guide, code help guide, plugin guide, specification, migration guide, changelog, and debugging guide for complete syntax, components, events, binding modifiers, compiler API, CLI commands, security guidance, and limitations.</p></div>
       </div>
     </section>
   </main>
@@ -376,11 +376,21 @@ view:
     assistState.items.forEach((entry,i)=>{ const button=document.createElement("button"); button.type="button"; button.tabIndex=-1; button.id="assist-"+i; button.setAttribute("role","option"); button.setAttribute("aria-selected",String(i===assistIndex)); button.className=i===assistIndex?"active":""; button.innerHTML=`<span class="kind ${escapeHtml(entry.kind)}"></span><span>${escapeHtml(entry.label)}</span><small>${escapeHtml(entry.detail||"")}</small>`;
       // Keep the keyboard up on phones: don't let the tap move focus out of the editor.
       button.addEventListener("pointerdown",event=>event.preventDefault()); button.addEventListener("mousedown",event=>event.preventDefault());
+      // Touch: accept on touchend and cancel the click that follows, so iOS Safari keeps the editor (and keyboard) focused. A swipe along the strip doesn't pick.
+      let touchX=null; button.addEventListener("touchstart",event=>{ touchX=event.touches&&event.touches[0]?event.touches[0].clientX:null; },{passive:true});
+      button.addEventListener("touchend",event=>{ const t=event.changedTouches&&event.changedTouches[0]; if(touchX===null||!t||Math.abs(t.clientX-touchX)>10){ touchX=null; return; } touchX=null; event.preventDefault(); acceptAssist(i); });
       button.addEventListener("click",()=>acceptAssist(i)); assistBox.appendChild(button); });
     assistBox.hidden=false; if(editorWrap&&editorWrap.classList) editorWrap.classList.add("assist-open"); source.setAttribute("aria-activedescendant","assist-"+assistIndex);
     if(!phoneLayout.matches&&assistBox.getBoundingClientRect){ const point=caretPoint(); const wrapHeight=editorWrap.clientHeight, boxHeight=assistBox.offsetHeight; let top=point.top+point.lineHeight+2; if(top+boxHeight>wrapHeight&&point.top-boxHeight-2>0) top=point.top-boxHeight-2; assistBox.style.top=Math.max(0,top)+"px"; assistBox.style.left=Math.max(0,Math.min(point.left,editorWrap.clientWidth-assistBox.offsetWidth-8))+"px"; const active=assistBox.children[assistIndex]; if(active&&active.scrollIntoView) active.scrollIntoView({block:"nearest"}); }
-    else if(assistBox.scrollLeft!==undefined) assistBox.scrollLeft=0;
+    else { if(assistBox.scrollLeft!==undefined) assistBox.scrollLeft=0; placeStrip(); }
   }
+  // Phones: keep the strip above the on-screen keyboard. Android Chrome resizes the page for the keyboard
+  // (interactive-widget in the viewport tag); iOS Safari doesn't, so lift the strip by the part of the editor the keyboard covers.
+  function placeStrip() {
+    if(!assistBox||!phoneLayout.matches||!assistBox.style) return; const vv=window.visualViewport; if(!vv||!editorWrap.getBoundingClientRect){ assistBox.style.bottom=""; return; }
+    const covered=editorWrap.getBoundingClientRect().bottom-(vv.offsetTop+vv.height); assistBox.style.bottom=covered>1?Math.round(covered)+"px":"";
+  }
+  if(window.visualViewport&&window.visualViewport.addEventListener){ window.visualViewport.addEventListener("resize",()=>{ if(assistState) placeStrip(); }); window.visualViewport.addEventListener("scroll",()=>{ if(assistState) placeStrip(); }); }
   function updateAssist(force=false) {
     if(!window.LYNXAssist||!assistBox||source.selectionStart!==source.selectionEnd){ closeAssist(); return; }
     let result=null; try { result=LYNXAssist.complete(source.value,source.selectionStart,{force,limit:phoneLayout.matches?12:40}); } catch(error) { result=null; }
@@ -397,11 +407,14 @@ view:
     // Keep going when the choice leaves more to pick, like "on " (events) or "@" (attributes).
     if(/(?:^|\s)(?:on|bind|prop)\s$|[@.{]$/.test(source.value.slice(0,done.cursor))) updateAssist(); return true;
   }
-  source.addEventListener("input",event=>{ if(assistMuted) return; const type=(event&&event.inputType)||"insertText"; if(/^insert(?:Text|CompositionText|ReplacementText)$/.test(type)) updateAssist(); else if(assistState&&/^delete/.test(type)) updateAssist(); else closeAssist(); });
+  source.addEventListener("input",event=>{ if(assistMuted) return; const type=(event&&event.inputType)||"insertText";
+    // Fallback for browsers that don't let beforeinput cancel Enter: the newline went in, so add the indent after it.
+    if(type==="insertLineBreak"&&window.LYNXAssist&&source.selectionStart===source.selectionEnd){ const at=source.selectionStart; if(source.value[at-1]==="\n"){ const indent=LYNXAssist.newlineIndent(source.value,at-1); if(indent){ assistMuted=true; try { replaceRange(at,at,indent); } finally { assistMuted=false; } } } closeAssist(); return; } if(/^insert(?:Text|CompositionText|ReplacementText)$/.test(type)) updateAssist(); else if(assistState&&/^delete/.test(type)) updateAssist(); else closeAssist(); });
   // Smart Enter: keep the indent, and indent one more level after a line ending in ":". beforeinput also covers phone keyboards, which don't send a usable Enter key.
   source.addEventListener("beforeinput",event=>{ if(event.inputType!=="insertLineBreak"||event.isComposing||!window.LYNXAssist) return; event.preventDefault(); closeAssist(); const start=source.selectionStart,end=source.selectionEnd; replaceRange(start,end,"\n"+LYNXAssist.newlineIndent(source.value,start)); updateEditorChrome(); scheduleRun(); });
   source.addEventListener("keydown",event=>{
-    if((event.ctrlKey||event.metaKey)&&(event.key===" "||event.code==="Space")){ event.preventDefault(); updateAssist(true); return; }
+    // Ctrl+Space, or Option/Alt+Esc where the system keeps Ctrl+Space (macOS switches input source with it).
+    if(((event.ctrlKey||event.metaKey)&&(event.key===" "||event.code==="Space"))||(event.altKey&&event.key==="Escape")){ event.preventDefault(); updateAssist(true); return; }
     // While an input method is composing (Android keyboards, CJK input), its own Enter and arrows win.
     if(!assistState||event.isComposing||event.keyCode===229) return;
     if(event.key==="ArrowDown"||event.key==="ArrowUp"){ event.preventDefault(); const n=assistState.items.length; assistIndex=(assistIndex+(event.key==="ArrowDown"?1:n-1))%n; renderAssist(); }

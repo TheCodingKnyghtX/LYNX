@@ -251,7 +251,7 @@ button:
 | Inside `{ }`, `if`, and `on` blocks | state, computed, action, loop and parameter names |
 | Inside `styles:` | selectors, CSS properties, common values |
 
-Computer: arrow keys, Enter or Tab to insert, Esc to close, Ctrl+Space to open. Phone: tap a chip above the keyboard. A **Fix** button appears in Diagnostics when an error or warning says "Did you mean …?".
+Computer: arrow keys, Enter or Tab to insert, Esc to close, Ctrl+Space or Option/Alt+Esc to open (macOS keeps Ctrl+Space for switching input sources). Phone: tap a chip above the keyboard. A **Fix** button appears in Diagnostics when an error or warning says "Did you mean …?".
 
 ## Rebuilding Studio
 

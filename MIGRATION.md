@@ -97,6 +97,17 @@ If your editor integration, CI checks, or other tooling matches `LNX307` for mal
     text: "{message}"
   ```
 
+- **`LNX530`: block elements inside inline elements.** `button`, `span`, `label`, `strong` and other inline-only elements can now hold only inline content. The common case is a `text:` line inside a button, which made a `<p>` inside the `<button>` with odd spacing. Put the words on the element's own line.
+
+  ```text
+  // Before (now LNX530)            // After
+  button:                           button: "Save"
+    on click:                         on click:
+      save()                            save()
+    text: "Save"
+  ```
+
+- **Reserved names.** `setTimeout`, `setInterval`, `requestAnimationFrame` and `fetch` can no longer be declared as `state`, `computed`, actions or parameters (`LNX502`, `LNX521`), because LYNX now wraps them so their callbacks rerender the page.
 - **`LNX529`: `bind` properties.** `bind` now only accepts `value`, `checked`, or no property. `bind innerHTML:`, `bind href:`, `bind srcdoc:` and other properties are rejected, because they put data straight into HTML or URLs without LYNX's escaping and checks. Use `text: "{value}"` to show data, or `@href: {value}` and other attributes, which are checked.
 - **`LNX528`: reserved loop variables.** `each event in items:` and other reserved names (`window`, `document`, JavaScript keywords such as `class`, and names starting with `__`, which LYNX uses internally) are rejected, because they hid the browser event, globals or LYNX's own helpers inside the loop. Rename the loop variable.
 - **`LNX526`: dynamic event-handler attributes.** `@onclick: {value}`, `@onerror: "…{value}…"` and other `@on…` attributes, plus `@srcdoc`, no longer accept dynamic values, because the browser would run the data as code or HTML. Use `on click:` blocks instead. Fixed text still works.

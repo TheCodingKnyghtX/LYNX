@@ -73,6 +73,11 @@ const caret = page => page.$eval("#source", s => s.selectionStart);
       await page.$eval("#source", s => s.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true })));
       assert.strictEqual(await value(page), before, "Enter during composition doesn't accept a suggestion");
       await page.keyboard.press("Escape");
+      // Option/Alt+Esc also opens the list (macOS keeps Ctrl+Space for itself).
+      await setSource(page, 'page "Test"\nstate count = 0\nview:\n  text: "{');
+      await page.keyboard.press("Alt+Escape");
+      assert((await labels(page)).includes("count"), "Alt+Esc opens suggestions");
+      await page.keyboard.press("Escape");
       // Arrow keys choose, Ctrl+Space opens by hand.
       await setSource(page, START + 'text: "Hi {');
       await page.keyboard.press("Control+Space");
@@ -129,6 +134,27 @@ const caret = page => page.$eval("#source", s => s.selectionStart);
       assert.deepStrictEqual(errors, []);
       await page.close();
     }
+    // ---- iPhone-style screen: Safari doesn't resize the page for the keyboard, so the strip is lifted above it ----
+    {
+      const { devices } = require("playwright");
+      const page = await browser.newPage({ ...devices["iPhone 13"] });
+      const errors = []; page.on("pageerror", error => errors.push(error.message));
+      // Pretend a 300px keyboard covers the bottom of the screen, as iOS reports through visualViewport.
+      await page.addInitScript(() => { const fake = { offsetTop: 0, offsetLeft: 0, scale: 1, width: innerWidth, get height() { return innerHeight - 300; }, addEventListener() {}, removeEventListener() {} }; Object.defineProperty(window, "visualViewport", { get: () => fake, configurable: true }); });
+      await page.goto(studioUrl); await page.waitForSelector("#run");
+      await setSource(page, START);
+      await page.keyboard.type("ti");
+      assert(await open(page));
+      const strip = await page.$eval("#assist", el => ({ bottom: el.getBoundingClientRect().bottom, keyboardTop: innerHeight - 300 }));
+      assert(Math.abs(strip.bottom - strip.keyboardTop) < 2, `the strip sits on top of the keyboard (strip bottom ${strip.bottom}, keyboard top ${strip.keyboardTop})`);
+      const chip = await (await page.$("#assist button")).boundingBox();
+      const first = (await labels(page))[0];
+      await page.touchscreen.tap(chip.x + chip.width / 2, chip.y + chip.height / 2);
+      assert.strictEqual(await page.evaluate(() => document.activeElement.id), "source", "a tap keeps the editor focused");
+      assert((await value(page)).endsWith(`    ${first}: `), "the tap inserts once");
+      assert.deepStrictEqual(errors, []);
+      await page.close();
+    }
   } finally { await browser.close(); }
-  console.log(`Studio autocomplete tests passed in Chromium ${version}: desktop menu, keyboard control, smart Enter, undo, quick fixes, and the phone suggestion strip at 360px and 412px.`);
+  console.log(`Studio autocomplete tests passed in Chromium ${version}: desktop menu, keyboard control, smart Enter, undo, quick fixes, the phone suggestion strip at 360px and 412px, and the strip above a simulated iOS keyboard.`);
 })().catch(error => { console.error(error); process.exit(1); });

@@ -4,7 +4,7 @@
 
 ### Editor help (planned for 0.4.0)
 
-- Studio has autocomplete. As you type it suggests what fits at the cursor: top-level keywords, elements and aliases, your own components (with their required props filled in), events after `on`, modifiers after `.`, `bind` properties, attributes after `@`, classes from your styles, CSS properties, built-in actions, and your state, computed and action names inside `{ }` and `on` blocks. On a computer a menu opens at the cursor (arrow keys, Enter or Tab to insert, Esc to close, Ctrl+Space to open it). On a phone the suggestions are a row of tappable chips just above the keyboard.
+- Studio has autocomplete. As you type it suggests what fits at the cursor: top-level keywords, elements and aliases, your own components (with their required props filled in), events after `on`, modifiers after `.`, `bind` properties, attributes after `@`, classes from your styles, CSS properties, built-in actions, and your state, computed and action names inside `{ }` and `on` blocks. On a computer a menu opens at the cursor (arrow keys, Enter or Tab to insert, Esc to close, Ctrl+Space or Option/Alt+Esc to open it). On a phone the suggestions are a row of tappable chips just above the keyboard.
 - Smart Enter keeps the current indentation, and indents one more level after a line ending in `:`. It works with phone keyboards too.
 - Tap-to-fix: when an error or warning says "Did you mean …?", the Diagnostics tab shows a **Fix** button that makes the change.
 - The suggestion logic is its own file, `compiler/lynx-assist.js`, so the planned VS Code extension can reuse it.
@@ -27,6 +27,8 @@
 
 ### Breaking changes
 
+- New error `LNX530`: `button`, `span`, `label`, `strong` and other inline-only elements can no longer contain block elements such as `text:` (a `<p>`) or `box:`. Write `button: "Save"` instead of a `text:` line inside the button (#37).
+- `setTimeout`, `setInterval`, `requestAnimationFrame` and `fetch` are now reserved names and can't be used for `state`, `computed`, actions or parameters (`LNX502`, `LNX521`).
 - New error `LNX525`: `text:`, `title:`, `subtitle:`, `p` and `h1`–`h6` can no longer contain block elements such as a nested `text:` or `box:`. Browsers split those out of the paragraph, so the page didn't match the source (#22). This includes blocks inside inline wrappers (`text:` → `span:` → `box:`) and block content passed into a component slot that sits inside a paragraph. The bundled `events-and-forms.lynx` example had this bug and is fixed.
 - New error `LNX528`: an `each` loop variable can't use a reserved name such as `event`, `window`, a JavaScript keyword, or a name starting with `__`. Before, `each event in items` silently hid the browser event from `on` blocks inside the loop.
 - New error `LNX526`: `@on…` event-handler attributes and `@srcdoc` no longer accept dynamic values, because the browser would run the data as code or HTML.
@@ -39,6 +41,8 @@
 
 ### Fixes
 
+- State changed inside a `setTimeout`, `setInterval`, `requestAnimationFrame` or `fetch` callback now rerenders the page, including after `await` and `response.json()`. Before, the page kept showing the old values (#36).
+- The chess and events-and-forms examples no longer put a paragraph inside a button or label.
 - After a rerender, focus now returns to the control that had it, such as a button with `on click:`. Before, only bound fields kept focus, so keyboard users were sent back to the top of the page after every button press. Restoring focus no longer re-runs `on focus:` handlers, which used to freeze a page with a bound input that had `on focus:`.
 - Very deep nesting now reports `LNX110` instead of crashing with `LNX999`. Long chains of components inside components report their own code, `LNX527`, instead of an unclear `LNX603`.
 - `lynx build` also refuses an output path that is a hard link to the source file, not just the same path or a symlink.

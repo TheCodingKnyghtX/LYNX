@@ -699,7 +699,7 @@ view:
 
 ## LNX502
 
-**A reserved name.** Some names already mean something in the browser or in LYNX, such as `document`, `window`, `event`, JavaScript keywords like `class`, and names starting with `__`. Pick another name.
+**A reserved name.** Some names already mean something in the browser or in LYNX, such as `document`, `window`, `event`, `fetch`, `setTimeout`, JavaScript keywords like `class`, and names starting with `__`. Pick another name.
 
 Broken:
 
@@ -1346,6 +1346,33 @@ view:
   input:
     bind value: message
   text: "{message}"
+```
+
+## LNX530
+
+**A block element inside an inline element.** `button:`, `span:`, `label:`, `strong:` and other inline elements can only hold inline content. A `text:` line is a paragraph (`<p>`), so inside a button it makes invalid HTML with odd spacing. Put the words on the element's own line, or use `span:`. `link:` is fine, because HTML lets a link wrap blocks.
+
+Broken:
+
+```lynx broken
+page "Buttons"
+state count = 0
+view:
+  button:
+    on click:
+      count += 1
+    text: "Add one"
+```
+
+Fixed:
+
+```lynx fixed
+page "Buttons"
+state count = 0
+view:
+  button: "Add one"
+    on click:
+      count += 1
 ```
 
 ## LNX601
