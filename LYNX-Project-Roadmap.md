@@ -1,9 +1,9 @@
 # LYNX Development Roadmap and Agent Responsibilities
 
-**Planning baseline:** latest release `v0.3.1`; merged working baseline `main` at `17c96e5a602723399b777c7f99639307c14944af` (merge of PR #23)  
+**Planning baseline:** latest release `v0.3.1`; merged working baseline `main` at `d40cf3e` (merges of PRs #23, #26, #27 and #28)  
 **Next checkpoint:** 0.3.2 (prospective, not yet tagged)  
 **Planning date:** December 18, 2026 (replaces the December 7, 2026 plan; see [History](#history))  
-**Planning decisions:** approved by the project owner on TheCodingKnyghtX/LYNX#25 (2026-12-18). The two-half release design and the milestone moves that come with it were proposed by Claude Code at the owner's request on 2026-12-18. They are pending a scoped owner decision record on TheCodingKnyghtX/LYNX#25 and are not yet approved.  
+**Planning decisions:** approved by the project owner on TheCodingKnyghtX/LYNX#25 (2026-12-18). The two-half release design and the milestone moves that come with it were proposed by Claude Code at the owner's request on 2026-12-18 and confirmed by the owner on 2026-12-22 ([decision record on TheCodingKnyghtX/LYNX#25](https://github.com/TheCodingKnyghtX/LYNX/issues/25#issuecomment-7955663387)).  
 **Assumption:** Part-time development by the project owner, assisted by Claude Code and Codex
 
 ## Executive direction
@@ -54,9 +54,11 @@ Status on 2026-12-18. Existing issues and PRs remain the implementation trackers
 | | RFC 0001 (modules and imports) accepted, targets 0.5.0 | TheCodingKnyghtX/LYNX#9 |
 | | Golden outputs and plugin-order tests | TheCodingKnyghtX/LYNX#21 |
 | | Security hardening, fuzz test, RFC 0002 (literal braces), the paragraph fix | TheCodingKnyghtX/LYNX#23, TheCodingKnyghtX/LYNX#22 (closed) |
-| **In progress** | `bind` and dynamic `style` security follow-up (`LNX529`) | TheCodingKnyghtX/LYNX#24, PR TheCodingKnyghtX/LYNX#26 (open) |
-| | RFC 0001 correction: module warning becomes `LNXW04` | PR TheCodingKnyghtX/LYNX#27 (open) |
-| | This roadmap and `AGENTS.md` update | TheCodingKnyghtX/LYNX#25 |
+| | `bind` and dynamic `style` security follow-up (`LNX529`) | TheCodingKnyghtX/LYNX#24 (closed), PR TheCodingKnyghtX/LYNX#26 |
+| | RFC 0001 correction: module warning becomes `LNXW04` | PR TheCodingKnyghtX/LYNX#27 |
+| | This roadmap and `AGENTS.md` update | PR TheCodingKnyghtX/LYNX#28 |
+| **In progress** | Owner-approval relay policy in `AGENTS.md` | PR TheCodingKnyghtX/LYNX#30, TheCodingKnyghtX/LYNX#25 |
+| | Club-events starter, real-browser smoke test, focus after rerender | PR TheCodingKnyghtX/LYNX#29, TheCodingKnyghtX/LYNX#19 |
 | **Approved, partly prepared** | 0.4.0 core engine: early tests delivered in TheCodingKnyghtX/LYNX#21 and TheCodingKnyghtX/LYNX#23; compiler extraction not started | TheCodingKnyghtX/LYNX#19 |
 | | CLI workflow (0.4.0, 0.4.5 and 0.5.0 slices) | TheCodingKnyghtX/LYNX#20 |
 | | Studio hosting, install, tabs and folders (parallel track) | TheCodingKnyghtX/LYNX#18 |
@@ -145,7 +147,7 @@ Timelines are loose estimates measured from the previous milestone, not deadline
 
 **Engine half (owner-approved scope, TheCodingKnyghtX/LYNX#25):**
 
-- Finish the TheCodingKnyghtX/LYNX#23 and TheCodingKnyghtX/LYNX#24 hardening. PR TheCodingKnyghtX/LYNX#26 (open, not merged) implements the TheCodingKnyghtX/LYNX#24 fix on its branch. `bind` accepts only `value`, `checked` or no property (`LNX529`). In dynamic `style` objects, entries with an invalid property name or a value containing `;`, `{` or `}` are dropped, and the same values become empty when interpolated into quoted `@style` text. By design, a whole-string `@style: {s}` is used as written and values may still use `url(...)`; the release notes must say so.
+- Finish the TheCodingKnyghtX/LYNX#23 and TheCodingKnyghtX/LYNX#24 hardening. PR TheCodingKnyghtX/LYNX#26 (merged 2026-12-22) implements the TheCodingKnyghtX/LYNX#24 fix. `bind` accepts only `value`, `checked` or no property (`LNX529`). In dynamic `style` objects, entries with an invalid property name or a value containing `;`, `{` or `}` are dropped, and the same values become empty when interpolated into quoted `@style` text. By design, a whole-string `@style: {s}` is used as written and values may still use `url(...)`; the release notes must say so.
 - Focused regression checks, including a targeted real-browser verification in Chromium of the TheCodingKnyghtX/LYNX#24 fixes: blocked bindings, ordinary binds that still work, and the dynamic-style policy. This is a documented manual or scripted check, not a new CI browser job.
 - Add the generated-artifact drift check to CI. It is a planned gate; this docs PR doesn't install it.
 - Compatibility and migration notes, a known-limitations note, version alignment, and release preparation.
@@ -400,7 +402,7 @@ Agreed on TheCodingKnyghtX/LYNX#25 and approved by the owner:
 - The default workflow became Claude Code authors, Codex reviews and verifies.
 - `LNXW04` was reserved for the RFC 0001 module warning; `LNXW03` stays the dangerous-URL warning.
 
-Proposed later on December 18, 2026, by Claude Code at the owner's request. Codex endorsed the direction on TheCodingKnyghtX/LYNX#28; owner confirmation is pending on TheCodingKnyghtX/LYNX#25:
+Proposed later on December 18, 2026, by Claude Code at the owner's request. Codex endorsed the direction on TheCodingKnyghtX/LYNX#28; the owner confirmed it on TheCodingKnyghtX/LYNX#25 on December 22, 2026:
 
 - Every release has an engine half and an experience half, and records the first-15-minutes beginner journey.
 - Studio hosting became 0.3.2's experience half, without blocking the security tag. Tabs moved to 0.4.0, and Open Folder and workspace imports to 0.5.0.
