@@ -4,6 +4,7 @@
 const assert = require("assert");
 const { tokenize, MAX_DEPTH } = require("../compiler/src/tokenize");
 const { LynxError, errorAt, normalizeError } = require("../compiler/src/diagnostics");
+const { parseDocument } = require("../compiler/src/parse");
 const LYNX = require("../compiler/lynx.js");
 
 let passed = 0;
@@ -62,6 +63,58 @@ test("diagnostics: errorAt carries position and source line", () => {
 test("the bundle exposes the same LynxError class the stages throw", () => {
   try { LYNX.compile("view:\n\ttext: \"Hi\""); assert.fail("expected an error"); }
   catch (error) { assert.ok(error instanceof LYNX.LynxError); assert.strictEqual(error.code, "LNX101"); }
+});
+
+function parse(source) {
+  const ctx = context(source);
+  return parseDocument(tokenize(source, ctx), ctx);
+}
+
+test("parseDocument returns every top-level section, with defaults", () => {
+  const doc = parse('view:\n  text: "Hi"');
+  assert.deepStrictEqual(Object.keys(doc), ["title", "lang", "uses", "states", "computed", "actions", "components", "styles", "view", "ready", "line"]);
+  assert.strictEqual(doc.title, "LYNX App");
+  assert.strictEqual(doc.lang, "en");
+});
+
+test("parseDocument records declarations with their lines", () => {
+  const doc = parse('page "Shop"\nuse "toolkit"\nstate count = 0\ncomputed double = count * 2\naction add(n):\n  set count = count + n\nready:\n  log "hi"\nview:\n  text: "{count}"');
+  assert.strictEqual(doc.title, "Shop");
+  assert.deepStrictEqual(doc.uses.map(u => [u.name, u.line]), [["toolkit", 2]]);
+  assert.deepStrictEqual(doc.states.map(s => [s.name, s.expression, s.line]), [["count", "0", 3]]);
+  assert.deepStrictEqual(doc.computed.map(c => [c.name, c.expression]), [["double", "count * 2"]]);
+  assert.deepStrictEqual(doc.actions[0].params, ["n"]);
+  assert.deepStrictEqual(doc.actions[0].actions.map(a => [a.text, a.line]), [["set count = count + n", 6]]);
+  assert.deepStrictEqual(doc.ready.map(a => a.text), ['log "hi"']);
+});
+
+test("parseDocument resolves built-in aliases but leaves other tags as written", () => {
+  const doc = parse('view:\n  row.card:\n    text: "Hi"\n    Badge:\n      prop label: "x"');
+  const row = doc.view[0];
+  assert.strictEqual(row.type, "element");
+  assert.strictEqual(row.tag, "div");
+  assert.deepStrictEqual(row.classes, ["lynx-row", "card"]);
+  assert.strictEqual(row.children[0].tag, "p");
+  assert.strictEqual(row.children[1].originalTag, "Badge");
+  assert.deepStrictEqual(row.children[1].children.map(n => n.type), ["prop"]);
+});
+
+test("parseDocument builds control flow, events, binds and styles", () => {
+  const doc = parse('state items = []\nstate name = ""\nstyles:\n  .card:\n    color: red\nview:\n  if items.length:\n    each item in items:\n      text: "{item}"\n  else:\n    input:\n      bind value.trim: name\n      on click.prevent:\n        log "x"');
+  assert.deepStrictEqual(doc.styles[0].items.map(i => [i.type, i.property, i.value]), [["declaration", "color", "red"]]);
+  assert.deepStrictEqual(doc.view.map(n => n.type), ["if", "else"]);
+  assert.strictEqual(doc.view[0].children[0].type, "each");
+  assert.strictEqual(doc.view[0].children[0].item, "item");
+  const input = doc.view[1].children[0];
+  const bind = input.children.find(n => n.type === "bind");
+  assert.deepStrictEqual([bind.property, bind.modifiers, bind.name], ["value", ["trim"], "name"]);
+  const event = input.children.find(n => n.type === "event");
+  assert.deepStrictEqual(event.actions.map(a => a.text), ['log "x"']);
+});
+
+test("parseDocument checks shape only: unknown names are left for stage 5", () => {
+  assert.doesNotThrow(() => parse('view:\n  text: "{missing}"\n  Nope:'));
+  assert.strictEqual(codeOf(() => parse("bogus thing")), "LNX105");
 });
 
 console.log(`Stage contract tests passed: ${passed}`);

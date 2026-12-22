@@ -1,6 +1,7 @@
 "use strict";
 // Diagnostics shared by every stage: the LynxError class and helpers that
-// build an error or record a warning at a source position.
+// build an error, record a warning or suggest a fix at a source position.
+const { nearest } = require("./text");
 
 class LynxError extends Error {
   constructor(message, details = {}) {
@@ -44,4 +45,20 @@ function warningAt(context, code, message, line, column = 1, hint = null, fix = 
   context.warnings.push({ severity: "warning", code, message, line, column, endColumn: column, hint, ...(fix ? { fix } : {}) });
 }
 
-module.exports = { LynxError, normalizeError, errorAt, warningAt };
+// A "Did you mean" suggestion for a misspelled word. fix tells an editor what to change:
+// replace the first whole-word `find` on `line` with `replace`. Returns null when nothing is close.
+// `lead` is a regular expression for the text just before the word, so the fix targets the
+// diagnosed token even when the same word appears elsewhere on the line.
+function suggestion(context, word, choices, line, lead = "^|[^\\w$-]") {
+  const near = nearest(word, choices);
+  if (!near || near === word) return null;
+  const column = findWord(context.rawLines[line - 1] || "", word, lead);
+  return { hint: `Did you mean “${near}”?`, column, fix: { line, column, find: word, replace: near } };
+}
+function findWord(text, word, lead) {
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = new RegExp(`(${lead})(${escaped})(?![\\w$-])`).exec(text);
+  return match ? match.index + match[1].length + 1 : 1;
+}
+
+module.exports = { LynxError, normalizeError, errorAt, warningAt, suggestion, findWord };
