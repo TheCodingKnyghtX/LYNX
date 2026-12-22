@@ -56,6 +56,8 @@ If a test fails because you meant to change output or a diagnostic, run `node sc
 
 ### Fuzz test
 
+`npm test` also runs `test/diagnostics-doc.js`. It checks that `docs/diagnostics.md` has an entry for every code in the compiler and in `SPEC.md`, that each "broken" sample reports its code, and that each "fixed" sample compiles without it. When you add a code, add its entry there too. Samples are fenced as ` ```lynx broken ` and ` ```lynx fixed `, with ` plugins=name ` to load a golden test plugin. `docs/diagnostics.md` is not in the docs-samples list, because its broken samples fail on purpose.
+
 `npm test` also runs `test/fuzz.js`. It makes 5,000 small, random changes to the examples and golden cases, using a fixed seed, and compiles each result. The compiler must never crash, hang (2 seconds per input, timed from a separate process), or report the internal error `LNX999`. Any page it produces must keep exactly one stylesheet and one runtime script, and that script must parse.
 
 A failure prints the seed, the input number and a replay command, for example `node test/fuzz.js --seed 20261217 --index 42`. To search further, run `node test/fuzz.js --seed <any number> --count 50000`. Fix the bug and add a regression test for it. Do not change the seed to make CI pass.

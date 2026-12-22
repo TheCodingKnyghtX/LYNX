@@ -44,4 +44,4 @@ function runCase(testCase) {
   }
 }
 
-module.exports = { LYNX, GOLDEN, exampleNames, compileExample, runCase };
+module.exports = { LYNX, GOLDEN, PLUGINS, exampleNames, compileExample, runCase };

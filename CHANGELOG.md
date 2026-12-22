@@ -48,6 +48,11 @@
 
 - On first load, Studio now names the default example `component-dashboard.lynx` instead of `untitled.lynx`, matching the Examples menu (#12).
 
+### Documentation
+
+- Added `docs/diagnostics.md`, a reference for every error and warning code, each with a broken and a fixed example that the tests check. The CLI now prints a `help:` link to the code's entry under each error and warning, and `LYNX.diagnosticUrl(code)` returns that link (#14).
+- Added hints to the codes that had none: `LNX103`, `LNX108`, `LNX109`, `LNX503`, `LNX504`, `LNX509`, `LNX511`, `LNX516`, `LNX517`, `LNX705` and `LNX706` (#14).
+
 ## 0.3.1 — 2026-12-17
 
 Correctness baseline release. No LYNX syntax changes. One diagnostic code changed: see the migration guide.

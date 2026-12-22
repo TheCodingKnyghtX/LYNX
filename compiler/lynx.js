@@ -6,6 +6,7 @@
   "use strict";
 
   const VERSION = "0.3.1";
+  const DIAGNOSTICS_URL = "https://github.com/TheCodingKnyghtX/LYNX/blob/main/docs/diagnostics.md";
   const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
   // Null prototype, so names like `constructor` or `toString` are not aliases.
   const ALIASES = Object.assign(Object.create(null), {
@@ -209,11 +210,11 @@
       const line = lines[i];
       if (line.indent !== 0) throw errorAt(context, "LNX102", "Top-level declarations cannot be indented.", line.line, line.column, "Remove indentation or place this line inside a block.");
       let match = line.text.match(/^page(?:\s+|:\s*)([\s\S]+)$/);
-      if (match) { if (seenSections.has("page")) throw errorAt(context, "LNX108", "Only one page declaration is allowed.", line.line, line.column); seenSections.add("page"); doc.title = stripQuotes(match[1].trim()); i += 1; continue; }
+      if (match) { if (seenSections.has("page")) throw errorAt(context, "LNX108", "Only one page declaration is allowed.", line.line, line.column, "Keep one page \"Title\" line."); seenSections.add("page"); doc.title = stripQuotes(match[1].trim()); i += 1; continue; }
       match = line.text.match(/^lang(?:\s+|:\s*)([\s\S]+)$/);
-      if (match) { if (seenSections.has("lang")) throw errorAt(context, "LNX109", "Only one lang declaration is allowed.", line.line, line.column); seenSections.add("lang"); doc.lang = stripQuotes(match[1].trim()); i += 1; continue; }
+      if (match) { if (seenSections.has("lang")) throw errorAt(context, "LNX109", "Only one lang declaration is allowed.", line.line, line.column, "Keep one lang line, such as lang \"en\"."); seenSections.add("lang"); doc.lang = stripQuotes(match[1].trim()); i += 1; continue; }
       match = line.text.match(/^use(?:\s+|:\s*)([\s\S]+)$/);
-      if(match){const name=stripQuotes(match[1].trim());if(!/^[a-z][a-z0-9-]*$/.test(name))throw errorAt(context,"LNX700",`Invalid plugin name “${name}”.`,line.line,line.column,"Use lowercase kebab-case.");if(doc.uses.some(x=>x.name===name))throw errorAt(context,"LNX705",`Plugin “${name}” is used more than once.`,line.line,line.column);doc.uses.push({name,line:line.line});i+=1;continue;}
+      if(match){const name=stripQuotes(match[1].trim());if(!/^[a-z][a-z0-9-]*$/.test(name))throw errorAt(context,"LNX700",`Invalid plugin name “${name}”.`,line.line,line.column,"Use lowercase kebab-case.");if(doc.uses.some(x=>x.name===name))throw errorAt(context,"LNX705",`Plugin “${name}” is used more than once.`,line.line,line.column,"Remove the extra use line.");doc.uses.push({name,line:line.line});i+=1;continue;}
       match = line.text.match(/^state\s+([A-Za-z_$][\w$]*)\s*=\s*([\s\S]+)$/);
       if (match) { doc.states.push({ name: match[1], expression: match[2], line: line.line, column: line.column }); i += 1; continue; }
       match = line.text.match(/^computed\s+([A-Za-z_$][\w$]*)\s*=\s*([\s\S]+)$/);
@@ -238,7 +239,7 @@
         doc.styles.push(...parsed.nodes); i = parsed.index; continue;
       }
       if (line.text === "ready:") {
-        if (seenSections.has("ready")) throw errorAt(context, "LNX103", "Only one ready: block is allowed.", line.line, line.column);
+        if (seenSections.has("ready")) throw errorAt(context, "LNX103", "Only one ready: block is allowed.", line.line, line.column, "Move these steps into the first ready: block.");
         seenSections.add("ready");
         const childIndent = requiredChildIndent(lines, i, line, context);
         const parsed = parseActions(lines, i + 1, childIndent, context);
@@ -421,7 +422,7 @@
     if (current.trim()) out.push(current); return out;
   }
 
-  function applyPluginAliases(doc,context){const aliases=new Map();for(const plugin of context.plugins)for(const [name,alias] of Object.entries(plugin.aliases)){if(ALIASES[name]||aliases.has(name))throw errorAt(context,"LNX706",`Plugin alias “${name}” conflicts with another alias.`,1,1);aliases.set(name,alias);}const visit=nodes=>{for(const node of nodes){if(node.type==="element"){const alias=aliases.get(node.originalTag);if(alias){node.tag=alias.tag;node.classes=[...alias.classes,...node.classes];}visit(node.children||[]);}else if(node.children)visit(node.children);}};visit(doc.view);for(const component of doc.components)visit(component.children);}
+  function applyPluginAliases(doc,context){const aliases=new Map();for(const plugin of context.plugins)for(const [name,alias] of Object.entries(plugin.aliases)){if(ALIASES[name]||aliases.has(name))throw errorAt(context,"LNX706",`Plugin alias “${name}” conflicts with another alias.`,1,1,"Use only one of the plugins that define this alias on this page.");aliases.set(name,alias);}const visit=nodes=>{for(const node of nodes){if(node.type==="element"){const alias=aliases.get(node.originalTag);if(alias){node.tag=alias.tag;node.classes=[...alias.classes,...node.classes];}visit(node.children||[]);}else if(node.children)visit(node.children);}};visit(doc.view);for(const component of doc.components)visit(component.children);}
 
   function validateDocument(doc, context) {
     const declarations = new Map();
@@ -462,8 +463,8 @@
     for (let i = 0; i < nodes.length; i += 1) {
       const node = nodes[i];
       if (node.type === "if" || node.type === "elseif") validateExpression(node.expression, context, node.line, "condition");
-      if (node.type === "else" && (!nodes[i - 1] || !["if", "elseif"].includes(nodes[i - 1].type))) throw errorAt(context, "LNX503", "else: must immediately follow if: or else if: at the same indentation.", node.line, 1);
-      if (node.type === "elseif" && (!nodes[i - 1] || !["if", "elseif"].includes(nodes[i - 1].type))) throw errorAt(context, "LNX504", "else if: must immediately follow if: or another else if:.", node.line, 1);
+      if (node.type === "else" && (!nodes[i - 1] || !["if", "elseif"].includes(nodes[i - 1].type))) throw errorAt(context, "LNX503", "else: must immediately follow if: or else if: at the same indentation.", node.line, 1, "Put else: directly after an if: block, lined up with it.");
+      if (node.type === "elseif" && (!nodes[i - 1] || !["if", "elseif"].includes(nodes[i - 1].type))) throw errorAt(context, "LNX504", "else if: must immediately follow if: or another else if:.", node.line, 1, "Put else if directly after an if: block, lined up with it.");
       if (node.type === "each") { for (const name of [node.item, node.indexName]) if (RESERVED.has(name) || name.startsWith("__") || JS_RESERVED.has(name)) throw errorAt(context, "LNX528", `Loop variable “${name}” is reserved.`, node.line, 1, name === "event" ? "Pick another name, such as item: inside on blocks, event already means the browser event." : name.startsWith("__") ? "Names starting with __ are used inside LYNX itself. Pick another name, such as item." : "This name is reserved by LYNX or JavaScript. Pick another name, such as item."); validateExpression(node.expression, context, node.line, "loop collection"); validateNodes(node.children, context, stateNames, componentMap, new Set([...scope, node.item, node.indexName]), ownerComponent); continue; }
       if (["if", "elseif", "else"].includes(node.type)) { validateNodes(node.children, context, stateNames, componentMap, scope, ownerComponent); continue; }
       if (node.type === "slot" && !ownerComponent) throw errorAt(context, "LNX505", "slot can only be used inside a component.", node.line, 1, "Move slot: into a component declaration.");
@@ -481,10 +482,10 @@
           throw errorAt(context, "LNX519", `Attributes, bindings, and events cannot be attached directly to component ${component.name}.`, invalid.line, 1, "Pass data with prop declarations and place events on an HTML element inside the component or its slot.");
         }
         const allowed = new Set(component.params.map(x => x.name)); const seen = new Set();
-        for (const prop of props) { if (!allowed.has(prop.name)) throw errorAt(context, "LNX508", `Component ${component.name} has no prop named “${prop.name}”.`, prop.line, 1, `Available props: ${[...allowed].join(", ") || "none"}.`); if (seen.has(prop.name)) throw errorAt(context, "LNX509", `Prop “${prop.name}” is provided more than once.`, prop.line, 1); seen.add(prop.name); validateValue(prop.value, context, prop.line, `prop ${prop.name}`); }
+        for (const prop of props) { if (!allowed.has(prop.name)) throw errorAt(context, "LNX508", `Component ${component.name} has no prop named “${prop.name}”.`, prop.line, 1, `Available props: ${[...allowed].join(", ") || "none"}.`); if (seen.has(prop.name)) throw errorAt(context, "LNX509", `Prop “${prop.name}” is provided more than once.`, prop.line, 1, "Give each prop once."); seen.add(prop.name); validateValue(prop.value, context, prop.line, `prop ${prop.name}`); }
         for (const param of component.params) if (!param.defaultExpression && !seen.has(param.name)) throw errorAt(context, "LNX510", `Component ${component.name} requires prop “${param.name}”.`, node.line, 1, `Add prop ${param.name}: value beneath ${component.name}:`);
       }
-      if (binds.length > 1) throw errorAt(context, "LNX511", "An element can only have one bind declaration.", binds[1].line, 1);
+      if (binds.length > 1) throw errorAt(context, "LNX511", "An element can only have one bind declaration.", binds[1].line, 1, "Use a separate element for each value you bind.");
       for (const bind of binds) {
         if (!BIND_PROPERTIES.has(bind.property)) throw errorAt(context, "LNX529", `bind ${bind.property}: is not supported. bind can only set value or checked.`, bind.line, 1, /^(?:inner|outer)html$|^srcdoc$/i.test(bind.property) ? "Setting HTML from data lets that data run as code. Show data with text: \"{value}\" instead." : URL_ATTRIBUTES.has(bind.property.toLowerCase()) ? `Use @${bind.property.toLowerCase()}: {${bind.name}} instead. LYNX checks URLs set that way.` : `Use bind value:, bind checked:, or an attribute such as @${bind.property.toLowerCase()}: {${bind.name}}.`);
         if (!stateNames.has(bind.name)) throw errorAt(context, "LNX512", `Cannot bind to unknown or read-only value “${bind.name}”.`, bind.line, 1, "Bindings must target a declared state variable.");
@@ -600,7 +601,7 @@
       else if (node.type === "each") output += `\${__list(${node.expression}).map((${node.item}, ${node.indexName}) => \`${compileNodes(node.children, env)}\`).join("")}`;
       else if (node.type === "element") output += compileElement(node, env);
       else if (node.type === "slot") output += env.slot || "";
-      else throw new LynxError(`${node.type} can only appear inside an element.`, { code: "LNX516", line: node.line });
+      else throw new LynxError(`${node.type} can only appear inside an element.`, { code: "LNX516", line: node.line, hint: "Indent it under the element it belongs to." });
     }
     return output;
   }
@@ -615,7 +616,7 @@
     for (const attr of attributes) if (attr !== classAttribute) attrs += `\${__attr(${JSON.stringify(attr.name)}, ${URL_ATTRIBUTES.has(attr.name.toLowerCase()) && isDynamicValue(attr.value) ? `__url(${compileValueExpression(attr.value)})` : compileValueExpression(attr.value, attr.name.toLowerCase() === "style")})}`;
     for (const event of events) attrs += `\${__event(${compileEventConfig(event, env.context)})}`;
     if (bindings.length) { const binding = bindings[0]; attrs += `\${__bind({ site: ${JSON.stringify("bind:" + binding.line)}, getter: () => ${binding.name}, setter: value => { ${binding.name} = value; }, property: ${JSON.stringify(binding.property)}, modifiers: ${JSON.stringify(binding.modifiers)} })}`; }
-    if (VOID_TAGS.has(node.tag)) { if (node.text || content.length) throw new LynxError(`<${node.tag}> cannot contain text or child elements.`, { code: "LNX517", line: node.line }); return `<${node.tag}${attrs}>`; }
+    if (VOID_TAGS.has(node.tag)) { if (node.text || content.length) throw new LynxError(`<${node.tag}> cannot contain text or child elements.`, { code: "LNX517", line: node.line, hint: "Put the text next to it instead. For an image description, use @alt:." }); return `<${node.tag}${attrs}>`; }
     const inline = node.text === null || node.text === "" ? "" : compileText(node.text); return `<${node.tag}${attrs}>${inline}${compileNodes(content, env)}</${node.tag}>`;
   }
 
@@ -745,5 +746,9 @@
   function escapeTemplate(value) { return String(value).replaceAll("\\", "\\\\").replaceAll("`", "\\`").replaceAll("${", "\\${"); }
   function indentText(value, spaces) { const prefix = " ".repeat(spaces); return value.split("\n").map(line => prefix + line).join("\n"); }
 
-  return { compile, compileDetailed, validate, format, registerPlugin, unregisterPlugin, listPlugins, version: VERSION, LynxError };
+  // Link to the code's entry in docs/diagnostics.md, or null for a string that isn't a LYNX code.
+  function diagnosticUrl(code) {
+    return /^LNXW?\d{2,3}$/.test(String(code)) ? `${DIAGNOSTICS_URL}#${String(code).toLowerCase()}` : null;
+  }
+  return { compile, compileDetailed, validate, format, registerPlugin, unregisterPlugin, listPlugins, diagnosticUrl, version: VERSION, LynxError };
 });
