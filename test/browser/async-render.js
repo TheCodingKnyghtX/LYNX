@@ -12,6 +12,7 @@ state ticks = 0
 state failed = "no"
 state frame = "waiting"
 state late = "waiting"
+state promiseTypes = "waiting"
 state parsed = "waiting"
 state early = fetch("/data.json").then(r => r.json()).then(d => { early = d.length })
 ready:
@@ -21,6 +22,8 @@ ready:
   const id = setInterval(() => { ticks += 1; if (ticks === 3) clearInterval(id) }, 10)
   fetch("/missing").then(r => { if (!r.ok) throw new Error("bad") }).catch(() => { failed = "yes" })
   requestAnimationFrame(() => { frame = "drawn" })
+  const request = fetch("/data.json")
+  request.then(r => { const body = r.json(); promiseTypes = [request instanceof Promise, body instanceof Promise, request.then(() => 0) instanceof Promise, Object.prototype.toString.call(request)].join(" "); return body })
   fetch("/bad.json").then(r => r.json()).then(() => { parsed = "parsed" }).catch(() => { parsed = "caught" })
 view:
   main:
@@ -32,6 +35,7 @@ view:
     p#frame: "{frame}"
     p#early: "{early}"
     p#parsed: "{parsed}"
+    p#types: "{promiseTypes}"
 `;
 
 (async () => {
@@ -49,7 +53,7 @@ view:
       return route.fulfill({ status: 404, body: "missing" });
     });
     await page.goto("http://lynx.test/");
-    const expected = { late: "changed", items: "1,2,3", awaited: "1+2+3", ticks: "3", failed: "yes", frame: "drawn", early: "3", parsed: "caught" };
+    const expected = { late: "changed", items: "1,2,3", awaited: "1+2+3", ticks: "3", failed: "yes", frame: "drawn", early: "3", parsed: "caught", types: "true true true [object Promise]" };
     for (const [id, text] of Object.entries(expected)) {
       await page.waitForFunction(([selector, want]) => document.querySelector(selector)?.textContent === want, ["#" + id, text], { timeout: 3000 })
         .catch(async () => assert.fail(`#${id} shows "${await page.textContent("#" + id)}", expected "${text}"`));
