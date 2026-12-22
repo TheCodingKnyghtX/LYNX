@@ -144,6 +144,14 @@ assert.deepStrictEqual(labels(BASE + 'view:\n  text: "{user.na|'), [], "properti
     const at = text.indexOf(word) + 2; const r = A.complete(text, at, { force: true }); const choice = r.items.find(i => i.label === label);
     assert(choice, label); assert.strictEqual(A.accept(text, r, choice).text, text, `completing ${label} in place leaves the line unchanged`);
   }
+  const elseIf = BASE + 'view:\n  if count:\n    text: "a"\n  else if count > 2:\n    text: "b"'; const at6 = elseIf.indexOf("else if") + 3;
+  const r9 = A.complete(elseIf, at6); const d9 = A.accept(elseIf, r9, r9.items.find(i => i.label === "else if"));
+  assert.strictEqual(d9.text, elseIf, "completing else if in place keeps the condition");
+  const greet = 'page "a"\naction greet():\n  log 1\nview:\n  text: "{gr}"'; const at7 = greet.indexOf("{gr") + 3;
+  const r10 = A.complete(greet, at7); const d10 = A.accept(greet, r10, r10.items.find(i => i.label === "greet"));
+  assert(d10.text.endsWith('"{greet()}"'), "an action inside {} still gets its parentheses: " + d10.text.slice(-14));
+  const act = BASE + 'view:\n  button: "x"\n    on click:\n      increment count'; const at8 = act.lastIndexOf("increment") + 3;
+  const r11 = A.complete(act, at8); assert.strictEqual(A.accept(act, r11, r11.items.find(i => i.label === "increment")).text, act, "completing a built-in action in place keeps its argument");
   const top = "sta"; const r3 = A.complete(top, 3); const d3 = A.accept(top, r3, r3.items[0]);
   assert.strictEqual(d3.text, "state  = "); assert.strictEqual(d3.cursor, 6, "caret lands where the name goes");
 }

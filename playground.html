@@ -1248,7 +1248,7 @@ view:
       const filtered = rank(list, prefix);
       if (!filtered.length) return null;
       if (!forced && !options.force && filtered.length === 1 && filtered[0].label === prefix) return null;
-      return { from, to: cursor + wordTail(after, identifier), items: filtered.slice(0, options.limit || 40) };
+      return { from, to: cursor + wordTail(after, identifier), identifier, items: filtered.slice(0, options.limit || 40) };
     };
     const wordAt = (re = /[A-Za-z_$][\w$-]*$/) => { const m = before.match(re); return m ? m[0] : ""; };
 
@@ -1346,7 +1346,9 @@ view:
     const rest = source.slice(completion.to);
     const restOfLine = rest.split("\n", 1)[0];
     // More code already follows on this line ("bu|tton.primary: ...", "sta|te count = 0"): change the word only.
-    if (restOfLine.trim() && /^[A-Za-z_$][\w$-]*$/.test(chosen.label)) insert = chosen.label;
+    // In code (expressions, actions) only an existing call counts: "{gr|}" still becomes "{greet()}".
+    const firstWord = (chosen.label.match(/^[A-Za-z_$][\w$-]*(?=$|\s)/) || [])[0];
+    if (firstWord && (completion.identifier ? /^\s+\S/.test(restOfLine) : restOfLine.trim())) insert = firstWord;
     else if (/^\s*:/.test(rest) && insert.includes(":")) insert = insert.slice(0, insert.indexOf(":")).trimEnd();
     else if (/^\s*\(/.test(rest) && insert.includes("(")) insert = insert.slice(0, insert.indexOf("("));
     const text = source.slice(0, completion.from) + insert + source.slice(completion.to);
