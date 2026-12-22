@@ -130,6 +130,15 @@ assert.deepStrictEqual(labels(BASE + 'view:\n  text: "{user.na|'), [], "properti
   const expr = BASE + 'view:\n  text: "{ad(2)}"'; const at4 = expr.indexOf("ad(2)") + 2;
   const r6 = A.complete(expr, at4); const d6 = A.accept(expr, r6, r6.items.find(i => i.label === "add"));
   assert(d6.text.endsWith('{add(2)}"'), "calls inside {} keep their arguments too");
+  // A minus sign after the caret isn't part of the name (Codex review on PR 41).
+  const minus = BASE + 'view:\n  text: "{count-1}"'; const at5 = minus.indexOf("count-1") + 2;
+  const r7 = A.complete(minus, at5); const d7 = A.accept(minus, r7, r7.items.find(i => i.label === "count"));
+  assert(d7.text.endsWith('{count-1}"'), "a minus sign after the name is kept: " + d7.text.slice(-12));
+  // Commas inside default values don't make extra props.
+  const quoted = 'page "a"\ncomponent Card(title = "a,b", size = f(1, 2), label):\n  p: "{title}"\nview:\n  Ca';
+  const r8 = A.complete(quoted, quoted.length); const d8 = A.accept(quoted, r8, r8.items.find(i => i.label === "Card"));
+  assert(d8.text.endsWith("  Card:\n    prop label: "), "only the real required prop is scaffolded: " + JSON.stringify(d8.text.slice(-40)));
+  assert.deepStrictEqual(labels(quoted.replace(/  Ca$/, "  Card:\n    prop |")), ["title", "size", "label"]);
   const top = "sta"; const r3 = A.complete(top, 3); const d3 = A.accept(top, r3, r3.items[0]);
   assert.strictEqual(d3.text, "state  = "); assert.strictEqual(d3.cursor, 6, "caret lands where the name goes");
 }

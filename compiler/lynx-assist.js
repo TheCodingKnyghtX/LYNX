@@ -35,6 +35,23 @@
     return source.replace(/\r\n?/g, "\n").split("\n").map(raw => ({ raw, indent: raw.length - raw.trimStart().length, text: raw.trim() }));
   }
 
+  // Parameters of an action or component header, split like the compiler does (commas inside
+  // strings, brackets and calls don't count). Returns [{ name, optional }].
+  function headerParams(text) {
+    const open = text.indexOf("("), close = text.lastIndexOf(")");
+    if (open < 0 || close < open) return [];
+    const inner = text.slice(open + 1, close), parts = []; let current = "", depth = 0, quote = null;
+    for (let i = 0; i < inner.length; i += 1) {
+      const ch = inner[i];
+      if (quote) { current += ch; if (ch === "\\") { current += inner[i + 1] || ""; i += 1; } else if (ch === quote) quote = null; continue; }
+      if (ch === '"' || ch === "'" || ch === "`") { quote = ch; current += ch; continue; }
+      if ("([{".includes(ch)) depth += 1; else if (")]}".includes(ch)) depth -= 1;
+      if (ch === "," && depth === 0) { parts.push(current); current = ""; } else current += ch;
+    }
+    parts.push(current);
+    return parts.map(p => p.trim().match(/^([A-Za-z_$][\w$]*)\s*(=)?/)).filter(Boolean).map(m => ({ name: m[1], optional: Boolean(m[2]) }));
+  }
+
   // Names the file declares, so suggestions can offer them.
   function declarations(lines) {
     const out = { states: [], computed: [], actions: [], components: new Map(), classes: new Set(), plugins: [] };
@@ -45,10 +62,9 @@
       let m;
       if (line.indent === 0 && (m = line.text.match(/^state\s+([A-Za-z_$][\w$]*)/))) out.states.push(m[1]);
       else if (line.indent === 0 && (m = line.text.match(/^computed\s+([A-Za-z_$][\w$]*)/))) out.computed.push(m[1]);
-      else if (line.indent === 0 && (m = line.text.match(/^action\s+([A-Za-z_$][\w$]*)\s*\(([^)]*)\)/))) out.actions.push({ name: m[1], params: m[2] });
-      else if (line.indent === 0 && (m = line.text.match(/^component\s+([A-Z][\w$]*)\s*(?:\(([^)]*)\))?/))) {
-        const params = (m[2] || "").split(",").map(p => p.trim()).filter(Boolean).map(p => p.match(/^([A-Za-z_$][\w$]*)(\s*=)?/)).filter(Boolean).map(p => ({ name: p[1], optional: Boolean(p[2]) }));
-        out.components.set(m[1], params);
+      else if (line.indent === 0 && (m = line.text.match(/^action\s+([A-Za-z_$][\w$]*)\s*\(/))) out.actions.push({ name: m[1], params: headerParams(line.text).map(p => p.name).join(", ") });
+      else if (line.indent === 0 && (m = line.text.match(/^component\s+([A-Z][\w$]*)/))) {
+        out.components.set(m[1], headerParams(line.text));
       } else if (line.indent === 0 && (m = line.text.match(/^use:?\s+["']([\w-]+)["']/))) out.plugins.push(m[1]);
       if (inStyles && line.indent > 0) for (const c of line.text.matchAll(/\.([A-Za-z_][\w-]*)/g)) if (/:\s*$/.test(line.text) || line.text.startsWith(".")) out.classes.add(c[1]);
     }
@@ -154,10 +170,10 @@
     let section = "top";
     if (top) {
       if (top.text === "view:") section = "view";
-      else if (/^component\s/.test(top.text)) { section = "view"; ctx.inComponent = true; const m = top.text.match(/\(([^)]*)\)/); if (m) ctx.scope.push(...m[1].split(",").map(p => p.trim().split(/\s*=/)[0]).filter(Boolean)); }
+      else if (/^component\s/.test(top.text)) { section = "view"; ctx.inComponent = true; ctx.scope.push(...headerParams(top.text).map(p => p.name)); }
       else if (top.text === "styles:") section = "styles";
       else if (top.text === "ready:") section = "actions";
-      else if (/^action\s/.test(top.text)) { section = "actions"; const m = top.text.match(/\(([^)]*)\)/); if (m) ctx.scope.push(...m[1].split(",").map(p => p.trim()).filter(Boolean)); }
+      else if (/^action\s/.test(top.text)) { section = "actions"; ctx.scope.push(...headerParams(top.text).map(p => p.name)); }
     }
     if (section === "view") {
       for (let i = 0; i < chain.length; i += 1) {
@@ -170,11 +186,11 @@
       if (parentName && decl.components.has(parentName)) ctx.componentUse = decl.components.get(parentName);
     }
 
-    const result = (from, list, prefix, forced) => {
+    const result = (from, list, prefix, forced, identifier = false) => {
       const filtered = rank(list, prefix);
       if (!filtered.length) return null;
       if (!forced && !options.force && filtered.length === 1 && filtered[0].label === prefix) return null;
-      return { from, to: cursor + wordTail(after), items: filtered.slice(0, options.limit || 40) };
+      return { from, to: cursor + wordTail(after, identifier), items: filtered.slice(0, options.limit || 40) };
     };
     const wordAt = (re = /[A-Za-z_$][\w$-]*$/) => { const m = before.match(re); return m ? m[0] : ""; };
 
@@ -182,13 +198,13 @@
     if (insideExpression(before) || (section === "actions" && typed && !/^[a-z]*$/.test(typed) && !insideString(before)) || (section !== "styles" && /^(?:if|else\s+if)\s+[^:]*$/.test(typed)) || /^each\s+\S.*\s+in\s+[^:]*$/.test(typed)) {
       if (insideString(before) && !insideExpression(before)) return null;
       const actionWord = section === "actions" && typed.match(/^(set|toggle|increment|decrement|clear)\s+([\w$]*)$/);
-      if (actionWord) { const w = actionWord[2]; return result(cursor - w.length, words([...decl.states, ...ctx.scope.filter(x => decl.states.includes(x))], "state", "state"), w, true); }
+      if (actionWord) { const w = actionWord[2]; return result(cursor - w.length, words([...decl.states, ...ctx.scope.filter(x => decl.states.includes(x))], "state", "state"), w, true, true); }
       const appendTo = section === "actions" && typed.match(/^(?:append|remove)\s+.+\s+(?:to|from)\s+([\w$]*)$/);
-      if (appendTo) return result(cursor - appendTo[1].length, words(decl.states, "state", "state"), appendTo[1], true);
+      if (appendTo) return result(cursor - appendTo[1].length, words(decl.states, "state", "state"), appendTo[1], true, true);
       if (/\.\s*[\w$]*$/.test(before)) return null; // a property of something: we don't know its shape
       const w = wordAt(/[A-Za-z_$][\w$]*$/);
       if (!w && !options.force && !/[{(\s,]$/.test(before)) return null;
-      return result(cursor - w.length, expressionNames(ctx), w, Boolean(options.force) || /\{$/.test(before));
+      return result(cursor - w.length, expressionNames(ctx), w, Boolean(options.force) || /\{$/.test(before), true);
     }
     if (insideString(before)) {
       const use = typed.match(/^use:?\s+["']([\w-]*)$/);
@@ -216,7 +232,7 @@
 
     if (section === "actions") {
       if (/\s/.test(typed)) return null;
-      return result(cursor - typed.length, [...actionLineStart(ctx), ...expressionNames(ctx).filter(x => x.kind !== "keyword" && x.kind !== "action")], typed, false);
+      return result(cursor - typed.length, [...actionLineStart(ctx), ...expressionNames(ctx).filter(x => x.kind !== "keyword" && x.kind !== "action")], typed, false, true);
     }
 
     // view
@@ -245,7 +261,8 @@
     return null;
   }
 
-  function wordTail(after) { const m = after.match(/^[\w$-]*/); return m ? m[0].length : 0; }
+  // The rest of the word after the caret. In code (expressions, actions) a dash is minus, not part of a name.
+  function wordTail(after, identifier) { const m = after.match(identifier ? /^[\w$]*/ : /^[\w$-]*/); return m ? m[0].length : 0; }
 
   // Prefix matches first (shorter first), then other matches in order.
   function rank(list, prefix) {
