@@ -21,7 +21,7 @@
 
 ### Fixes
 
-- After a rerender, focus now returns to the control that had it, such as a button with `on click:`. Before, only bound fields kept focus, so keyboard users were sent back to the top of the page after every button press.
+- After a rerender, focus now returns to the control that had it, such as a button with `on click:`. Before, only bound fields kept focus, so keyboard users were sent back to the top of the page after every button press. Restoring focus no longer re-runs `on focus:` handlers, which used to freeze a page with a bound input that had `on focus:`.
 - Very deep nesting now reports `LNX110` instead of crashing with `LNX999`. Long chains of components inside components report their own code, `LNX527`, instead of an unclear `LNX603`.
 - `lynx build` also refuses an output path that is a hard link to the source file, not just the same path or a symlink.
 - The plugin errors `LNX702` and `LNX703` now point to the `use` line and include a hint.
