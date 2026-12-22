@@ -1568,3 +1568,23 @@ view:
     on click:
       count += 1
 ```
+
+## LNXW04
+
+**Warning: not an HTML element.** A view line starts with a lowercase name that isn't an HTML element, an SVG element or a LYNX alias, so it's probably misspelled. The page still compiles, but the browser shows an unknown tag with no built-in look or behavior. When the name is close to a real one, the message says "Did you mean …?", and Studio's **Fix** button changes it for you. Names of custom elements need a dash, like `my-widget`, and they never get this warning.
+
+Broken:
+
+```lynx broken
+page "Buttons"
+view:
+  buton: "Save"
+```
+
+Fixed:
+
+```lynx fixed
+page "Buttons"
+view:
+  button: "Save"
+```

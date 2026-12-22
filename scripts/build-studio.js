@@ -25,7 +25,7 @@ const docFiles = [
 ];
 const docs={}; for(const [key,title,file] of docFiles) docs[key]={title,...renderMarkdown(fs.readFileSync(path.join(root,file),"utf8"))};
 const examples={}; for(const file of fs.readdirSync(path.join(root,"examples")).filter(x=>x.endsWith(".lynx")).sort()){ const key=file.replace(/\.lynx$/,""); examples[key]={name:key.split("-").map(x=>x[0].toUpperCase()+x.slice(1)).join(" "),source:fs.readFileSync(path.join(root,"examples",file),"utf8")}; }
-let compiler=(fs.readFileSync(path.join(root,"compiler/lynx.js"),"utf8")+"\n"+fs.readFileSync(path.join(root,"plugins/lynx-toolkit.js"),"utf8")).replace(/<\/script/gi,"<\\/script");
+let compiler=(fs.readFileSync(path.join(root,"compiler/lynx.js"),"utf8")+"\n"+fs.readFileSync(path.join(root,"plugins/lynx-toolkit.js"),"utf8")+"\n"+fs.readFileSync(path.join(root,"compiler/lynx-assist.js"),"utf8")).replace(/<\/script/gi,"<\\/script");
 let output=fs.readFileSync(path.join(root,"studio/Studio.template.html"),"utf8");
 output=output.replace(/__LYNX_VERSION__/g,pkg.version).replace('/*__LYNX_COMPILER__*/',compiler).replace('/*__LYNX_DOCS__*/{}',JSON.stringify(docs)).replace('/*__LYNX_EXAMPLES__*/{}',JSON.stringify(examples));
 fs.writeFileSync(path.join(root,"playground.html"),output,"utf8"); console.log(`Built playground.html for LYNX ${pkg.version}`);

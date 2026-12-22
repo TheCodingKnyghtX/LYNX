@@ -1,0 +1,120 @@
+"use strict";
+// Editor help (compiler/lynx-assist.js) and the compiler's quick fixes.
+const assert = require("assert");
+const LYNX = require("../compiler/lynx.js");
+const A = require("../compiler/lynx-assist.js");
+
+// ---- Compiler: "Did you mean" hints carry a fix an editor can apply ----
+const fixCases = [
+  ["LNX105", 'stat count = 0\nview:\n  text: "x"', { line: 1, find: "stat", replace: "state" }],
+  ["LNX302", 'page "a"\nview:\n  button: "x"\n    on click.prevnt:\n      log 1', { line: 4, find: "prevnt", replace: "prevent" }],
+  ["LNX506", 'page "a"\ncomponent Card(title):\n  p: "{title}"\nview:\n  Crad:\n    prop title: "x"', { line: 5, find: "Crad", replace: "Card" }],
+  ["LNX508", 'page "a"\ncomponent Card(title):\n  p: "{title}"\nview:\n  Card:\n    prop titel: "x"', { line: 6, find: "titel", replace: "title" }],
+  ["LNX512", 'page "a"\nstate name = ""\nview:\n  field:\n    bind value: nmae', { line: 5, find: "nmae", replace: "name" }],
+  ["LNX513", 'page "a"\nstate name = ""\nview:\n  field:\n    bind value.trm: name', { line: 5, find: "trm", replace: "trim" }],
+  ["LNX529", 'page "a"\nstate name = ""\nview:\n  field:\n    bind valeu: name', { line: 5, find: "valeu", replace: "value" }],
+  ["LNX602", 'page "a"\nstate count = 0\nview:\n  button: "x"\n    on click:\n      incremnt count', { line: 6, find: "incremnt", replace: "increment" }],
+  ["LNX602", 'page "a"\nstate count = 0\naction add():\n  log "x"\n  togle count\nview:\n  text: "x"', { line: 5, find: "togle", replace: "toggle" }],
+  ["LNXW04", 'page "a"\nview:\n  buton.primary: "x"', { line: 3, find: "buton", replace: "button" }],
+];
+for (const [code, source, expected] of fixCases) {
+  const diagnostic = LYNX.validate(source).diagnostics.find(d => d.code === code);
+  assert(diagnostic, `${code} should be reported for:\n${source}`);
+  assert(diagnostic.fix, `${code} should carry a fix`);
+  for (const key of Object.keys(expected)) assert.strictEqual(diagnostic.fix[key], expected[key], `${code} fix.${key}`);
+  assert(/Did you mean “/.test(diagnostic.hint), `${code} hint says "Did you mean"`);
+  const applied = A.applyFix(source, diagnostic.fix);
+  assert(applied, `${code} fix applies`);
+  const after = LYNX.validate(applied.text);
+  assert(!after.diagnostics.some(d => d.code === code && d.line === expected.line), `${code} is gone after the fix:\n${applied.text}\n${JSON.stringify(after.diagnostics)}`);
+}
+// The compile error object carries the same fix as validate() does.
+try { LYNX.compile('stat count = 0\nview:\n  text: "x"'); assert.fail("should throw"); }
+catch (error) { assert.deepStrictEqual(error.toDiagnostic().fix, { line: 1, column: 1, find: "stat", replace: "state" }); }
+// No fix when nothing is close, and diagnostics without one keep their old shape.
+const far = LYNX.validate('page "a"\nview:\n  zzqx: "x"').diagnostics[0];
+assert.strictEqual(far.code, "LNXW04"); assert(!("fix" in far));
+assert(!("fix" in LYNX.validate('page "a"\nview:\n  button ???').diagnostics[0]));
+// Custom elements (with a dash), aliases, SVG and plugin aliases don't get LNXW04.
+assert.deepStrictEqual(LYNX.validate('page "a"\nview:\n  my-widget: "x"\n  row:\n    text: "x"\n  svg:\n    circle:\n      @r: "4"').diagnostics, []);
+assert.deepStrictEqual(LYNX.validate('page "a"\nuse "lynx-toolkit"\nview:\n  panel:\n    badge: "x"', { plugins: [require("../plugins/lynx-toolkit.js")] }).diagnostics, []);
+// A real JavaScript statement in an action is never "corrected".
+assert.strictEqual(LYNX.validate('page "a"\nview:\n  button: "x"\n    on click:\n      return ???').diagnostics[0].fix, undefined);
+// A stale fix (the word moved or changed) is refused, not misapplied.
+assert.strictEqual(A.applyFix("state x = 1", { line: 1, column: 1, find: "stat", replace: "state" }), null);
+assert.strictEqual(A.applyFix("a\nb", { line: 9, column: 1, find: "a", replace: "b" }), null);
+const moved = A.applyFix('  x buton: "a"', { line: 1, column: 3, find: "buton", replace: "button" });
+assert.strictEqual(moved.text, '  x button: "a"', "a fix finds its word on the line when the column moved");
+// vocabulary() returns copies.
+const vocab = LYNX.vocabulary(); vocab.topLevel.push("oops");
+assert(!LYNX.vocabulary().topLevel.includes("oops"));
+
+// ---- Autocomplete ----
+const BASE = 'page "a"\nstate count = 0\nstate name = ""\ncomputed doubled = count * 2\naction add(n):\n  increment count by n\n' +
+  'component Card(title, tone = "x"):\n  article.card:\n    h2: "{title}"\n    slot:\nstyles:\n  .card:\n    padding: 1rem\n';
+function labels(textWithCaret, options) {
+  const at = textWithCaret.indexOf("|"); const text = textWithCaret.replace("|", "");
+  const result = A.complete(text, at, options);
+  return result ? result.items.map(i => i.label) : [];
+}
+const first = (t, o) => labels(t, o)[0];
+assert.deepStrictEqual(labels("st|"), ["state", "styles:"]);
+assert.strictEqual(first(BASE + "vi|"), "view:");
+assert.strictEqual(first(BASE + "view:\n  bu|"), "button");
+assert.strictEqual(first(BASE + "view:\n  main:\n    Ca|"), "Card", "components from this file");
+assert.deepStrictEqual(labels(BASE + 'view:\n  button: "x"\n    on cl|'), ["click", "dblclick"]);
+assert.deepStrictEqual(labels(BASE + 'view:\n  button: "x"\n    on click.pr|'), ["prevent"]);
+assert(labels(BASE + "view:\n  field:\n    on keydown.|").includes("enter"), "key filters after keyboard events");
+assert(!labels(BASE + 'view:\n  button: "x"\n    on click.|').includes("enter"), "no key filters after click");
+assert(labels(BASE + 'view:\n  button: "x"\n    on click.|').includes("left"), "mouse buttons after click");
+assert.strictEqual(first(BASE + 'view:\n  button: "x"\n    on click:\n      inc|'), "increment");
+assert.deepStrictEqual(labels(BASE + 'view:\n  button: "x"\n    on click:\n      increment c|'), ["count"]);
+assert.strictEqual(first(BASE + 'view:\n  button: "x"\n    on click:\n      ev|'), "event", "event inside on blocks");
+assert.deepStrictEqual(labels(BASE + 'view:\n  text: "Hi {co|'), ["count"]);
+assert.deepStrictEqual(labels(BASE + 'view:\n  text: "Hi co|'), [], "no suggestions in plain text");
+assert.deepStrictEqual(labels(BASE + "view:\n  field:\n    bind v|"), ["value"]);
+assert.deepStrictEqual(labels(BASE + "view:\n  field:\n    bind value.|"), ["trim", "number", "lazy"]);
+assert.deepStrictEqual(labels(BASE + "view:\n  field:\n    bind value.trim.|"), ["number", "lazy"], "used modifiers are left out");
+assert.deepStrictEqual(labels(BASE + "view:\n  field:\n    bind value: n|"), ["name"], "bind offers state only");
+assert.deepStrictEqual(labels(BASE + "view:\n  field:\n    bind value: d|"), [], "computed values can't be bound");
+assert.strictEqual(first(BASE + "view:\n  img:\n    @s|"), "src");
+assert.deepStrictEqual(labels(BASE + "view:\n  Card:\n    prop t|"), ["title", "tone"]);
+assert.deepStrictEqual(labels(BASE + "view:\n  div.c|"), ["card"], "classes from styles");
+assert.strictEqual(first(BASE + 'view:\n  each item in items:\n    text: "{it|'), "item", "loop variables");
+assert.strictEqual(first(BASE + "component Box(label):\n  p: \"{la|"), "label", "component parameters");
+assert.strictEqual(first(BASE + "view:\n  if co|"), "count");
+assert.strictEqual(first("styles:\n  body:\n    font-s|"), "font-size");
+assert.strictEqual(first("styles:\n  body:\n    display: f|"), "flex");
+assert.strictEqual(first("styles:\n  bo|"), "body");
+assert.strictEqual(first("ready:\n  lo|"), "log");
+assert.deepStrictEqual(labels(BASE + "view:\n  // bu|"), [], "no suggestions in comments");
+assert.deepStrictEqual(labels(BASE + "view:\n  |"), [], "an empty line stays quiet");
+assert(labels(BASE + "view:\n  |", { force: true }).length > 10, "Ctrl+Space lists everything");
+assert.deepStrictEqual(labels(BASE + "view:\n  button|"), [], "a finished word closes the list");
+assert.deepStrictEqual(labels(BASE + 'view:\n  text: "{user.na|'), [], "properties of unknown objects aren't guessed");
+
+// Accepting replaces the whole word and puts the caret in the right place.
+{
+  const text = BASE + "view:\n  Ca"; const result = A.complete(text, text.length);
+  const done = A.accept(text, result, result.items.find(i => i.label === "Card"));
+  assert(done.text.endsWith("view:\n  Card:\n    prop title: "), "required props are filled in");
+  assert.strictEqual(done.cursor, done.text.length);
+  const mid = BASE + 'view:\n  butt: "x"'; const at = mid.indexOf("butt") + 2;
+  const r2 = A.complete(mid, at); const d2 = A.accept(mid, r2, r2.items[0]);
+  assert(d2.text.endsWith('view:\n  button: "x"'), "an existing colon isn't doubled: " + d2.text.slice(-20));
+  const top = "sta"; const r3 = A.complete(top, 3); const d3 = A.accept(top, r3, r3.items[0]);
+  assert.strictEqual(d3.text, "state  = "); assert.strictEqual(d3.cursor, 6, "caret lands where the name goes");
+}
+// Smart Enter.
+assert.strictEqual(A.newlineIndent("view:", 5), "  ");
+assert.strictEqual(A.newlineIndent("view:\n  main:", 13), "    ");
+assert.strictEqual(A.newlineIndent('view:\n  text: "a"', 15), "  ");
+assert.strictEqual(A.newlineIndent('view:\n  text: "a:', 17), "  ", "a colon inside a string doesn't indent");
+assert.strictEqual(A.newlineIndent("// note:", 8), "");
+// Robustness: every position of every example gives a result or null, never an exception.
+const fs = require("fs"); const path = require("path");
+for (const file of fs.readdirSync(path.join(__dirname, "../examples")).filter(f => f.endsWith(".lynx"))) {
+  const text = fs.readFileSync(path.join(__dirname, "../examples", file), "utf8");
+  for (let i = 0; i <= text.length; i += 1) { const r = A.complete(text, i); if (r) assert(r.from <= i && r.to >= i && r.items.length, `${file}@${i}`); A.complete(text, i, { force: true }); }
+}
+console.log(`Editor help tests passed: ${fixCases.length} quick fixes, autocomplete contexts, smart Enter, and every caret position in every example.`);

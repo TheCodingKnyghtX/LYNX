@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0e131e">
 <title>LYNX Studio __LYNX_VERSION__</title>
 <style>
@@ -42,6 +42,15 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
 .editor-wrap { position:relative; display:grid; grid-template-columns:auto 1fr; min-height:0; overflow:hidden; background:#0b101b; }
 .line-numbers { min-width:48px; padding:.85rem .65rem; overflow:hidden; color:#536078; background:#090d16; text-align:right; user-select:none; white-space:pre; font:13px/1.6 "SFMono-Regular",Consolas,monospace; }
 #source { width:100%; height:100%; min-height:0; resize:none; border:0; outline:0; padding:.85rem 1rem; overflow:auto; tab-size:2; color:#dce6f7; caret-color:#7ff7db; background:#0b101b; font:13px/1.6 "SFMono-Regular",Consolas,monospace; white-space:pre; }
+.assist { position:absolute; z-index:6; display:flex; flex-direction:column; min-width:14rem; max-width:min(26rem,calc(100% - 1rem)); max-height:15.5rem; overflow:auto; padding:.25rem; border:1px solid #3b4762; border-radius:.55rem; background:#141b2a; box-shadow:var(--shadow); font:13px/1.4 "SFMono-Regular",Consolas,monospace; }
+.assist[hidden] { display:none; }
+.assist button { display:flex; align-items:baseline; gap:.75rem; flex:none; width:100%; min-height:0; padding:.28rem .5rem; border:0; border-radius:.35rem; color:#dce6f7; background:transparent; text-align:left; font:inherit; }
+.assist button small { margin-left:auto; color:#7d8aa3; font:11px/1.4 Inter,system-ui,sans-serif; white-space:nowrap; }
+.assist button.active, .assist button:hover { color:white; background:#2b2551; }
+.assist .kind { width:.55rem; height:.55rem; flex:none; align-self:center; border-radius:2px; background:#56627a; }
+.assist .kind.state, .assist .kind.computed, .assist .kind.variable { background:var(--brand2); } .assist .kind.keyword { background:var(--brand); } .assist .kind.component { background:var(--warn); } .assist .kind.action, .assist .kind.event, .assist .kind.modifier { background:#ff9db0; }
+.diag-fix { display:block; margin:-.2rem 0 .7rem; border-color:#2f6e60; color:#b9fbe9; background:#12302b; }
+.diag-fix:hover { border-color:#4fae97; background:#174039; }
 .output-pane { display:grid; grid-template-rows:auto 1fr; min-height:0; }
 .tab-content { position:relative; min-height:0; overflow:auto; background:#171f31; }
 .panel { display:none; width:100%; height:100%; }
@@ -106,6 +115,13 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
   .app:not(.show-output) .output-pane, .app.show-output .editor-pane { display:none; }
   .preview-shell { padding:8px; }
   .preview-overlay { inset:8px; }
+}
+/* Phone: suggestions are a strip of chips along the bottom of the editor, just above the keyboard. Keep this query the same as phoneLayout in the script. */
+@media (max-width:820px), (max-height:520px) and (pointer:coarse) {
+  .assist { left:0 !important; right:0; top:auto !important; bottom:0; flex-direction:row; gap:.4rem; max-width:none; max-height:none; overflow-x:auto; overflow-y:hidden; padding:.4rem; border-width:1px 0 0; border-radius:0; box-shadow:0 -6px 18px rgba(0,0,0,.35); scrollbar-width:none; }
+  .assist button { width:auto; min-height:2.4rem; padding:.35rem .8rem; border:1px solid #3b4762; border-radius:999px; background:#1b2436; white-space:nowrap; }
+  .assist button small, .assist .kind { display:none; }
+  .editor-wrap.assist-open #source { padding-bottom:3.6rem; }
 }
 @media (pointer:coarse) { button, select { min-height:2.5rem; } .tabs button { min-height:0; } #source, .line-numbers { font-size:14px; } }
 @media (max-height:520px) and (pointer:coarse) { .statusbar { display:none; } .app { grid-template-rows:auto auto 1fr; } .topbar { min-height:0; padding:.3rem .5rem; } .subbar { min-height:0; padding:.2rem .5rem; } .pane-head, .tabs { min-height:34px; } }
@@ -191,7 +207,7 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
   <main class="workspace">
     <section class="pane editor-pane">
       <div class="pane-head"><span class="pane-title">LYNX source</span><span class="spacer"></span><span id="sourceStats" style="padding-right:.8rem;color:#718099;font-size:12px"></span></div>
-      <div class="editor-wrap"><div id="lineNumbers" class="line-numbers" aria-hidden="true">1</div><textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="enter" aria-label="LYNX source editor"></textarea></div>
+      <div class="editor-wrap"><div id="lineNumbers" class="line-numbers" aria-hidden="true">1</div><textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="enter" aria-label="LYNX source editor" aria-autocomplete="list" aria-controls="assist"></textarea><div id="assist" class="assist" role="listbox" aria-label="Suggestions" hidden></div></div>
     </section>
     <section class="pane output-pane">
       <nav class="tabs" aria-label="Output panels">
@@ -226,7 +242,7 @@ view:
     prop title: "Hello"
     button: "Click"
       on click.prevent:
-        increment count</pre><h3>Shortcuts</h3><p><kbd>Ctrl/Cmd+Enter</kbd> Run · <kbd>Ctrl/Cmd+S</kbd> Save source · <kbd>Ctrl/Cmd+Shift+F</kbd> Format · <kbd>Tab</kbd> Indent.</p><h3>More</h3><p>For keyboard events, focus an input or use <strong>Focus preview</strong> before testing document/window listeners. Open the <strong>Docs</strong> tab for the embedded overview, language guide, code help guide, plugin guide, specification, migration guide, changelog, and debugging guide for complete syntax, components, events, binding modifiers, compiler API, CLI commands, security guidance, and limitations.</p></div>
+        increment count</pre><h3>Shortcuts</h3><p><kbd>Ctrl/Cmd+Enter</kbd> Run · <kbd>Ctrl/Cmd+S</kbd> Save source · <kbd>Ctrl/Cmd+Shift+F</kbd> Format · <kbd>Tab</kbd> Indent · <kbd>Ctrl+Space</kbd> Suggestions.</p><h3>Suggestions and fixes</h3><p>Studio suggests code as you type. Use the arrow keys and <kbd>Enter</kbd> or <kbd>Tab</kbd> to insert, <kbd>Esc</kbd> to close. On a phone, tap a suggestion above the keyboard. When an error says "Did you mean…?", the <strong>Fix</strong> button in Diagnostics changes it for you.</p><h3>More</h3><p>For keyboard events, focus an input or use <strong>Focus preview</strong> before testing document/window listeners. Open the <strong>Docs</strong> tab for the embedded overview, language guide, code help guide, plugin guide, specification, migration guide, changelog, and debugging guide for complete syntax, components, events, binding modifiers, compiler API, CLI commands, security guidance, and limitations.</p></div>
       </div>
     </section>
   </main>
@@ -291,7 +307,10 @@ view:
   function setDirty(value) { isDirty=Boolean(value); setFilename(currentFileName); }
   function updateEditorChrome() { const count=source.value.split("\n").length; lines.textContent=Array.from({length:count},(_,i)=>i+1).join("\n"); lines.scrollTop=source.scrollTop; const before=source.value.slice(0,source.selectionStart), row=before.split("\n").length, col=before.length-before.lastIndexOf("\n"); $("cursorStatus").textContent=`Ln ${row}, Col ${col}`; $("sourceStats").textContent=`${count} lines · ${source.value.length} chars`; }
   function diagnosticFromError(error) { return error && error.toDiagnostic ? error.toDiagnostic() : { severity:"error", code:"LNX999", message:error && error.message ? error.message : String(error), line:1, column:1, hint:null }; }
-  function showDiagnostics(items) { latestDiagnostics=items; $("diagCount").textContent=String(items.length); diagnosticsPanel.innerHTML=""; if (!items.length) { diagnosticsPanel.innerHTML='<div class="empty"><div><strong>No compiler diagnostics</strong><br>The source compiled successfully.</div></div>'; return; } items.forEach(item=>{ const button=document.createElement("button"); button.className="diag "+(item.severity==="warning"?"warning":"error"); button.innerHTML=`<strong>${escapeHtml(item.code || "LYNX")}</strong> ${escapeHtml(item.message)}<small>Line ${item.line || 1}, column ${item.column || 1}${item.hint ? " · "+escapeHtml(item.hint) : ""}</small>`; button.addEventListener("click",()=>goTo(item.line||1,item.column||1)); diagnosticsPanel.appendChild(button); const entry=diagnosticEntry(item.code); if(entry){ const help=document.createElement("button"); help.type="button"; help.className="diag-help"; help.textContent="How to fix "+item.code; help.addEventListener("click",()=>openDiagnosticHelp(item.code)); diagnosticsPanel.appendChild(help); } }); }
+  function showDiagnostics(items) { latestDiagnostics=items; $("diagCount").textContent=String(items.length); diagnosticsPanel.innerHTML=""; if (!items.length) { diagnosticsPanel.innerHTML='<div class="empty"><div><strong>No compiler diagnostics</strong><br>The source compiled successfully.</div></div>'; return; } items.forEach(item=>{ const button=document.createElement("button"); button.className="diag "+(item.severity==="warning"?"warning":"error"); button.innerHTML=`<strong>${escapeHtml(item.code || "LYNX")}</strong> ${escapeHtml(item.message)}<small>Line ${item.line || 1}, column ${item.column || 1}${item.hint ? " · "+escapeHtml(item.hint) : ""}</small>`; button.addEventListener("click",()=>goTo(item.line||1,item.column||1)); diagnosticsPanel.appendChild(button); const entry=diagnosticEntry(item.code); if(entry){ const help=document.createElement("button"); help.type="button"; help.className="diag-help"; help.textContent="How to fix "+item.code; help.addEventListener("click",()=>openDiagnosticHelp(item.code)); diagnosticsPanel.appendChild(help); } if(item.fix&&item.fix.find&&typeof item.fix.replace==="string"){ const fix=document.createElement("button"); fix.type="button"; fix.className="diag-fix"; fix.textContent=`Fix: change “${item.fix.find}” to “${item.fix.replace}”`; fix.addEventListener("click",()=>applyQuickFix(item.fix)); diagnosticsPanel.appendChild(fix); } }); }
+  function applyQuickFix(fix) { const result=window.LYNXAssist?LYNXAssist.applyFix(source.value,fix):null; if(!result){ toast("The code changed, so this fix no longer fits. Run again."); return false; } showView("code"); replaceRange(result.from,result.to,fix.replace); updateEditorChrome(); scheduleRun(); toast(`Changed “${fix.find}” to “${fix.replace}”`); return true; }
+  // Replace source text so the browser's undo (Ctrl+Z) can take it back where it supports that.
+  function replaceRange(from,to,text) { source.focus(); source.setSelectionRange(from,to); let done=false; try { done=document.execCommand&&document.execCommand("insertText",false,text); } catch(_) { done=false; } if(!done||source.value.slice(from,from+text.length)!==text){ source.setRangeText(text,from,to,"end"); } source.setSelectionRange(from+text.length,from+text.length); }
   // Entry id for a code in the embedded error reference (docs/diagnostics.md), or null.
   function diagnosticEntry(code) { const doc=DOCS.errors; if(!doc || !/^LNXW?\d{2,3}$/.test(String(code||""))) return null; const id=String(code).toLowerCase(); return doc.headings.some(h=>h.id===id)?id:null; }
   function openDiagnosticHelp(code) { const id=diagnosticEntry(code); if(!id) return false; activateTab("docs"); renderDocument("errors",id); return true; }
@@ -339,6 +358,57 @@ view:
   $("autoRun").addEventListener("change",()=>{ if($("autoRun").checked && compiledSource!==source.value) run({manual:false}); else if(!$("autoRun").checked) $("compileStatus").textContent="Auto-run paused"; });
   document.querySelectorAll(".tab").forEach(tab=>tab.addEventListener("click",()=>activateTab(tab.dataset.tab)));
   document.querySelectorAll(".size").forEach(button=>button.addEventListener("click",()=>{ document.querySelectorAll(".size").forEach(x=>x.classList.remove("active")); button.classList.add("active"); preview.className="preview-frame "+(button.dataset.size==="desktop"?"":button.dataset.size); }));
+  // ---- Autocomplete (LYNXAssist from compiler/lynx-assist.js) ----
+  const assistBox=$("assist"), editorWrap=source.parentElement;
+  let assistState=null, assistIndex=0, assistMuted=false, caretMirror=null;
+  function caretPoint() {
+    // A hidden copy of the editor text, up to the caret, measures where the caret is.
+    const style=getComputedStyle(source); if(!caretMirror){ caretMirror=document.createElement("div"); caretMirror.setAttribute("aria-hidden","true"); document.body.appendChild(caretMirror); }
+    const m=caretMirror.style; m.position="absolute"; m.visibility="hidden"; m.top="0"; m.left="-9999px"; m.whiteSpace="pre"; m.overflow="hidden";
+    for(const key of ["fontFamily","fontSize","fontWeight","lineHeight","letterSpacing","paddingTop","paddingLeft","tabSize","boxSizing"]) m[key]=style[key];
+    caretMirror.textContent=source.value.slice(0,source.selectionStart); const mark=document.createElement("span"); mark.textContent="\u200b"; caretMirror.appendChild(mark);
+    const lineHeight=parseFloat(style.lineHeight)||20;
+    return { left:mark.offsetLeft-source.scrollLeft+source.offsetLeft, top:mark.offsetTop-source.scrollTop+source.offsetTop, lineHeight };
+  }
+  function closeAssist() { assistState=null; if(assistBox){ assistBox.hidden=true; assistBox.innerHTML=""; } if(editorWrap&&editorWrap.classList) editorWrap.classList.remove("assist-open"); source.removeAttribute&&source.removeAttribute("aria-activedescendant"); }
+  function renderAssist() {
+    if(!assistBox||!assistState) return; assistBox.innerHTML="";
+    assistState.items.forEach((entry,i)=>{ const button=document.createElement("button"); button.type="button"; button.tabIndex=-1; button.id="assist-"+i; button.setAttribute("role","option"); button.setAttribute("aria-selected",String(i===assistIndex)); button.className=i===assistIndex?"active":""; button.innerHTML=`<span class="kind ${escapeHtml(entry.kind)}"></span><span>${escapeHtml(entry.label)}</span><small>${escapeHtml(entry.detail||"")}</small>`;
+      // Keep the keyboard up on phones: don't let the tap move focus out of the editor.
+      button.addEventListener("pointerdown",event=>event.preventDefault()); button.addEventListener("mousedown",event=>event.preventDefault());
+      button.addEventListener("click",()=>acceptAssist(i)); assistBox.appendChild(button); });
+    assistBox.hidden=false; if(editorWrap&&editorWrap.classList) editorWrap.classList.add("assist-open"); source.setAttribute("aria-activedescendant","assist-"+assistIndex);
+    if(!phoneLayout.matches&&assistBox.getBoundingClientRect){ const point=caretPoint(); const wrapHeight=editorWrap.clientHeight, boxHeight=assistBox.offsetHeight; let top=point.top+point.lineHeight+2; if(top+boxHeight>wrapHeight&&point.top-boxHeight-2>0) top=point.top-boxHeight-2; assistBox.style.top=Math.max(0,top)+"px"; assistBox.style.left=Math.max(0,Math.min(point.left,editorWrap.clientWidth-assistBox.offsetWidth-8))+"px"; const active=assistBox.children[assistIndex]; if(active&&active.scrollIntoView) active.scrollIntoView({block:"nearest"}); }
+    else if(assistBox.scrollLeft!==undefined) assistBox.scrollLeft=0;
+  }
+  function updateAssist(force=false) {
+    if(!window.LYNXAssist||!assistBox||source.selectionStart!==source.selectionEnd){ closeAssist(); return; }
+    let result=null; try { result=LYNXAssist.complete(source.value,source.selectionStart,{force,limit:phoneLayout.matches?12:40}); } catch(error) { result=null; }
+    if(!result||!result.items.length){ closeAssist(); return; }
+    assistState=result; assistIndex=0; renderAssist();
+  }
+  function acceptAssist(index=assistIndex) {
+    if(!assistState) return false; const entry=assistState.items[index]; if(!entry) return false;
+    const done=LYNXAssist.accept(source.value,assistState,entry); closeAssist();
+    assistMuted=true; try { replaceRange(done.from,done.to,done.insert); } finally { assistMuted=false; }
+    source.setSelectionRange(done.cursor,done.cursor); updateEditorChrome(); scheduleRun();
+    // Keep going when the choice leaves more to pick, like "on " (events) or "@" (attributes).
+    if(/(?:^|\s)(?:on|bind|prop)\s$|[@.{]$/.test(source.value.slice(0,done.cursor))) updateAssist(); return true;
+  }
+  source.addEventListener("input",event=>{ if(assistMuted) return; const type=(event&&event.inputType)||"insertText"; if(/^insert(?:Text|CompositionText|ReplacementText)$/.test(type)) updateAssist(); else if(assistState&&/^delete/.test(type)) updateAssist(); else closeAssist(); });
+  // Smart Enter: keep the indent, and indent one more level after a line ending in ":". beforeinput also covers phone keyboards, which don't send a usable Enter key.
+  source.addEventListener("beforeinput",event=>{ if(event.inputType!=="insertLineBreak"||event.isComposing||!window.LYNXAssist) return; event.preventDefault(); closeAssist(); const start=source.selectionStart,end=source.selectionEnd; replaceRange(start,end,"\n"+LYNXAssist.newlineIndent(source.value,start)); updateEditorChrome(); scheduleRun(); });
+  source.addEventListener("keydown",event=>{
+    if((event.ctrlKey||event.metaKey)&&(event.key===" "||event.code==="Space")){ event.preventDefault(); updateAssist(true); return; }
+    if(!assistState) return;
+    if(event.key==="ArrowDown"||event.key==="ArrowUp"){ event.preventDefault(); const n=assistState.items.length; assistIndex=(assistIndex+(event.key==="ArrowDown"?1:n-1))%n; renderAssist(); }
+    else if((event.key==="Enter"&&!event.shiftKey&&!event.ctrlKey&&!event.metaKey)||(event.key==="Tab"&&!event.shiftKey)){ event.preventDefault(); if(event.stopImmediatePropagation) event.stopImmediatePropagation(); acceptAssist(); }
+    else if(event.key==="Escape"){ event.preventDefault(); closeAssist(); }
+    else if(event.key==="ArrowLeft"||event.key==="ArrowRight"||event.key==="Home"||event.key==="End"||event.key==="PageUp"||event.key==="PageDown") closeAssist();
+  });
+  source.addEventListener("blur",()=>setTimeout(()=>{ if(document.activeElement!==source) closeAssist(); },150));
+  source.addEventListener("scroll",()=>{ if(assistState&&!phoneLayout.matches) closeAssist(); });
+  source.addEventListener("mousedown",closeAssist);
   source.addEventListener("input",()=>{ updateEditorChrome(); scheduleRun(); }); source.addEventListener("scroll",()=>lines.scrollTop=source.scrollTop); source.addEventListener("click",updateEditorChrome); source.addEventListener("keyup",updateEditorChrome);
   source.addEventListener("keydown",event=>{ if(event.key==="Tab") { event.preventDefault(); const start=source.selectionStart,end=source.selectionEnd; if(start===end&&!event.shiftKey) insertText("  "); else { const first=source.value.lastIndexOf("\n",start-1)+1, last=source.value.indexOf("\n",end); const finish=last<0?source.value.length:last; const selected=source.value.slice(first,finish); const changed=event.shiftKey?selected.replace(/^ {1,2}/gm,""):selected.replace(/^/gm,"  "); source.setRangeText(changed,first,finish,"select"); updateEditorChrome(); scheduleRun(); } } });
   document.addEventListener("keydown",event=>{ if(event.key==="F1"){event.preventDefault();activateTab("docs");docsSearch.focus();return;} if(event.key==="/" && $("docsPanel").classList.contains("active") && !/^(INPUT|TEXTAREA|SELECT)$/.test((event.target&&event.target.tagName)||"") && !(event.target&&event.target.isContentEditable) && document.activeElement!==docsSearch){event.preventDefault();docsSearch.focus();return;} const mod=event.ctrlKey||event.metaKey; if(mod&&event.key==="Enter"){event.preventDefault();run({manual:true});} if(mod&&event.key.toLowerCase()==="s"){event.preventDefault();$("saveSource").click();} if(mod&&event.shiftKey&&event.key.toLowerCase()==="f"){event.preventDefault();$("format").click();} });
