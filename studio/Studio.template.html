@@ -73,6 +73,8 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
 .diag strong { color:var(--danger); }
 .diag.warning strong { color:var(--warn); }
 .diag small { display:block; margin-top:.2rem; color:var(--muted); }
+.diag-help { display:block; margin:-.35rem 0 .75rem auto; padding:.3rem .65rem; border:1px solid #3b465c; border-radius:.45rem; color:var(--text); background:#1c2537; font-size:.8rem; cursor:pointer; }
+.diag-help:hover, .diag-help:focus-visible { border-color:var(--brand); }
 .help { padding:1.2rem 1.4rem 3rem; color:#cbd5e6; }
 .help h2, .help h3 { color:white; }
 .help code { color:#8ef0d7; }
@@ -204,7 +206,7 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
           <div class="docs-shell">
             <div class="docs-toolbar">
               <select id="docsSelect" aria-label="Documentation document"></select>
-              <input id="docsSearch" class="docs-search" type="search" placeholder="Search all embedded documentation…" aria-label="Search documentation">
+              <input id="docsSearch" class="docs-search" type="search" placeholder="Search the docs, or type an error code like LNX525…" aria-label="Search documentation">
               <button id="docsClearSearch" type="button">Clear</button>
             </div>
             <div class="docs-layout">
@@ -253,13 +255,15 @@ view:
     docsOutline.innerHTML='<div class="docs-outline-title">On this page</div>';
     doc.headings.filter(item=>item.level<=4).forEach(item=>{ const button=document.createElement("button"); button.className="docs-link level-"+item.level; button.textContent=item.title; button.addEventListener("click",()=>{ const target=docsContent.querySelector("#"+item.id); if(target) target.scrollIntoView({block:"start"}); }); docsOutline.appendChild(button); });
     docsResults.hidden=true;
-    if(targetId) setTimeout(()=>{ const target=docsContent.querySelector("#"+targetId); if(target) target.scrollIntoView({block:"start"}); },0);
+    // Opening a document at a section jumps straight there; smooth scrolling across a long page is slow.
+    if(targetId) setTimeout(()=>{ const target=docsContent.querySelector("#"+targetId); if(target) target.scrollIntoView({block:"start",behavior:"instant"}); },0);
   }
   function searchDocuments() {
     const query=docsSearch.value.trim().toLowerCase();
     if(!query){ docsResults.hidden=true; return; }
     const matches=[];
-    Object.entries(DOCS).forEach(([key,doc])=>doc.sections.forEach(section=>{ const hay=(section.title+" "+section.text).toLowerCase(); if(hay.includes(query)) matches.push({key,document:doc.title,...section}); }));
+    Object.entries(DOCS).forEach(([key,doc])=>doc.sections.forEach(section=>{ const hay=(section.title+" "+section.text).toLowerCase(); if(hay.includes(query)) matches.push({key,document:doc.title,rank:section.title.toLowerCase()===query?0:section.title.toLowerCase().includes(query)?1:2,...section}); }));
+    matches.sort((a,b)=>a.rank-b.rank);
     docsResults.innerHTML=""; docsResults.hidden=false;
     if(!matches.length){ docsResults.innerHTML='<div class="docs-empty">No embedded documentation matched that search.</div>'; return; }
     matches.slice(0,80).forEach(item=>{ const button=document.createElement("button"); button.className="doc-result"; const location=item.document+" · "+item.title; const plain=item.text.replace(/[`*_#>\[\]]/g,"").replace(/\s+/g," ").trim(); const at=plain.toLowerCase().indexOf(query); const start=Math.max(0,at-70); const excerpt=(start?"…":"")+plain.slice(start,start+190)+(plain.length>start+190?"…":""); button.innerHTML=`<strong>${escapeHtml(location)}</strong><small>${escapeHtml(excerpt||"Open this section")}</small>`; button.addEventListener("click",()=>{ docsSearch.value=""; renderDocument(item.key,item.id); }); docsResults.appendChild(button); });
@@ -287,7 +291,10 @@ view:
   function setDirty(value) { isDirty=Boolean(value); setFilename(currentFileName); }
   function updateEditorChrome() { const count=source.value.split("\n").length; lines.textContent=Array.from({length:count},(_,i)=>i+1).join("\n"); lines.scrollTop=source.scrollTop; const before=source.value.slice(0,source.selectionStart), row=before.split("\n").length, col=before.length-before.lastIndexOf("\n"); $("cursorStatus").textContent=`Ln ${row}, Col ${col}`; $("sourceStats").textContent=`${count} lines · ${source.value.length} chars`; }
   function diagnosticFromError(error) { return error && error.toDiagnostic ? error.toDiagnostic() : { severity:"error", code:"LNX999", message:error && error.message ? error.message : String(error), line:1, column:1, hint:null }; }
-  function showDiagnostics(items) { latestDiagnostics=items; $("diagCount").textContent=String(items.length); diagnosticsPanel.innerHTML=""; if (!items.length) { diagnosticsPanel.innerHTML='<div class="empty"><div><strong>No compiler diagnostics</strong><br>The source compiled successfully.</div></div>'; return; } items.forEach(item=>{ const button=document.createElement("button"); button.className="diag "+(item.severity==="warning"?"warning":"error"); button.innerHTML=`<strong>${escapeHtml(item.code || "LYNX")}</strong> ${escapeHtml(item.message)}<small>Line ${item.line || 1}, column ${item.column || 1}${item.hint ? " · "+escapeHtml(item.hint) : ""}</small>`; button.addEventListener("click",()=>goTo(item.line||1,item.column||1)); diagnosticsPanel.appendChild(button); }); }
+  function showDiagnostics(items) { latestDiagnostics=items; $("diagCount").textContent=String(items.length); diagnosticsPanel.innerHTML=""; if (!items.length) { diagnosticsPanel.innerHTML='<div class="empty"><div><strong>No compiler diagnostics</strong><br>The source compiled successfully.</div></div>'; return; } items.forEach(item=>{ const button=document.createElement("button"); button.className="diag "+(item.severity==="warning"?"warning":"error"); button.innerHTML=`<strong>${escapeHtml(item.code || "LYNX")}</strong> ${escapeHtml(item.message)}<small>Line ${item.line || 1}, column ${item.column || 1}${item.hint ? " · "+escapeHtml(item.hint) : ""}</small>`; button.addEventListener("click",()=>goTo(item.line||1,item.column||1)); diagnosticsPanel.appendChild(button); const entry=diagnosticEntry(item.code); if(entry){ const help=document.createElement("button"); help.type="button"; help.className="diag-help"; help.textContent="How to fix "+item.code; help.addEventListener("click",()=>openDiagnosticHelp(item.code)); diagnosticsPanel.appendChild(help); } }); }
+  // Entry id for a code in the embedded error reference (docs/diagnostics.md), or null.
+  function diagnosticEntry(code) { const doc=DOCS.errors; if(!doc || !/^LNXW?\d{2,3}$/.test(String(code||""))) return null; const id=String(code).toLowerCase(); return doc.headings.some(h=>h.id===id)?id:null; }
+  function openDiagnosticHelp(code) { const id=diagnosticEntry(code); if(!id) return false; activateTab("docs"); renderDocument("errors",id); return true; }
   function escapeHtml(value) { return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch])); }
   const phoneLayout = window.matchMedia ? window.matchMedia("(max-width:820px), (max-height:520px) and (pointer:coarse)") : { matches:false };
   function showView(name) { const output=name==="output"; document.querySelector(".app").classList.toggle("show-output",output); $("showCode").setAttribute("aria-pressed",String(!output)); $("showOutput").setAttribute("aria-pressed",String(output)); }
