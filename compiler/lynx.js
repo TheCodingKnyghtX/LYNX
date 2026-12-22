@@ -20,6 +20,8 @@
   // Attributes that hold a URL; dynamic values are checked at runtime by __url.
   const URL_ATTRIBUTES = new Set(["href", "src", "action", "formaction", "xlink:href", "poster", "cite", "data", "background", "manifest", "codebase"]);
   // Elements whose content model is phrasing content only (HTML: <p>, <h1>-<h6>).
+  // The element properties that bind may set. Anything else (innerHTML, href, srcdoc, ...) is LNX529.
+  const BIND_PROPERTIES = new Set(["auto", "value", "checked"]);
   const PHRASING_ONLY = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6"]);
   // Elements that are flow (block) content and cannot appear inside phrasing-only elements.
   const BLOCK_TAGS = new Set(["address", "article", "aside", "blockquote", "center", "dd", "details", "dialog", "dir", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "hr", "li", "main", "menu", "nav", "ol", "p", "listing", "plaintext", "pre", "search", "section", "summary", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "ul", "xmp"]);
@@ -484,6 +486,7 @@
       }
       if (binds.length > 1) throw errorAt(context, "LNX511", "An element can only have one bind declaration.", binds[1].line, 1);
       for (const bind of binds) {
+        if (!BIND_PROPERTIES.has(bind.property)) throw errorAt(context, "LNX529", `bind ${bind.property}: is not supported. bind can only set value or checked.`, bind.line, 1, /^(?:inner|outer)html$|^srcdoc$/i.test(bind.property) ? "Setting HTML from data lets that data run as code. Show data with text: \"{value}\" instead." : URL_ATTRIBUTES.has(bind.property.toLowerCase()) ? `Use @${bind.property.toLowerCase()}: {${bind.name}} instead. LYNX checks URLs set that way.` : `Use bind value:, bind checked:, or an attribute such as @${bind.property.toLowerCase()}: {${bind.name}}.`);
         if (!stateNames.has(bind.name)) throw errorAt(context, "LNX512", `Cannot bind to unknown or read-only value “${bind.name}”.`, bind.line, 1, "Bindings must target a declared state variable.");
         if (new Set(bind.modifiers).size !== bind.modifiers.length) throw errorAt(context, "LNX522", "A binding modifier was repeated.", bind.line, 1, "Remove the duplicate binding modifier.");
         for (const mod of bind.modifiers) if (!["trim", "number", "lazy"].includes(mod)) throw errorAt(context, "LNX513", `Unknown binding modifier “${mod}”.`, bind.line, 1, "Use trim, number, or lazy.");
@@ -538,8 +541,9 @@
   const __debounceTimers = new Map(), __throttleTimes = new Map(), __onceFired = new Set();
   const __esc = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
   const __classNames = (...values) => { const out = []; const add = value => { if (!value) return; if (Array.isArray(value)) { value.forEach(add); return; } if (typeof value === "object") { Object.keys(value).forEach(key => { if (value[key]) out.push(key); }); return; } String(value).split(/\\s+/).filter(Boolean).forEach(item => out.push(item)); }; values.forEach(add); return [...new Set(out)].join(" "); };
+  function __cssPart(value) { const text = String(value ?? ""); return /[;{}]/.test(text) ? "" : text; }
   function __url(value) { if (value === false || value === null || value === undefined || value === true) return value; const text = String(value); if (/^(?:javascript|vbscript):/i.test(text.replace(/[\\u0000-\\u0020\\u007f-\\u009f]/g, ""))) { console.warn("LYNX blocked an unsafe URL:", text.slice(0, 80)); return "about:blank#blocked"; } return text; }
-  const __attr = (name, value) => { if (value === false || value === null || value === undefined) return ""; if (value === true) return " " + name; if (name === "class") value = __classNames(value); if (name === "style" && value && typeof value === "object") value = Object.entries(value).filter(([,v]) => v !== null && v !== undefined && v !== false).filter(([,v]) => !/[;{}]/.test(String(v))).map(([k,v]) => k.replace(/[A-Z]/g, m => "-" + m.toLowerCase()) + ":" + v).join(";"); return " " + name + '=\"' + __esc(value) + '\"'; };
+  const __attr = (name, value) => { if (value === false || value === null || value === undefined) return ""; if (value === true) return " " + name; if (name === "class") value = __classNames(value); if (name === "style" && value && typeof value === "object") value = Object.entries(value).filter(([,v]) => v !== null && v !== undefined && v !== false).filter(([k,v]) => /^(?:--[A-Za-z0-9_-]+|-?[A-Za-z][A-Za-z0-9_-]*)$/.test(k) && !/[;{}]/.test(String(v))).map(([k,v]) => k.replace(/[A-Z]/g, m => "-" + m.toLowerCase()) + ":" + v).join(";"); return " " + name + '=\"' + __esc(value) + '\"'; };
   const __list = value => Array.isArray(value) ? value : (value == null ? [] : (typeof value[Symbol.iterator] === "function" ? Array.from(value) : Object.entries(value)));
   const __event = config => { const id = __handlers.length, occurrence = __eventSiteCounts.get(config.site) || 0; __eventSiteCounts.set(config.site, occurrence + 1); config.key = config.site + ":" + occurrence; __handlers.push(config); return config.target === "element" ? " data-lynx-event-" + id : ""; };
   const __bind = config => { const occurrence = __bindSiteCounts.get(config.site) || 0; __bindSiteCounts.set(config.site, occurrence + 1); const key = config.site + ":" + occurrence; __bindings.set(key, config); return " data-lynx-bind=\\\"" + key + "\\\""; };
@@ -608,7 +612,7 @@
     let attrs = ""; if (node.id) attrs += ` id="${escapeAttribute(node.id)}"`;
     if (classAttribute) attrs += `\${__attr("class", __classNames(${JSON.stringify(node.classes.join(" "))}, ${compileValueExpression(classAttribute.value)}))}`;
     else if (node.classes.length) attrs += ` class="${escapeAttribute(node.classes.join(" "))}"`;
-    for (const attr of attributes) if (attr !== classAttribute) attrs += `\${__attr(${JSON.stringify(attr.name)}, ${URL_ATTRIBUTES.has(attr.name.toLowerCase()) && isDynamicValue(attr.value) ? `__url(${compileValueExpression(attr.value)})` : compileValueExpression(attr.value)})}`;
+    for (const attr of attributes) if (attr !== classAttribute) attrs += `\${__attr(${JSON.stringify(attr.name)}, ${URL_ATTRIBUTES.has(attr.name.toLowerCase()) && isDynamicValue(attr.value) ? `__url(${compileValueExpression(attr.value)})` : compileValueExpression(attr.value, attr.name.toLowerCase() === "style")})}`;
     for (const event of events) attrs += `\${__event(${compileEventConfig(event, env.context)})}`;
     if (bindings.length) { const binding = bindings[0]; attrs += `\${__bind({ site: ${JSON.stringify("bind:" + binding.line)}, getter: () => ${binding.name}, setter: value => { ${binding.name} = value; }, property: ${JSON.stringify(binding.property)}, modifiers: ${JSON.stringify(binding.modifiers)} })}`; }
     if (VOID_TAGS.has(node.tag)) { if (node.text || content.length) throw new LynxError(`<${node.tag}> cannot contain text or child elements.`, { code: "LNX517", line: node.line }); return `<${node.tag}${attrs}>`; }
@@ -652,9 +656,9 @@
     }).join(" ");
   }
 
-  function compileValueExpression(value) {
+  function compileValueExpression(value, css = false) {
     const trimmed = value.trim(); if (!trimmed) return '""'; const expression = trimmed.match(/^\{([\s\S]+)\}$/); if (expression) return `(${expression[1]})`;
-    const unquoted = stripQuotes(trimmed); if (unquoted !== trimmed || /^['"`]/.test(trimmed)) return compileRawString(unquoted);
+    const unquoted = stripQuotes(trimmed); if (unquoted !== trimmed || /^['"`]/.test(trimmed)) return compileRawString(unquoted, css);
     if (["true", "false", "null", "undefined"].includes(trimmed) || /^-?\d+(?:\.\d+)?$/.test(trimmed)) return trimmed;
     return JSON.stringify(trimmed);
   }
@@ -711,8 +715,8 @@
     }
     return -1;
   }
-  function compileRawString(text) {
-    let output = ""; for (const part of splitInterpolation(text) || [{ type: "text", value: text }]) output += part.type === "text" ? escapeTemplate(part.value) : `\${String(${part.value} ?? "")}`;
+  function compileRawString(text, css = false) {
+    let output = ""; for (const part of splitInterpolation(text) || [{ type: "text", value: text }]) output += part.type === "text" ? escapeTemplate(part.value) : css ? `\${__cssPart(${part.value})}` : `\${String(${part.value} ?? "")}`;
     return `\`${output}\``;
   }
 
