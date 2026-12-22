@@ -92,7 +92,7 @@ By owner direction (2026-12-17, recorded on TheCodingKnyghtX/LYNX#19 and TheCodi
 
 ## Current priorities
 
-`LYNX-Project-Roadmap.md` is the authority for release order and scope. Every release plans an engine half and a small experience half that a beginner notices (proposed; owner confirmation pending on TheCodingKnyghtX/LYNX#25). Prefer experience work that ships on its own; record any dependency on engine work. Experience work never delays security or engine quality gates. Ship each feature with its diagnostics, docs and tests, and record the first-15-minutes beginner journey each release. In short:
+`LYNX-Project-Roadmap.md` is the authority for release order and scope. Every release plans an engine half and a small experience half that a beginner notices (confirmed by the owner on TheCodingKnyghtX/LYNX#25, 2026-12-22). Prefer experience work that ships on its own; record any dependency on engine work. Experience work never delays security or engine quality gates. Ship each feature with its diagnostics, docs and tests, and record the first-15-minutes beginner journey each release. In short:
 
 ### Now: 0.3.2 security hardening checkpoint (prospective, not yet tagged)
 
