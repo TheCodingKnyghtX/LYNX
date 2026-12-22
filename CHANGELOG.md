@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Documentation
+
+- New `skills/lynx/` folder: an Agent Skill that teaches AI assistants to write LYNX, with a check-and-fix loop, a complete example page, traps that compile without an error, and an error table in `references/errors.md`. Its samples are checked by `test/docs-samples.js`.
+
 ### Studio
 
 - LYNX Studio is published to GitHub Pages at https://thecodingknyghtx.github.io/LYNX/ from `main` by a new workflow, `.github/workflows/pages.yml`. It runs the test suite, builds Studio, and deploys it (#18, step 1).

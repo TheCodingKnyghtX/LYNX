@@ -44,4 +44,7 @@ for (let index = start; index < end; index++) {
   if (problem) process.send({ type: "fail", index, problem, input });
   process.send({ type: "done", index });
 }
-process.exit(0);
+// process.send is asynchronous, so exiting at once can drop queued messages
+// and the parent then counts too few finished inputs. Messages are delivered
+// in order, so exit only once this last one has been sent.
+process.send({ type: "end" }, () => process.exit(0));
