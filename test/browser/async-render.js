@@ -56,8 +56,18 @@ view:
     }
     await page.waitForTimeout(200);
     assert.deepStrictEqual(errors, [], "the page should run without errors or unhandled rejections");
+
+    // A rejected async timer callback has no caller to catch it, so LYNX reports it.
+    const failing = LYNX.compile('page "Timer"\nstate n = 0\nready:\n  setTimeout(async () => { n = 1; throw new Error("timer failed") }, 0)\nview:\n  p#n: "{n}"', { generatorComment: false });
+    await page.route("http://lynx.test/timer", route => route.fulfill({ contentType: "text/html", body: failing }));
+    const consoleErrors = [];
+    page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
+    await page.goto("http://lynx.test/timer");
+    await page.waitForFunction(() => document.getElementById("lynx-runtime-error")?.textContent.includes("timer failed"), null, { timeout: 3000 });
+    assert.strictEqual(await page.textContent("#n"), "1", "the timer's state change should still render");
+    assert(consoleErrors.some(text => text.includes("LYNX runtime error")), "the rejection should be logged");
   } finally {
     await browser.close();
   }
-  console.log("Async rerender tests passed: setTimeout, setInterval, requestAnimationFrame, fetch with then, catch and await, and no unhandled rejection for a caught failure.");
+  console.log("Async rerender tests passed: setTimeout, setInterval, requestAnimationFrame, fetch with then, catch and await, no unhandled rejection for a caught failure, and a reported error for a failing async timer.");
 })().catch(error => { console.error(error); process.exit(1); });

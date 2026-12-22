@@ -546,15 +546,17 @@
   // State changed in a timer or fetch callback redraws the page (#36). These
   // function declarations shadow the browser's versions for LYNX code only, and
   // are hoisted so state initializers can use them. Each callback queues a
-  // render when it finishes, and again when a promise it returns settles. The
-  // watcher handles both outcomes on its own branch, so a rejection the app
-  // catches downstream is not reported as unhandled; the app still gets result.
-  function __afterAsync(fn) { if (typeof fn !== "function") return fn; return function (...args) { let result; try { result = fn.apply(this, args); } finally { __queueRender(); } if (result && typeof result.then === "function") result.then(__queueRender, __queueRender); return result; }; }
+  // render when it finishes, and again when a promise it returns settles. In a
+  // promise chain the watcher handles both outcomes on its own branch, so a
+  // rejection the app catches downstream is not reported as unhandled. Timers
+  // drop the callback's result, so there a rejection goes to the error report,
+  // after the render (which clears the error panel) has run.
+  function __afterAsync(fn, reportRejection = false) { if (typeof fn !== "function") return fn; return function (...args) { let result; try { result = fn.apply(this, args); } finally { __queueRender(); } if (result && typeof result.then === "function") result.then(__queueRender, error => { __queueRender(); if (reportRejection) queueMicrotask(() => __report(error)); }); return result; }; }
   function __track(promise) { return { then(onFulfilled, onRejected) { return __track(promise.then(__afterAsync(onFulfilled), __afterAsync(onRejected))); }, catch(onRejected) { return this.then(undefined, onRejected); }, finally(onFinally) { return __track(promise.finally(__afterAsync(onFinally))); } }; }
   function __trackResponse(response) { if (response && typeof response === "object") for (const name of ["json", "text", "blob", "arrayBuffer", "formData", "bytes"]) { const original = response[name]; if (typeof original === "function") { try { Object.defineProperty(response, name, { configurable: true, value: (...args) => __track(original.apply(response, args)) }); } catch (_) {} } } return response; }
-  function setTimeout(callback, ...rest) { return window.setTimeout(__afterAsync(callback), ...rest); }
-  function setInterval(callback, ...rest) { return window.setInterval(__afterAsync(callback), ...rest); }
-  function requestAnimationFrame(callback) { return window.requestAnimationFrame(__afterAsync(callback)); }
+  function setTimeout(callback, ...rest) { return window.setTimeout(__afterAsync(callback, true), ...rest); }
+  function setInterval(callback, ...rest) { return window.setInterval(__afterAsync(callback, true), ...rest); }
+  function requestAnimationFrame(callback) { return window.requestAnimationFrame(__afterAsync(callback, true)); }
   function fetch(...args) { return __track(window.fetch(...args).then(__trackResponse)); }
   const __root = document.getElementById("lynx-root");
   ${states}
