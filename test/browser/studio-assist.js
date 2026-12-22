@@ -88,6 +88,15 @@ const caret = page => page.$eval("#source", s => s.selectionStart);
       }
       await page.click("#run");
       assert.strictEqual(await page.$eval("#compileStatus", el => el.textContent), "Compiled successfully", "after the three fixes the page compiles cleanly");
+      // A Fix from an older check is refused once the code changed (Auto-run off).
+      await page.uncheck("#autoRun");
+      await setSource(page, 'page "Test"\nstate vale = ""\nview:\n  field:\n    bind value: value\n');
+      await page.click("#run"); await page.click("[data-tab=diagnostics]");
+      const stale = await page.waitForSelector(".diag-fix");
+      await page.evaluate(() => { const s = document.getElementById("source"); s.value = s.value.replace("bind value: value", "bind value: vale"); s.dispatchEvent(new Event("input")); });
+      await stale.click();
+      assert((await value(page)).includes("    bind value: vale\n"), "a stale Fix leaves hand-fixed code alone");
+      await page.check("#autoRun");
       assert.deepStrictEqual(errors, []);
       await page.close();
     }

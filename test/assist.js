@@ -59,8 +59,10 @@ assert.strictEqual(LYNX.validate('page "a"\nview:\n  button: "x"\n    on click:\
 // A stale fix (the word moved or changed) is refused, not misapplied.
 assert.strictEqual(A.applyFix("state x = 1", { line: 1, column: 1, find: "stat", replace: "state" }), null);
 assert.strictEqual(A.applyFix("a\nb", { line: 9, column: 1, find: "a", replace: "b" }), null);
-const moved = A.applyFix('  x buton: "a"', { line: 1, column: 3, find: "buton", replace: "button" });
-assert.strictEqual(moved.text, '  x button: "a"', "a fix finds its word on the line when the column moved");
+assert.strictEqual(A.applyFix('  x buton: "a"', { line: 1, column: 3, find: "buton", replace: "button" }), null, "a fix whose column no longer matches is refused");
+assert.strictEqual(A.applyFix('  x buton: "a"', { line: 1, find: "buton", replace: "button" }).text, '  x button: "a"', "without a column, the word is found on the line");
+// Already fixed by hand: the old fix must not touch the other "value" on the line.
+assert.strictEqual(A.applyFix("    bind value: vale", { line: 1, column: 17, find: "value", replace: "vale" }), null);
 // vocabulary() returns copies.
 const vocab = LYNX.vocabulary(); vocab.topLevel.push("oops");
 assert(!LYNX.vocabulary().topLevel.includes("oops"));

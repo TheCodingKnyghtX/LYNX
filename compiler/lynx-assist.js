@@ -284,7 +284,8 @@
     const text = lines[index];
     let at = fix.column ? fix.column - 1 : -1;
     const whole = i => text.slice(i, i + fix.find.length) === fix.find && !/[\w$-]/.test(text[i - 1] || "") && !/[\w$-]/.test(text[i + fix.find.length] || "");
-    if (at < 0 || !whole(at)) at = findWhole(text, fix.find);
+    // A fix that names a column must match there exactly; otherwise the code changed since it was made.
+    if (fix.column) { if (!whole(at)) return null; } else at = findWhole(text, fix.find);
     if (at < 0) return null;
     lines[index] = text.slice(0, at) + fix.replace + text.slice(at + fix.find.length);
     let offset = 0; for (let i = 0; i < index; i += 1) offset += lines[i].length + 1;
