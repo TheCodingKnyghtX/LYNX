@@ -163,6 +163,24 @@ assert.strictEqual(A.newlineIndent('view:\n  text: "a:', 17), "  ", "a colon ins
 assert.strictEqual(A.newlineIndent("// note:", 8), "");
 // Robustness: every position of every example gives a result or null, never an exception.
 const fs = require("fs"); const path = require("path");
+// Element suggestions: common HTML first, rare SVG/MathML/old tags last; SVG parts rank first inside svg:.
+{
+  const labels = src => A.complete(src, src.length).items.map(i => i.label);
+  const order = (list, earlier, later) => assert(list.indexOf(earlier) >= 0 && list.indexOf(later) > list.indexOf(earlier), `${earlier} before ${later}: ${list.slice(0, 8).join(" ")}`);
+  const sec = labels('page "a"\nview:\n  sec');
+  assert.strictEqual(sec[0], "section");
+  order(sec, "select", "fespecularlighting"); order(sec, "search", "semantics");
+  const inp = labels('page "a"\nview:\n  inp');
+  assert.deepStrictEqual(inp.slice(0, 2), ["input", "fedisplacementmap"]);
+  const ma = labels('page "a"\nview:\n  ma');
+  order(ma, "main", "mask"); order(ma, "map", "mask");
+  const svgCi = labels('page "a"\nview:\n  svg:\n    ci');
+  assert.strictEqual(svgCi[0], "circle", "SVG parts rank first inside svg:");
+  const outCi = labels('page "a"\nview:\n  ci');
+  order(outCi, "cite", "circle");
+  { const t = 'page "a"\nview:\n  svg:\n    ci'; assert.strictEqual(A.complete(t, t.length).items[0].detail, "SVG"); }
+}
+
 for (const file of fs.readdirSync(path.join(__dirname, "../examples")).filter(f => f.endsWith(".lynx"))) {
   const text = fs.readFileSync(path.join(__dirname, "../examples", file), "utf8");
   for (let i = 0; i <= text.length; i += 1) { const r = A.complete(text, i); if (r) assert(r.from <= i && r.to >= i && r.items.length, `${file}@${i}`); A.complete(text, i, { force: true }); }
