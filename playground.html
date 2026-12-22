@@ -1324,8 +1324,11 @@ view:
   // Apply a chosen suggestion. Returns { text, cursor } plus the replaced range and the text put there.
   function accept(source, completion, chosen) {
     let insert = chosen.insert;
-    // Don't double a colon that is already there, as in "bu|tton: ..." -> "button: ...".
-    if (/:\s?$/.test(insert) && !insert.includes("\n") && /^\s*:/.test(source.slice(completion.to))) insert = insert.replace(/:\s?$/, "");
+    // When completing a word that is already followed by its colon or call, insert only the name:
+    // "bu|tton: ..." -> "button: ...", "Ca|rd:" keeps its props, "ad|d(1)" keeps its arguments.
+    const rest = source.slice(completion.to);
+    if (/^\s*:/.test(rest) && insert.includes(":")) insert = insert.slice(0, insert.indexOf(":")).trimEnd();
+    else if (/^\s*\(/.test(rest) && insert.includes("(")) insert = insert.slice(0, insert.indexOf("("));
     const text = source.slice(0, completion.from) + insert + source.slice(completion.to);
     const cursor = completion.from + (chosen.cursor == null || chosen.cursor > insert.length ? insert.length : chosen.cursor);
     return { text, cursor, insert, from: completion.from, to: completion.to };

@@ -118,6 +118,16 @@ assert.deepStrictEqual(labels(BASE + 'view:\n  text: "{user.na|'), [], "properti
   const mid = BASE + 'view:\n  butt: "x"'; const at = mid.indexOf("butt") + 2;
   const r2 = A.complete(mid, at); const d2 = A.accept(mid, r2, r2.items[0]);
   assert(d2.text.endsWith('view:\n  button: "x"'), "an existing colon isn't doubled: " + d2.text.slice(-20));
+  // Completing an existing use keeps what follows it (Codex review on PR 41).
+  const use = BASE + 'view:\n  Card:\n    prop title: "Existing"'; const at2 = use.indexOf("Card:\n    prop") + 2;
+  const r4 = A.complete(use, at2); const d4 = A.accept(use, r4, r4.items.find(i => i.label === "Card"));
+  assert.strictEqual(d4.text, use, "an existing component use isn't given a second set of props");
+  const call = BASE + 'view:\n  button: "x"\n    on click:\n      add(1)'; const at3 = call.lastIndexOf("add(1)") + 2;
+  const r5 = A.complete(call, at3); const d5 = A.accept(call, r5, r5.items.find(i => i.label === "add"));
+  assert(d5.text.endsWith("      add(1)"), "an existing call keeps its arguments: " + d5.text.slice(-12));
+  const expr = BASE + 'view:\n  text: "{ad(2)}"'; const at4 = expr.indexOf("ad(2)") + 2;
+  const r6 = A.complete(expr, at4); const d6 = A.accept(expr, r6, r6.items.find(i => i.label === "add"));
+  assert(d6.text.endsWith('{add(2)}"'), "calls inside {} keep their arguments too");
   const top = "sta"; const r3 = A.complete(top, 3); const d3 = A.accept(top, r3, r3.items[0]);
   assert.strictEqual(d3.text, "state  = "); assert.strictEqual(d3.cursor, 6, "caret lands where the name goes");
 }
