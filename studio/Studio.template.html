@@ -2,12 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e131e">
 <title>LYNX Studio __LYNX_VERSION__</title>
 <style>
 :root { color-scheme: dark; --bg:#080b13; --panel:#111725; --panel2:#171f31; --line:#2a344a; --text:#e8edf7; --muted:#9da9bd; --brand:#8b7cff; --brand2:#5de4c7; --danger:#ff7f96; --warn:#ffcc66; --shadow:0 18px 55px rgba(0,0,0,.35); }
 * { box-sizing:border-box; }
 html, body { height:100%; }
+@supports (height:100dvh) { html, body { height:100dvh; } }
 body { margin:0; overflow:hidden; color:var(--text); background:var(--bg); font:14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 button, select, input { font:inherit; }
 button, select { border:1px solid var(--line); border-radius:.55rem; color:var(--text); background:#171e2d; }
@@ -19,7 +21,7 @@ button.icon { min-width:2.2rem; padding:.45rem; }
 select { padding:.46rem 1.8rem .46rem .65rem; }
 input[type="checkbox"] { accent-color:var(--brand); }
 kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; border-radius:.3rem; color:#cbd4e5; background:#141a27; font:11px ui-monospace,monospace; }
-.app { display:grid; grid-template-rows:auto auto 1fr auto; height:100%; }
+.app { display:grid; grid-template-rows:auto auto 1fr auto; height:100%; padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .topbar { display:flex; align-items:center; gap:.65rem; min-height:54px; padding:.55rem .8rem; border-bottom:1px solid var(--line); background:rgba(14,19,30,.96); }
 .brand { display:flex; align-items:center; gap:.55rem; margin-right:.35rem; font-weight:800; letter-spacing:.03em; white-space:nowrap; }
 .logo { display:grid; place-items:center; width:30px; height:30px; border-radius:.7rem; color:#080b13; background:linear-gradient(135deg,var(--brand2),#9cf1ff); font-weight:950; }
@@ -27,6 +29,7 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
 .toolbar-group { display:flex; align-items:center; gap:.4rem; }
 .spacer { flex:1; }
 .mobile-hide { display:flex; }
+.view-switch { display:none; }
 .subbar { display:flex; align-items:center; gap:.75rem; min-height:40px; padding:.35rem .8rem; border-bottom:1px solid var(--line); color:var(--muted); background:#0d121e; }
 .subbar label { display:flex; align-items:center; gap:.35rem; }
 .workspace { display:grid; grid-template-columns:minmax(330px, 1fr) minmax(360px, 1.15fr); min-height:0; }
@@ -82,8 +85,29 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
 .topbar, .subbar, .tabs { overflow-x:auto; scrollbar-width:thin; }
 .toolbar-group, .topbar button, .subbar button { flex:0 0 auto; }
+.tabs button, .subbar label, .subbar span { white-space:nowrap; }
 @media (max-width:600px) { .topbar { gap:.35rem; padding:.4rem; } .topbar button { padding:.42rem .55rem; } .subbar { gap:.45rem; } .statusbar span:nth-last-child(-n+2) { display:none; } }
-@media (max-width:820px) { .workspace { grid-template-columns:1fr; grid-template-rows:1fr 1fr; } .editor-pane { border-right:0; border-bottom:1px solid var(--line); } .mobile-hide { display:none; } .brand span:not(.version) { display:none; } }
+/* Phones and small tablets (portrait, or landscape with little height): show one pane at a time. */
+@media (max-width:820px), (max-height:520px) and (pointer:coarse) {
+  .brand span:not(.version) { display:none; }
+  .brand .version { display:none; }
+  .view-switch { display:flex; flex:0 0 auto; border:1px solid var(--line); border-radius:.6rem; overflow:hidden; }
+  .view-switch button { border:0; border-radius:0; padding:.42rem .7rem; background:transparent; color:var(--muted); }
+  .view-switch button[aria-pressed="true"] { color:white; background:#26304a; box-shadow:inset 0 -2px var(--brand2); }
+  .topbar .brand { order:0; margin-right:0; } .topbar .view-switch { order:1; } .topbar #run { order:2; } .topbar > :not(.brand):not(.view-switch):not(#run) { order:3; }
+  .topbar .spacer { display:none; }
+  #run kbd { display:none; }
+  .size-group, #focusPreview, .subbar > span:first-of-type { display:none; }
+  #previewStatus { max-width:9rem; overflow:hidden; text-overflow:ellipsis; }
+  .workspace { grid-template-columns:1fr; grid-template-rows:1fr; }
+  .editor-pane { border-right:0; }
+  .app:not(.show-output) .output-pane, .app.show-output .editor-pane { display:none; }
+  .preview-shell { padding:8px; }
+  .preview-overlay { inset:8px; }
+  .docs-results { top:108px; max-height:calc(100% - 108px); }
+}
+@media (pointer:coarse) { button, select { min-height:2.5rem; } .tabs button { min-height:0; } #source, .line-numbers { font-size:14px; } }
+@media (max-height:520px) and (pointer:coarse) { .statusbar { display:none; } .app { grid-template-rows:auto auto 1fr; } .topbar { min-height:0; padding:.3rem .5rem; } .subbar { min-height:0; padding:.2rem .5rem; } .pane-head, .tabs { min-height:34px; } }
 
 .docs-panel { overflow:hidden; background:#101624; }
 .docs-shell { display:grid; grid-template-rows:auto 1fr; width:100%; height:100%; min-height:0; }
@@ -130,13 +154,14 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
 <div class="app">
   <header class="topbar">
     <div class="brand"><span class="logo">L</span><span>LYNX Studio</span><span class="version">__LYNX_VERSION__</span></div>
+    <div class="view-switch" role="group" aria-label="Show code or output"><button id="showCode" type="button" aria-pressed="true">Code</button><button id="showOutput" type="button" aria-pressed="false">Output</button></div>
     <div class="toolbar-group">
       <button id="newFile" title="New file">New</button>
       <button id="openFile" title="Open a .lynx file">Open</button>
       <button id="saveSource" title="Save LYNX source (Ctrl/Cmd+S)">Save .lynx</button>
       <input id="fileInput" class="sr-only" type="file" accept=".lynx,.txt,text/plain">
     </div>
-    <div class="toolbar-group mobile-hide">
+    <div class="toolbar-group">
       <select id="exampleSelect" aria-label="Load example"></select>
       <select id="snippetSelect" aria-label="Insert snippet">
         <option value="">Insert snippet…</option>
@@ -152,7 +177,7 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
   <div class="subbar">
     <label><input id="autoRun" type="checkbox" checked> Auto-run</label>
     <span>Preview:</span>
-    <div class="toolbar-group"><button class="size active" data-size="desktop">Desktop</button><button class="size" data-size="tablet">Tablet</button><button class="size" data-size="mobile">Mobile</button></div>
+    <div class="toolbar-group size-group"><button class="size active" data-size="desktop">Desktop</button><button class="size" data-size="tablet">Tablet</button><button class="size" data-size="mobile">Mobile</button></div>
     <button id="reloadPreview" title="Restart the current compiled preview">Reload preview</button>
     <button id="focusPreview" title="Move keyboard focus into the preview">Focus preview</button>
     <button id="openPreview" title="Open the compiled page in a new browser tab">Open in tab</button>
@@ -163,7 +188,7 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
   <main class="workspace">
     <section class="pane editor-pane">
       <div class="pane-head"><span class="pane-title">LYNX source</span><span class="spacer"></span><span id="sourceStats" style="padding-right:.8rem;color:#718099;font-size:12px"></span></div>
-      <div class="editor-wrap"><div id="lineNumbers" class="line-numbers" aria-hidden="true">1</div><textarea id="source" spellcheck="false" aria-label="LYNX source editor"></textarea></div>
+      <div class="editor-wrap"><div id="lineNumbers" class="line-numbers" aria-hidden="true">1</div><textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="enter" aria-label="LYNX source editor"></textarea></div>
     </section>
     <section class="pane output-pane">
       <nav class="tabs" aria-label="Output panels">
@@ -263,7 +288,9 @@ view:
   function diagnosticFromError(error) { return error && error.toDiagnostic ? error.toDiagnostic() : { severity:"error", code:"LNX999", message:error && error.message ? error.message : String(error), line:1, column:1, hint:null }; }
   function showDiagnostics(items) { latestDiagnostics=items; $("diagCount").textContent=String(items.length); diagnosticsPanel.innerHTML=""; if (!items.length) { diagnosticsPanel.innerHTML='<div class="empty"><div><strong>No compiler diagnostics</strong><br>The source compiled successfully.</div></div>'; return; } items.forEach(item=>{ const button=document.createElement("button"); button.className="diag "+(item.severity==="warning"?"warning":"error"); button.innerHTML=`<strong>${escapeHtml(item.code || "LYNX")}</strong> ${escapeHtml(item.message)}<small>Line ${item.line || 1}, column ${item.column || 1}${item.hint ? " · "+escapeHtml(item.hint) : ""}</small>`; button.addEventListener("click",()=>goTo(item.line||1,item.column||1)); diagnosticsPanel.appendChild(button); }); }
   function escapeHtml(value) { return String(value).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch])); }
-  function goTo(line, column) { const rows=source.value.split("\n"); let index=0; for(let i=0;i<line-1&&i<rows.length;i++) index+=rows[i].length+1; index+=Math.max(0,column-1); source.focus(); source.setSelectionRange(Math.min(index,source.value.length),Math.min(index,source.value.length)); updateEditorChrome(); }
+  const phoneLayout = window.matchMedia ? window.matchMedia("(max-width:820px), (max-height:520px) and (pointer:coarse)") : { matches:false };
+  function showView(name) { const output=name==="output"; document.querySelector(".app").classList.toggle("show-output",output); $("showCode").setAttribute("aria-pressed",String(!output)); $("showOutput").setAttribute("aria-pressed",String(output)); }
+  function goTo(line, column) { showView("code"); const rows=source.value.split("\n"); let index=0; for(let i=0;i<line-1&&i<rows.length;i++) index+=rows[i].length+1; index+=Math.max(0,column-1); source.focus(); source.setSelectionRange(Math.min(index,source.value.length),Math.min(index,source.value.length)); updateEditorChrome(); }
   function setPreviewState(kind,message) { const overlay=$("previewOverlay"); overlay.className="preview-overlay "+kind; overlay.innerHTML=`<div><span class="spinner" aria-hidden="true"></span><strong>${escapeHtml(message)}</strong></div>`; overlay.hidden=kind==="ready"; $("previewStatus").textContent=message; $("previewStatus").className=kind==="error"?"status-bad":kind==="ready"?"status-good":""; }
   function clearRuntime() { runtimeCount=0; $("runtimeCount").textContent="0"; runtimePanel.innerHTML='<div class="empty"><div><strong>No runtime messages</strong><br>Console output and preview errors appear here.</div></div>'; }
   function addRuntime(level,message,detail) { if (!runtimeCount) runtimePanel.innerHTML=""; runtimeCount++; $("runtimeCount").textContent=String(runtimeCount); const row=document.createElement("div"); row.className="runtime-entry "+(level||"log"); const time=new Date().toLocaleTimeString(); row.innerHTML=`<strong>${escapeHtml((level||"log").toUpperCase())}</strong><span>${escapeHtml(message)}</span><small>${escapeHtml(time)}</small>${detail?`<pre>${escapeHtml(detail)}</pre>`:""}`; runtimePanel.appendChild(row); runtimePanel.scrollTop=runtimePanel.scrollHeight; }
@@ -280,7 +307,7 @@ view:
   }
   function run({manual=true,showPreview=true}={}) { clearTimeout(runTimer); try { const result=LYNX.compileDetailed(source.value); latestHtml=result.html; compiledSource=source.value; htmlOutput.textContent=latestHtml; showDiagnostics(result.warnings); if(showPreview) displayPreview(latestHtml); $("compileStatus").textContent=result.warnings.length ? `Compiled with ${result.warnings.length} warning(s)` : "Compiled successfully"; $("compileStatus").className="status-good"; safeStorageSet(STORAGE_KEY,source.value); return true; } catch(error) { latestHtml=""; compiledSource=""; const diag=diagnosticFromError(error); showDiagnostics([diag]); htmlOutput.textContent=`Compilation failed\n\n${diag.code}: ${diag.message}\nLine ${diag.line||1}, column ${diag.column||1}${diag.hint?`\nHint: ${diag.hint}`:""}`; $("compileStatus").textContent=`${diag.code}: compile failed`; $("compileStatus").className="status-bad"; if(showPreview) displayPreview(errorPreview(diag),"compile-error"); if(manual) activateTab("diagnostics"); return false; } }
   function scheduleRun() { safeStorageSet(STORAGE_KEY,source.value); setDirty(true); if (!$("autoRun").checked) { $("compileStatus").textContent="Source changed — run to update preview"; $("compileStatus").className=""; setPreviewState("warning","Preview is out of date"); return; } clearTimeout(runTimer); runTimer=setTimeout(()=>run({manual:false}),450); }
-  function activateTab(name) { document.querySelectorAll(".tab").forEach(el=>el.classList.toggle("active",el.dataset.tab===name)); document.querySelectorAll(".panel").forEach(el=>el.classList.remove("active")); const panel=$(name+"Panel"); if(panel) panel.classList.add("active"); }
+  function activateTab(name) { showView("output"); document.querySelectorAll(".tab").forEach(el=>el.classList.toggle("active",el.dataset.tab===name)); document.querySelectorAll(".panel").forEach(el=>el.classList.remove("active")); const panel=$(name+"Panel"); if(panel) panel.classList.add("active"); }
   function download(name, content, type) { const blob=new Blob([content],{type}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
   function insertText(text) { const start=source.selectionStart,end=source.selectionEnd; source.setRangeText(text,start,end,"end"); source.focus(); updateEditorChrome(); scheduleRun(); }
   function loadExample(key) { if (!EXAMPLES[key]) return; if(isDirty && source.value.trim() && !confirm("Load this example and replace the current unsaved editor contents?")) return; source.value=EXAMPLES[key].source; setFilename(key+".lynx"); setDirty(true); updateEditorChrome(); run(); toast(`Loaded ${EXAMPLES[key].name}`); }
@@ -288,7 +315,9 @@ view:
   const exampleSelect=$("exampleSelect"); exampleSelect.innerHTML='<option value="">Load example…</option>'+Object.entries(EXAMPLES).map(([key,x])=>`<option value="${key}">${escapeHtml(x.name)}</option>`).join("");
   exampleSelect.addEventListener("change",()=>{ if(exampleSelect.value) loadExample(exampleSelect.value); exampleSelect.value=""; });
   $("snippetSelect").addEventListener("change",event=>{ if(event.target.value) insertText(snippets[event.target.value]); event.target.value=""; });
-  $("run").addEventListener("click",()=>run({manual:true}));
+  $("run").addEventListener("click",()=>{ run({manual:true}); if(phoneLayout.matches) showView("output"); });
+  $("showCode").addEventListener("click",()=>showView("code"));
+  $("showOutput").addEventListener("click",()=>showView("output"));
   $("reloadPreview").addEventListener("click",()=>{ if(ensureCompiled()){displayPreview(latestHtml);activateTab("preview");} });
   $("focusPreview").addEventListener("click",()=>{ activateTab("preview"); try { preview.contentWindow.focus(); $("previewStatus").textContent="Preview focused — press a key"; $("previewStatus").className="status-good"; } catch(error) { addRuntime("warn","Studio could not focus the preview.",error.message); } });
   $("openPreview").addEventListener("click",()=>{ if(!ensureCompiled())return; const url=URL.createObjectURL(new Blob([latestHtml],{type:"text/html;charset=utf-8"})); const a=document.createElement("a"); a.href=url; a.target="_blank"; a.rel="noopener noreferrer"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000); });
