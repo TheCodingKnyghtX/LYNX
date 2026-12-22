@@ -131,7 +131,7 @@ Important sources include:
 
 - `SPEC.md`: intended implemented language contract
 - `test/`: executable compatibility and regression contracts
-- `compiler/lynx.js`: current compiler behavior
+- `compiler/src/`: current compiler behavior (bundled into the generated `compiler/lynx.js`)
 - `studio/Studio.template.html`: authoritative Studio source
 - `README.md`: public introduction and tutorial
 - `PLUGIN-GUIDE.md`: current plugin authoring contract

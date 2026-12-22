@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Compiler structure (0.4.0)
+
+- The compiler source now lives in `compiler/src/`, one module per stage, and `npm run build:compiler` bundles it into the single `compiler/lynx.js` that the CLI, Studio and `<script>` users load. The bundle still works the same way everywhere: same API, same output, byte for byte. This first step moves the tokenizer (stage 1) and the shared diagnostics (`LynxError`, `errorAt`, `warningAt`) into their own files, each with a written contract and tests in `test/stages.js`. CI fails if `compiler/lynx.js` is out of date with its source.
+
 ### Editor help (planned for 0.4.0)
 
 - Studio has autocomplete. As you type it suggests what fits at the cursor: top-level keywords, elements and aliases, your own components (with their required props filled in), events after `on`, modifiers after `.`, `bind` properties, attributes after `@`, classes from your styles, CSS properties, built-in actions, and your state, computed and action names inside `{ }` and `on` blocks. On a computer a menu opens at the cursor (arrow keys, Enter or Tab to insert, Esc to close, Ctrl+Space or Option/Alt+Esc to open it). On a phone the suggestions are a row of tappable chips just above the keyboard.

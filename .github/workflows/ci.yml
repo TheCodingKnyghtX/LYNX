@@ -40,6 +40,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check the compiler bundle matches its source
+        run: npm run check:compiler
+
       - name: Run test suite
         run: npm test
 
