@@ -10,6 +10,10 @@ LYNX must preserve a clear path to ordinary HTML, CSS, JavaScript, and browser A
 
 The project is an experimental prototype. The latest release is `v0.3.1`; hardening work for 0.3.2 is merged on `main` but not yet released. The immediate goal is a trustworthy, well-tested core, not rapid feature accumulation. `LYNX-Project-Roadmap.md` holds the current release order.
 
+## Writing LYNX source
+
+Before writing or fixing `.lynx` files, read [skills/lynx/SKILL.md](skills/lynx/SKILL.md). It follows the Agent Skills format, so it can also be copied into another tool's skills folder.
+
 ## Product authority
 
 The project owner is the final authority for:

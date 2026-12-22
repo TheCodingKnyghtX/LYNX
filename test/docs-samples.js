@@ -12,7 +12,9 @@ const documents = [
   "LANGUAGE-GUIDE.md",
   "SPEC.md",
   "CODE-HELP-GUIDE.md",
-  "PLUGIN-GUIDE.md"
+  "PLUGIN-GUIDE.md",
+  "skills/lynx/SKILL.md",
+  "skills/lynx/references/errors.md"
 ];
 
 const indent = (source, width) => source.split("\n").map(line => line ? " ".repeat(width) + line : line).join("\n");
