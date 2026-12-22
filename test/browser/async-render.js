@@ -12,6 +12,7 @@ state ticks = 0
 state failed = "no"
 state frame = "waiting"
 state late = "waiting"
+state parsed = "waiting"
 state early = fetch("/data.json").then(r => r.json()).then(d => { early = d.length })
 ready:
   setTimeout(() => { late = "changed" }, 20)
@@ -20,6 +21,7 @@ ready:
   const id = setInterval(() => { ticks += 1; if (ticks === 3) clearInterval(id) }, 10)
   fetch("/missing").then(r => { if (!r.ok) throw new Error("bad") }).catch(() => { failed = "yes" })
   requestAnimationFrame(() => { frame = "drawn" })
+  fetch("/bad.json").then(r => r.json()).then(() => { parsed = "parsed" }).catch(() => { parsed = "caught" })
 view:
   main:
     p#late: "{late}"
@@ -29,6 +31,7 @@ view:
     p#failed: "{failed}"
     p#frame: "{frame}"
     p#early: "{early}"
+    p#parsed: "{parsed}"
 `;
 
 (async () => {
@@ -41,18 +44,20 @@ view:
     await page.route("http://lynx.test/**", route => {
       const { pathname } = new URL(route.request().url());
       if (pathname === "/") return route.fulfill({ contentType: "text/html", body: html });
+      if (pathname === "/bad.json") return route.fulfill({ contentType: "application/json", body: "{not json" });
       if (pathname === "/data.json") return route.fulfill({ contentType: "application/json", body: "[1,2,3]" });
       return route.fulfill({ status: 404, body: "missing" });
     });
     await page.goto("http://lynx.test/");
-    const expected = { late: "changed", items: "1,2,3", awaited: "1+2+3", ticks: "3", failed: "yes", frame: "drawn", early: "3" };
+    const expected = { late: "changed", items: "1,2,3", awaited: "1+2+3", ticks: "3", failed: "yes", frame: "drawn", early: "3", parsed: "caught" };
     for (const [id, text] of Object.entries(expected)) {
       await page.waitForFunction(([selector, want]) => document.querySelector(selector)?.textContent === want, ["#" + id, text], { timeout: 3000 })
         .catch(async () => assert.fail(`#${id} shows "${await page.textContent("#" + id)}", expected "${text}"`));
     }
-    assert.deepStrictEqual(errors, [], "the page should run without errors");
+    await page.waitForTimeout(200);
+    assert.deepStrictEqual(errors, [], "the page should run without errors or unhandled rejections");
   } finally {
     await browser.close();
   }
-  console.log("Async rerender tests passed: setTimeout, setInterval, requestAnimationFrame, fetch with then, catch and await.");
+  console.log("Async rerender tests passed: setTimeout, setInterval, requestAnimationFrame, fetch with then, catch and await, and no unhandled rejection for a caught failure.");
 })().catch(error => { console.error(error); process.exit(1); });
