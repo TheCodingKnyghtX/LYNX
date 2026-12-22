@@ -1,0 +1,62 @@
+page "Riverside Club Events"
+lang "en"
+
+state events = [{ id: "picnic", name: "Summer picnic", date: "Sat 14 June", spots: 3 }, { id: "quiz", name: "Quiz night", date: "Fri 20 June", spots: 1 }, { id: "walk", name: "River walk", date: "Sun 29 June", spots: 0 }]
+state going = []
+state search = ""
+computed shown = events.filter(e => e.name.toLowerCase().includes(search.toLowerCase()))
+computed summary = going.length === 1 ? "You are going to 1 event" : "You are going to " + going.length + " events"
+
+action rsvp(id):
+  going = going.includes(id) ? going.filter(x => x !== id) : [...going, id]
+
+component SpotsBadge(spots):
+  span: "{spots === 0 ? 'Full' : spots + ' spots left'}"
+    @class: {spots === 0 ? "badge full" : "badge"}
+
+component EventCard(name, date):
+  article.card:
+    h2: "{name}"
+    p: "{date}"
+    slot:
+
+styles:
+  body:
+    margin: 0
+    padding: 2rem
+    font-family: system-ui, sans-serif
+    background: #f5f3ee
+  main:
+    width: min(44rem, 100%)
+    margin: auto
+  .card:
+    padding: 1rem
+    margin-block: 1rem
+    border-radius: .8rem
+    background: white
+  .badge:
+    padding: .2rem .6rem
+    border-radius: 999px
+    background: #dcfce7
+  .full:
+    background: #fee2e2
+
+view:
+  main:
+    title: "Riverside Club Events"
+    p#summary: "{summary}"
+    field#search:
+      @aria-label: "Search events"
+      @placeholder: "Search events"
+      bind value: search
+    each club in shown:
+      EventCard:
+        prop name: "{club.name}"
+        prop date: "{club.date}"
+        SpotsBadge:
+          prop spots: {club.spots}
+        button: "{going.includes(club.id) ? 'Cancel RSVP' : 'RSVP'}"
+          @id: {"rsvp-" + club.id}
+          @disabled: {club.spots === 0 && !going.includes(club.id)}
+          on click:
+            rsvp(club.id)

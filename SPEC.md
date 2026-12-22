@@ -151,6 +151,7 @@ In quoted text, `{expression}` inserts a value. `\{` and `\}` are literal braces
 - Computed declarations are recalculated at the start of every render.
 - The view compiles to a template string assigned to the LYNX root.
 - Event and binding metadata are collected while the template evaluates and attached after insertion. Persistent event/binding state uses source-site identities plus render occurrences rather than temporary array indexes.
+- After a rerender, focus returns to the same logical control: a bound field (with its text selection), else the element with the same event site and occurrence, else the element with the same `id`.
 - State-changing event handlers queue a microtask rerender.
 - Render and event errors are sent to the runtime error boundary.
 
