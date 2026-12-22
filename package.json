@@ -10,7 +10,8 @@
     "test": "node test/test.js && node test/plugins.js && node test/adversarial-regressions.js && node test/cli.js && node test/chess-rules.js && node test/examples-runtime-smoke.js && node test/studio-smoke.js && node test/docs-samples.js && node test/golden.js && node test/plugin-order.js && node test/fuzz.js && node test/security.js",
     "check:examples": "node scripts/check-examples.js",
     "build:examples": "node scripts/build-examples.js",
-    "build:studio": "node scripts/build-studio.js"
+    "build:studio": "node scripts/build-studio.js",
+    "test:browser": "node test/browser/starter-smoke.js && node test/browser/focus.js"
   },
   "keywords": [
     "lynx",
@@ -21,5 +22,8 @@
     "javascript",
     "components"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
 }

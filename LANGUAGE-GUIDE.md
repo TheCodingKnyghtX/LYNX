@@ -733,4 +733,4 @@ LYNX source is executable application source, not passive markup.
 - There is no module/import system, router, server rendering, source map, package manager, static type checker, or test runner for application code.
 - Multi-line expressions and end-of-line comments are not supported.
 - CSS nesting and common at-rules are supported, but LYNX does not provide a complete standards-level CSS parser or validator.
-- Focus and text selection are preserved for bound fields, but rerendering can reset other temporary DOM state.
+- Focus and text selection are preserved for bound fields. A focused button or other control with an `on` event or an `@id` keeps focus too. Rerendering can reset other temporary DOM state.
