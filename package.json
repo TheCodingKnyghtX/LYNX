@@ -7,11 +7,11 @@
     "lynx": "bin/lynx-cli.js"
   },
   "scripts": {
-    "test": "node test/test.js && node test/plugins.js && node test/adversarial-regressions.js && node test/cli.js && node test/chess-rules.js && node test/examples-runtime-smoke.js && node test/studio-smoke.js && node test/docs-samples.js && node test/golden.js && node test/plugin-order.js && node test/fuzz.js && node test/security.js",
+    "test": "node test/test.js && node test/plugins.js && node test/adversarial-regressions.js && node test/cli.js && node test/chess-rules.js && node test/examples-runtime-smoke.js && node test/studio-smoke.js && node test/docs-samples.js && node test/golden.js && node test/diagnostics-doc.js && node test/plugin-order.js && node test/fuzz.js && node test/security.js",
     "check:examples": "node scripts/check-examples.js",
     "build:examples": "node scripts/build-examples.js",
     "build:studio": "node scripts/build-studio.js",
-    "test:browser": "node test/browser/starter-smoke.js && node test/browser/focus.js"
+    "test:browser": "node test/browser/starter-smoke.js && node test/browser/focus.js && node test/browser/studio-phone.js"
   },
   "keywords": [
     "lynx",

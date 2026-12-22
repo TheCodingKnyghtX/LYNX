@@ -47,7 +47,7 @@
       "line": 4,
       "column": 1,
       "endColumn": 1,
-      "hint": null
+      "hint": "Move these steps into the first ready: block."
     },
     "warnings": []
   },
@@ -112,7 +112,7 @@
       "line": 2,
       "column": 1,
       "endColumn": 1,
-      "hint": null
+      "hint": "Keep one page \"Title\" line."
     },
     "warnings": []
   },
@@ -125,7 +125,7 @@
       "line": 3,
       "column": 1,
       "endColumn": 1,
-      "hint": null
+      "hint": "Keep one lang line, such as lang \"en\"."
     },
     "warnings": []
   },
@@ -385,7 +385,7 @@
       "line": 3,
       "column": 1,
       "endColumn": 1,
-      "hint": null
+      "hint": "Put else: directly after an if: block, lined up with it."
     },
     "warnings": []
   },
@@ -398,7 +398,7 @@
       "line": 4,
       "column": 1,
       "endColumn": 1,
-      "hint": null
+      "hint": "Put else if directly after an if: block, lined up with it."
     },
     "warnings": []
   },
@@ -463,7 +463,7 @@
       "line": 7,
       "column": 1,
       "endColumn": 1,
-      "hint": null
+      "hint": "Give each prop once."
     },
     "warnings": []
   },
@@ -489,7 +489,7 @@
       "line": 7,
       "column": 1,
       "endColumn": 1,
-      "hint": null
+      "hint": "Use a separate element for each value you bind."
     },
     "warnings": []
   },
@@ -541,7 +541,7 @@
       "line": 3,
       "column": 1,
       "endColumn": 1,
-      "hint": null
+      "hint": "Indent it under the element it belongs to."
     },
     "warnings": []
   },
@@ -554,7 +554,7 @@
       "line": 3,
       "column": 1,
       "endColumn": 1,
-      "hint": null
+      "hint": "Put the text next to it instead. For an image description, use @alt:."
     },
     "warnings": []
   },
@@ -846,7 +846,7 @@
       "line": 3,
       "column": 1,
       "endColumn": 1,
-      "hint": null
+      "hint": "Remove the extra use line."
     },
     "warnings": []
   },
@@ -859,7 +859,7 @@
       "line": 1,
       "column": 1,
       "endColumn": 1,
-      "hint": null
+      "hint": "Use only one of the plugins that define this alias on this page."
     },
     "warnings": []
   }

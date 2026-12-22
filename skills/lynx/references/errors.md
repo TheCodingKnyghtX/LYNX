@@ -1,6 +1,6 @@
 # Errors and what to write
 
-Search this page for the code, or for a few plain words of the message. The most common come first. `SPEC.md` lists every code; this page covers the ones a newcomer to LYNX hits, with the fix.
+Search this page for the code, or for a few plain words of the message. The most common come first. `docs/diagnostics.md` explains every code with a broken and a fixed example; this page covers the ones a newcomer to LYNX hits, keyed by what the message says.
 
 | Code | Seen | Cause | Write |
 |---|---|---|---|

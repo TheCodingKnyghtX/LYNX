@@ -176,6 +176,8 @@ Errors use codes in these ranges:
 
 A diagnostic can include severity, code, message, line, column, end column, and hint. Warnings collected before a fatal error are preserved.
 
+[`docs/diagnostics.md`](docs/diagnostics.md) explains every code with a broken and a fixed example. `LYNX.diagnosticUrl(code)` returns the link to a code's entry (or `null` for anything that isn't a LYNX code), and the CLI prints it on a `help:` line under each error and warning.
+
 ### Diagnostic codes
 
 | Code | Meaning |

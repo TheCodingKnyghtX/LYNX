@@ -14,7 +14,7 @@ Paths here start at the root of the LYNX repository. Read `CODE-HELP-GUIDE.md` o
 
 1. Write the whole page in one `.lynx` file.
 2. Run `node bin/lynx-cli.js check app.lynx`. It takes well under a second, so run it after each edit. Add `--json` to read the diagnostics as data.
-3. Each error gives a stable code, `line:column` and usually a `hint`. Fix the first error, then run `check` again, since later errors often follow from it. Look the code up in [references/errors.md](references/errors.md) if the hint is not enough.
+3. Each error gives a stable code, `line:column` and usually a `hint`. Fix the first error, then run `check` again, since later errors often follow from it. Look the code up in [references/errors.md](references/errors.md), then in `docs/diagnostics.md`, if the hint is not enough.
 4. Run `node bin/lynx-cli.js format app.lynx --write` to normalize indentation.
 5. Run `node bin/lynx-cli.js build app.lynx -o app.html` and open the page in a browser to check behavior. `check` proves the file compiles, not that the page does what was asked.
 

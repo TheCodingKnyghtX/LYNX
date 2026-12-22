@@ -9,6 +9,7 @@
 ### Studio
 
 - LYNX Studio is published to GitHub Pages at https://thecodingknyghtx.github.io/LYNX/ from `main` by a new workflow, `.github/workflows/pages.yml`. It runs the test suite, builds Studio, and deploys it (#18, step 1).
+- Studio works better on phones. Narrow screens show one pane at a time with a **Code / Output** switch, Run stays visible next to it and opens the output, and tapping a diagnostic jumps back to the code. The example menu is no longer hidden on phones, the phone keyboard no longer auto-capitalizes or autocorrects code, buttons are easier to tap, and the layout fits the visible screen when the browser's address bar shows or hides.
 
 ### Language
 
@@ -50,6 +51,11 @@
 ### Studio
 
 - On first load, Studio now names the default example `component-dashboard.lynx` instead of `untitled.lynx`, matching the Examples menu (#12).
+
+### Documentation
+
+- Added `docs/diagnostics.md`, a reference for every error and warning code, each with a broken and a fixed example that the tests check. The CLI now prints a `help:` link to the code's entry under each error and warning, and `LYNX.diagnosticUrl(code)` returns that link (#14).
+- Added hints to the codes that had none: `LNX103`, `LNX108`, `LNX109`, `LNX503`, `LNX504`, `LNX509`, `LNX511`, `LNX516`, `LNX517`, `LNX705` and `LNX706` (#14).
 
 ## 0.3.1 — 2026-12-17
 
