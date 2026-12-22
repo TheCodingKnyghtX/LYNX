@@ -8,7 +8,7 @@ Develop LYNX into a beginner-friendly, dependable web-development language that 
 
 LYNX must preserve a clear path to ordinary HTML, CSS, JavaScript, and browser APIs. The default output remains portable standalone HTML without a proprietary server or implicit network dependency.
 
-The project is currently an experimental 0.3.1 prototype. The immediate goal is correctness and a verified development baseline, not rapid feature accumulation.
+The project is an experimental prototype. The latest release is `v0.3.1`; hardening work for 0.3.2 is merged on `main` but not yet released. The immediate goal is a trustworthy, well-tested core, not rapid feature accumulation. `LYNX-Project-Roadmap.md` holds the current release order.
 
 ## Product authority
 
@@ -65,34 +65,47 @@ Both agents:
 
 One agent should author a change and the other review it. Do not have both agents independently rewrite the same subsystem.
 
+### Default workflow
+
+By owner direction (2026-12-17, recorded on TheCodingKnyghtX/LYNX#19 and TheCodingKnyghtX/LYNX#25):
+
+- Claude Code is the default author and implementer, including compiler, runtime, CLI and test work.
+- Codex is the default independent reviewer and verifier: it runs the checks, reviews the output, and does adversarial and regression testing.
+- An issue may name a different author or reviewer. State that exception in the issue.
+- Both agents may propose designs.
+- The domain lists above describe each agent's expertise and review focus. They do not give either agent exclusive control of a subsystem.
+- The project owner keeps final authority over syntax, semantics, release scope, publication and RFC acceptance.
+
 ## Current priorities
 
-### Phase 0: Verified baseline
+`LYNX-Project-Roadmap.md` is the authority for release order and scope. Every release plans an engine half and a small experience half that a beginner notices (proposed; owner confirmation pending on TheCodingKnyghtX/LYNX#25). Prefer experience work that ships on its own; record any dependency on engine work. Experience work never delays security or engine quality gates. Ship each feature with its diagnostics, docs and tests, and record the first-15-minutes beginner journey each release. In short:
 
-Before changing behavior:
+### Now: 0.3.2 security hardening checkpoint (prospective, not yet tagged)
 
-1. Preserve the initial imported project or ZIP as an unchanged reference.
-2. Inventory authoritative source files, generated artifacts, examples, tests, documentation, and build scripts.
-3. Run all existing tests and builds unchanged.
-4. Record failures, warnings, environment requirements, and output sizes.
-5. Compile every example.
-6. Smoke-test LYNX Studio and representative generated applications in real browsers when available.
-7. Establish clean-checkout reproducibility and CI.
-8. Open issues for discovered problems instead of mixing unrecorded fixes into the baseline.
+Owner-approved scope (TheCodingKnyghtX/LYNX#25):
 
-### Phase 1: LYNX 0.3.1 correctness release
+- Finish the TheCodingKnyghtX/LYNX#23 and TheCodingKnyghtX/LYNX#24 hardening.
+- Focused regression checks, including a targeted real-browser verification in Chromium of the TheCodingKnyghtX/LYNX#24 fixes.
+- A generated-artifact drift check in CI.
+- Compatibility and migration notes, a known-limitations note, and release preparation.
 
-The first release milestone is documentation and correctness focused:
+Proposed experience half: Studio hosted on GitHub Pages as an installable app (TheCodingKnyghtX/LYNX#18 step 1) and a short first-page guide. It needs the owner to enable Pages and never blocks the security tag; if it isn't ready, it follows the tag.
 
-- Reconcile implementation, tests, `README.md`, `SPEC.md`, plugin documentation, and examples.
-- Add the implemented `use` declaration to the formal grammar.
-- Add the `LNX7xx` plugin-diagnostic family to the specification.
-- Correct stale wording that describes current 0.3 behavior as version 0.2.
-- Audit escaping, generated-script termination, attributes, preview isolation, navigation, plugin loading, and CLI argument handling.
-- Add regression and negative tests for every confirmed issue.
-- Create a conformance structure for valid programs, expected output, expected diagnostics, and runtime behavior.
+Comprehensive automated browser testing and compiler resource budgets are deferred to 0.4.0. Do not call 0.3.2 released until the owner approves and the tag exists.
 
-Do not begin modules, component-local state, a new renderer, or other major features until the baseline and 0.3.1 scope are trustworthy.
+### Next: 0.4.0 core engine (TheCodingKnyghtX/LYNX#19)
+
+No new language syntax. Pin to the released 0.3.2 golden outputs. Add the club-events starter and one real-browser state and focus smoke test in CI before moving compiler code. Then split the compiler by stage in small PRs, keeping plugins before semantic validation and the public API. Proposed experience half: errors that link to the diagnostic reference (TheCodingKnyghtX/LYNX#14), and Studio tabs.
+
+### Later
+
+0.4.5 installable CLI (TheCodingKnyghtX/LYNX#20, TheCodingKnyghtX/LYNX#4; npm publication needs separate owner approval), 0.5.0 modules (accepted RFC 0001), then 0.6 to 1.0 as the roadmap describes. Studio (TheCodingKnyghtX/LYNX#18) is a parallel track.
+
+Do not begin modules, component-local state, a new renderer, or other major features ahead of the roadmap order.
+
+### History
+
+Phase 0 (verified baseline) and Phase 1 (0.3.1 correctness release) are complete: `v0.3.1` was released and TheCodingKnyghtX/LYNX#1 is closed. Their rules still apply: preserve reference snapshots, run existing tests and builds unchanged before changing behavior, and open issues for discovered problems instead of mixing unrecorded fixes into other work.
 
 ## Source-of-truth rules
 
@@ -281,6 +294,11 @@ npm run build:studio
 
 Confirm these commands from the complete clean repository before treating them as authoritative.
 
+Release quality gates, from 0.3.2 onward:
+
+- **Generated-artifact drift check:** after the rebuild steps, tracked files must be unchanged (for example `git diff --exit-code`). A difference means a generated file was not rebuilt from its source, or a build is not deterministic.
+- **Real browsers:** a pull request or release that claims browser behavior names the browsers and versions actually used. For 0.3.2 this is a targeted Chromium verification of the TheCodingKnyghtX/LYNX#24 fixes; automated browser suites in CI arrive in 0.4.0.
+
 Tests should cover:
 
 - Parser success and every changed diagnostic path
@@ -338,7 +356,7 @@ A change is complete only when:
 - Diagnostics are useful for invalid input.
 - Security and compatibility effects are reviewed.
 - Examples and embedded Studio content are synchronized.
-- Generated artifacts have been rebuilt from authoritative sources.
+- Generated artifacts have been rebuilt from authoritative sources, and rebuilding leaves tracked files unchanged.
 - The pull request reports what was and was not validated.
 
 ## Agent handoff format
