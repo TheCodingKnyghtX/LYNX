@@ -120,6 +120,7 @@ Expressions and free-form action statements use JavaScript-compatible syntax. LY
 | `LANGUAGE-GUIDE.md` | The full tutorial: every language feature with examples |
 | `CODE-HELP-GUIDE.md` | A short syntax reference to keep open while coding |
 | `SPEC.md` | The compact grammar, rules, and every diagnostic code |
+| `docs/diagnostics.md` | What each error and warning code means, with a broken and a fixed example |
 | `PLUGIN-GUIDE.md` | Writing and loading trusted plugins |
 | `MIGRATION.md` | Upgrading source between LYNX versions |
 | `DEBUGGING.md` | Lessons from past debugging work and known prototype limits |
