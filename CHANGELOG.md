@@ -5,6 +5,7 @@
 ### Compiler structure (0.4.0)
 
 - The compiler source now lives in `compiler/src/`, one module per stage, and `npm run build:compiler` bundles it into the single `compiler/lynx.js` that the CLI, Studio and `<script>` users load. The bundle still works the same way everywhere: same API, same output, byte for byte. This first step moves the tokenizer (stage 1) and the shared diagnostics (`LynxError`, `errorAt`, `warningAt`) into their own files, each with a written contract and tests in `test/stages.js`. CI fails if `compiler/lynx.js` is out of date with its source.
+- Stage 2, the parser, now lives in `compiler/src/parse.js` with a written contract for the document tree it returns. The language's word lists and element sets moved to `compiler/src/language.js`, and small text helpers to `compiler/src/text.js`. Output is unchanged.
 
 ### Editor help (planned for 0.4.0)
 
