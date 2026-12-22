@@ -157,10 +157,9 @@ view:
       div:
         title: "LYNX Chess"
         text.subtitle: "Legal chess with check, mate, castling, en passant, promotion, and draw rules."
-      button.control:
+      button.control: "Flip board"
         on click:
           game.toggleFlip()
-        text: "Flip board"
 
     div.layout:
       section.panel:
@@ -180,56 +179,46 @@ view:
           div.promotion:
             text: "Choose the promotion piece"
             div.promotion-row:
-              button:
+              button: "Queen"
                 on click:
                   game.promote("Q")
-                text: "Queen"
-              button:
+              button: "Rook"
                 on click:
                   game.promote("R")
-                text: "Rook"
-              button:
+              button: "Bishop"
                 on click:
                   game.promote("B")
-                text: "Bishop"
-              button:
+              button: "Knight"
                 on click:
                   game.promote("N")
-                text: "Knight"
 
         div.controls:
-          button.control.primary:
+          button.control.primary: "Claim draw"
             @disabled: {Boolean(game.result || !game.canClaimDraw())}
             on click:
               game.claimDraw()
-            text: "Claim draw"
-          button.control:
+          button.control: "Offer draw"
             @disabled: {Boolean(game.result || game.drawOfferBy)}
             on click:
               game.offerDraw()
-            text: "Offer draw"
-          button.control.danger:
+          button.control.danger: "Resign"
             @disabled: {Boolean(game.result)}
             on click:
               game.resign()
-            text: "Resign"
-          button.control:
+          button.control: "New game"
             on click:
               set game = createChessGame()
-            text: "New game"
 
         if game.drawOfferBy && !game.result:
           div.promotion:
             text: "A draw was offered."
             div.promotion-row:
-              button:
+              button: "Accept"
                 on click:
                   game.acceptDraw()
-                text: "Accept"
-              button:
+              button: "Decline"
                 on click:
                   game.declineDraw()
-                text: "Decline"
 
       aside.side-panel:
         section.panel:

@@ -26,6 +26,7 @@ Search this page for the code, or for a few plain words of the message. The most
 | `LNX529` | `bind innerHTML: is not supported` | Binding an HTML property | `text: "{value}"` to show data, `bind value:` for inputs |
 | `LNX526` | `@onclick cannot use a dynamic value` | An event-handler attribute | `on click:` with an action block |
 | `LNX525` | `box: (<div>) ends up inside text: (<p>)` | A block inside `text:`, `title:`, `p` or `h1`–`h6` | Make it a sibling, or change the outer `text:` to `box:` |
+| `LNX530` | `text: (<p>) ends up inside button: (<button>)` | A `text:` or other block inside `button`, `span`, `label` or `strong` | Put the words on the element's line: `button: "Save"` |
 | `LNX517` | Text or children inside a void element | Children under `field:`, `image:`, `br` | Use attributes only, and put labels beside the element |
 | `LNX528` | `Loop variable “event” is reserved` | A loop name that LYNX or the browser already uses | Another name: `each club in events:` |
 | `LNX402` | `Invalid action parameter “n = 1”` | A default value in an action | `action add(n):`, and pass the value at each call |

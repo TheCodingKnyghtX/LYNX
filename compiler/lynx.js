@@ -24,23 +24,33 @@
   // The element properties that bind may set. Anything else (innerHTML, href, srcdoc, ...) is LNX529.
   const BIND_PROPERTIES = new Set(["auto", "value", "checked"]);
   const PHRASING_ONLY = new Set(["p", "h1", "h2", "h3", "h4", "h5", "h6"]);
+  // Inline elements that may only hold inline content (LNX530). <a> is left out:
+  // HTML lets it wrap blocks when its parent allows them.
+  const INLINE_ONLY = new Set(["abbr", "b", "bdi", "bdo", "button", "cite", "code", "data", "dfn", "em", "i", "kbd", "label", "mark", "output", "q", "s", "samp", "small", "span", "strong", "sub", "sup", "time", "u", "var"]);
   // Elements that are flow (block) content and cannot appear inside phrasing-only elements.
   const BLOCK_TAGS = new Set(["address", "article", "aside", "blockquote", "center", "dd", "details", "dialog", "dir", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "hr", "li", "main", "menu", "nav", "ol", "p", "listing", "plaintext", "pre", "search", "section", "summary", "table", "tbody", "td", "tfoot", "th", "thead", "tr", "ul", "xmp"]);
   function isDynamicValue(value) {
     const trimmed = value.trim(); if (/^\{[\s\S]+\}$/.test(trimmed)) return true;
     const unquoted = stripQuotes(trimmed); return (unquoted !== trimmed || /^['"`]/.test(trimmed)) && (splitInterpolation(unquoted) || []).some(part => part.type === "expr");
   }
-  // LNX525: check the tree as it will render, with components expanded and each
-  // caller's slot content placed where the component's slot is. A block element
-  // anywhere inside <p> or <h1>-<h6> is an error. Each component is summarized
+  // LNX525 and LNX530: check the tree as it will render, with components expanded
+  // and each caller's slot content placed where the component's slot is. A block
+  // element anywhere inside <p> or <h1>-<h6> is LNX525 (the browser splits them),
+  // and one inside an inline element such as <button> or <span> is LNX530. Each component is summarized
   // once (its first block, whether it renders its slot, and the paragraph that
   // slot sits in), so shared components are never expanded more than once.
   const contentOf = node => node.children.filter(x => !["attribute", "prop", "bind", "event"].includes(x.type));
   function phrasingChecker(context, componentMap) {
     const summaries = new Map(), active = [];
     const report = (node, phrasing) => {
+      if (phrasing.inline) return reportInline(node, phrasing);
       const where = `${phrasing.owner ? ` in component ${phrasing.owner}` : ""}${phrasing.node.line === node.line ? "" : ` (line ${phrasing.node.line})`}`;
       throw errorAt(context, "LNX525", `${node.originalTag}: (<${node.tag}>) ends up inside ${phrasing.node.originalTag}: (<${phrasing.node.tag}>)${where}. The browser would split them apart.`, node.line, 1, phrasing.owner ? `Use inline content such as span:, link: or strong: here, or change ${phrasing.node.originalTag}: in component ${phrasing.owner} to box: (<div>).` : `Make ${node.originalTag}: a sibling of ${phrasing.node.originalTag}: instead, or change ${phrasing.node.originalTag}: to box: (<div>). Inline elements like span:, link: and strong: are fine inside.`);
+    };
+    const reportInline = (node, outer) => {
+      const where = `${outer.owner ? ` in component ${outer.owner}` : ""}${outer.node.line === node.line ? "" : ` (line ${outer.node.line})`}`;
+      const fix = node.originalTag === "text" && !outer.owner ? `Put the words on the ${outer.node.originalTag}: line itself, like ${outer.node.originalTag}: "Hi", or use span: instead of text:.` : `Use inline content such as span: or strong: inside ${outer.node.originalTag}:, or move ${node.originalTag}: outside it.`;
+      throw errorAt(context, "LNX530", `${node.originalTag}: (<${node.tag}>) ends up inside ${outer.node.originalTag}: (<${outer.node.tag}>)${where}, which can only hold inline content.`, node.line, 1, fix);
     };
     // The summary of a component as rendered on its own (caller content ignored).
     function summary(component) {
@@ -70,7 +80,7 @@
           continue;
         }
         if (BLOCK_TAGS.has(node.tag)) { if (phrasing) report(node, phrasing); if (hooks) hooks.onBlock(node); }
-        walk(contentOf(node), phrasing || (PHRASING_ONLY.has(node.tag) ? { node, owner } : null), owner, hooks);
+        walk(contentOf(node), phrasing || (PHRASING_ONLY.has(node.tag) ? { node, owner } : INLINE_ONLY.has(node.tag) ? { node, owner, inline: true } : null), owner, hooks);
       }
     }
     return {
@@ -78,7 +88,7 @@
       component: component => { summary(component); walk(component.children, null, component.name, null); }
     };
   }
-  const RESERVED = new Set(["event", "window", "document", "console", "alert", "__root", "__render", "__queueRender", "__dispatch", "__report"]);
+  const RESERVED = new Set(["event", "window", "document", "console", "alert", "setTimeout", "setInterval", "requestAnimationFrame", "fetch", "__root", "__render", "__queueRender", "__dispatch", "__report"]);
   const JS_RESERVED = new Set(["await", "break", "case", "catch", "class", "const", "continue", "debugger", "default", "delete", "do", "else", "enum", "export", "extends", "false", "finally", "for", "function", "if", "implements", "import", "in", "instanceof", "interface", "let", "new", "null", "package", "private", "protected", "public", "return", "static", "super", "switch", "this", "throw", "true", "try", "typeof", "undefined", "var", "void", "while", "with", "yield", "arguments", "eval"]);
   const KEY_FILTERS = { enter: "Enter", escape: "Escape", esc: "Escape", space: " ", tab: "Tab", up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight", delete: "Delete", backspace: "Backspace" };
   const KNOWN_MODIFIERS = new Set(["prevent", "stop", "once", "capture", "passive", "self", "ctrl", "shift", "alt", "meta", "left", "middle", "right", ...Object.keys(KEY_FILTERS)]);
@@ -533,6 +543,17 @@
     const runtime = `
 (() => {
   "use strict";
+  // State changed in a timer or fetch callback redraws the page (#36). These
+  // function declarations shadow the browser's versions for LYNX code only, and
+  // are hoisted so state initializers can use them. Each callback queues a
+  // render when it finishes, and again when a promise it returns settles.
+  function __afterAsync(fn) { if (typeof fn !== "function") return fn; return function (...args) { let result; try { result = fn.apply(this, args); } finally { __queueRender(); } if (result && typeof result.finally === "function") result.finally(__queueRender); return result; }; }
+  function __track(promise) { return { then(onFulfilled, onRejected) { return __track(promise.then(__afterAsync(onFulfilled), __afterAsync(onRejected))); }, catch(onRejected) { return this.then(undefined, onRejected); }, finally(onFinally) { return __track(promise.finally(__afterAsync(onFinally))); } }; }
+  function __trackResponse(response) { if (response && typeof response === "object") for (const name of ["json", "text", "blob", "arrayBuffer", "formData", "bytes"]) { const original = response[name]; if (typeof original === "function") { try { Object.defineProperty(response, name, { configurable: true, value: (...args) => __track(original.apply(response, args)) }); } catch (_) {} } } return response; }
+  function setTimeout(callback, ...rest) { return window.setTimeout(__afterAsync(callback), ...rest); }
+  function setInterval(callback, ...rest) { return window.setInterval(__afterAsync(callback), ...rest); }
+  function requestAnimationFrame(callback) { return window.requestAnimationFrame(__afterAsync(callback)); }
+  function fetch(...args) { return __track(window.fetch(...args).then(__trackResponse)); }
   const __root = document.getElementById("lynx-root");
   ${states}
   ${computedDeclarations}
@@ -553,7 +574,7 @@
   const __report = error => { console.error("LYNX runtime error", error); let panel = document.getElementById("lynx-runtime-error"); if (!panel && document.body) { panel = document.createElement("pre"); panel.id = "lynx-runtime-error"; panel.setAttribute("role", "alert"); document.body.appendChild(panel); } if (panel) panel.textContent = "LYNX runtime error: " + (error && error.message ? error.message : String(error)); try { if (__root) __root.dispatchEvent(new CustomEvent("lynx:error", { detail: error, bubbles: true })); } catch (_) {} };
   const __clearError = () => { const panel = document.getElementById("lynx-runtime-error"); if (panel && panel.remove) panel.remove(); };
   const __passes = (entry, event) => { const mods = entry.modifiers; if (mods.includes("self") && event.target !== event.currentTarget) return false; if (mods.includes("ctrl") && !event.ctrlKey) return false; if (mods.includes("shift") && !event.shiftKey) return false; if (mods.includes("alt") && !event.altKey) return false; if (mods.includes("meta") && !event.metaKey) return false; const keyboardEvent = /^key(?:down|up|press)$/i.test(entry.type); if (keyboardEvent) { const keyMap = ${JSON.stringify(KEY_FILTERS)}; const eventKey = event.key === "Esc" ? "Escape" : event.key === "Spacebar" ? " " : event.key; for (const key of Object.keys(keyMap)) if (mods.includes(key) && eventKey !== keyMap[key]) return false; } else { const buttons = { left: 0, middle: 1, right: 2 }; for (const key of Object.keys(buttons)) if (mods.includes(key) && event.button !== buttons[key]) return false; } return true; };
-  const __invoke = (entry, event) => { const key = entry.key; if (__restoringFocus) return; if (!__passes(entry, event) || (entry.modifiers.includes("once") && __onceFired.has(key))) return; if (entry.modifiers.includes("prevent") && event.cancelable !== false) event.preventDefault(); if (entry.modifiers.includes("stop")) event.stopPropagation(); const run = () => { if (entry.modifiers.includes("once")) __onceFired.add(key); const previousEvent = __currentEvent; __currentEvent = event; try { entry.handler(event); __queueRender(); } catch (error) { __report(error); } finally { __currentEvent = previousEvent; } }; if (entry.debounce) { clearTimeout(__debounceTimers.get(key)); __debounceTimers.set(key, setTimeout(() => { __debounceTimers.delete(key); run(); }, entry.debounce)); return; } if (entry.throttle) { const now = Date.now(), last = __throttleTimes.get(key) || 0; if (now - last < entry.throttle) return; __throttleTimes.set(key, now); } run(); };
+  const __invoke = (entry, event) => { const key = entry.key; if (__restoringFocus) return; if (!__passes(entry, event) || (entry.modifiers.includes("once") && __onceFired.has(key))) return; if (entry.modifiers.includes("prevent") && event.cancelable !== false) event.preventDefault(); if (entry.modifiers.includes("stop")) event.stopPropagation(); const run = () => { if (entry.modifiers.includes("once")) __onceFired.add(key); const previousEvent = __currentEvent; __currentEvent = event; try { entry.handler(event); __queueRender(); } catch (error) { __report(error); } finally { __currentEvent = previousEvent; } }; if (entry.debounce) { clearTimeout(__debounceTimers.get(key)); __debounceTimers.set(key, window.setTimeout(() => { __debounceTimers.delete(key); run(); }, entry.debounce)); return; } if (entry.throttle) { const now = Date.now(), last = __throttleTimes.get(key) || 0; if (now - last < entry.throttle) return; __throttleTimes.set(key, now); } run(); };
   function __safeRender() { if (__rendering) return; if (!__root) { __report(new Error("LYNX root element was not found.")); return; } try { __rendering = true; __clearError(); __render(); } catch (error) { __report(error); } finally { __rendering = false; } }
   function __render() {
     const __activeElement = document.activeElement; const __activeInside = !!(__activeElement && __activeElement !== __root && __root.contains && __root.contains(__activeElement)); let __activeEventKey = null; if (__activeInside && __activeElement.attributes) for (const attribute of Array.from(__activeElement.attributes)) { const match = /^data-lynx-event-(\\d+)$/.exec(attribute.name); if (match && __handlers[Number(match[1])]) { __activeEventKey = __handlers[Number(match[1])].key; break; } } const __activeId = __activeInside && __activeElement.id ? __activeElement.id : null; const __activeBindKey = __activeElement && __activeElement.getAttribute ? __activeElement.getAttribute("data-lynx-bind") : null; const __selection = __activeElement && typeof __activeElement.selectionStart === "number" ? [__activeElement.selectionStart, __activeElement.selectionEnd] : null;
