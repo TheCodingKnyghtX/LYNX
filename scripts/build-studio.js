@@ -20,7 +20,7 @@ function renderMarkdown(markdown){ const lines=markdown.replace(/\r\n?/g,"\n").s
  }
  closeSection(); return {html,headings,sections,text:markdown}; }
 const docFiles = [
- ["readme","Overview","README.md"], ["guide","Language Guide","LANGUAGE-GUIDE.md"], ["help","Code Help Guide","CODE-HELP-GUIDE.md"], ["plugins","Plugin Authoring Guide","PLUGIN-GUIDE.md"], ["spec","Language Specification","SPEC.md"],
+ ["readme","Overview","README.md"], ["guide","Language Guide","LANGUAGE-GUIDE.md"], ["help","Code Help Guide","CODE-HELP-GUIDE.md"], ["plugins","Plugin Authoring Guide","PLUGIN-GUIDE.md"], ["spec","Language Specification","SPEC.md"], ["errors","Error Codes","docs/diagnostics.md"],
  ["migration","Migration Guide","MIGRATION.md"], ["changelog","Changelog","CHANGELOG.md"], ["debugging","Debugging Guide","DEBUGGING.md"]
 ];
 const docs={}; for(const [key,title,file] of docFiles) docs[key]={title,...renderMarkdown(fs.readFileSync(path.join(root,file),"utf8"))};
