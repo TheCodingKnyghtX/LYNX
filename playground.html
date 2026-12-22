@@ -1127,8 +1127,11 @@ function pluginPool(extra){const pool=new Map(PLUGIN_REGISTRY);for(const item of
 // Receives: the document from stage 2, the context, and options.plugins (plugin
 // objects or names of registered plugins). Returns the plugins named by the
 // page's `use` lines, normalized, in `use` order.
-// Errors: LNX701 (a used plugin is not available), and plugin definition errors
-// (LNX700, LNX702, LNX703, LNX705) pointed at the `use` line of that plugin.
+// Errors: LNX701 (a used plugin is not available); LNX702 and LNX703 (invalid
+// plugin alias or action), pointed at the matching `use` line, or line 1 when
+// no `use` line names that plugin; LNX700 (a passed plugin is not an object or
+// has an invalid name), which has no line. Bad or duplicate `use` lines
+// (LNX700, LNX705) are parse errors, raised in stage 2.
 function loadPlugins(doc, context, extra) {
   let pool; try { pool=pluginPool(extra); } catch (error) {
     // Point plugin definition errors at the use line that activates the plugin.
