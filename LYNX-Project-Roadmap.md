@@ -66,7 +66,7 @@ Status on 2026-12-18. Existing issues and PRs remain the implementation trackers
 | **Deferred** | Public npm publication (needs separate owner approval) | TheCodingKnyghtX/LYNX#4 |
 | | Comprehensive automated browser tests and compiler resource budgets (moved to 0.4.0) | TheCodingKnyghtX/LYNX#19 |
 
-"Merged, unreleased" work is on `main` but not in any tagged release. The package still reports 0.3.1. Do not describe it as released until the 0.3.2 tag exists.
+"Merged, unreleased" work is on `main` but not in any tagged release. The package reports 0.3.2 from the release-preparation PR on; do not describe 0.3.2 as released until the `v0.3.2` tag exists.
 
 ## Ownership
 

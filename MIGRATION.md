@@ -82,9 +82,9 @@ No LYNX source changes are required for the diagnostic-code split. An unrecogniz
 
 If your editor integration, CI checks, or other tooling matches `LNX307` for malformed view lines, update that case to recognize `LNX309`. The diagnostic message, source location, and correction hint are unchanged.
 
-## Updating from 0.3.1 to 0.3.2 (unreleased)
+## Updating from 0.3.1 to 0.3.2
 
-0.3.2 is a hardening release that is still in development. These changes are on `main` so far.
+0.3.2 is a security hardening release. Some source that compiled in 0.3.1 now reports one of the errors below, and a few unsafe dynamic values are blocked at runtime. If your editor integration, CI checks or other tooling matches diagnostic codes, note the codes that replace `LNX999`, `LNX603`, `LNX309` and `LNX602` below. `LNX110`, `LNX111` and `LNX527` also reject some pages that compiled in 0.3.1.
 
 ### New errors
 
@@ -107,14 +107,15 @@ If your editor integration, CI checks, or other tooling matches `LNX307` for mal
     text: "Save"
   ```
 
-- **Reserved names.** `setTimeout`, `setInterval`, `requestAnimationFrame` and `fetch` can no longer be declared as `state`, `computed`, actions or parameters (`LNX502`, `LNX521`), because LYNX now wraps them so their callbacks rerender the page.
+- **Reserved names.** `setTimeout`, `setInterval`, `requestAnimationFrame` and `fetch` can no longer be declared as `state`, `computed`, actions, parameters (`LNX502`, `LNX521`) or `each` loop variables (`LNX528`), because LYNX now wraps them so their callbacks rerender the page.
 - **`LNX529`: `bind` properties.** `bind` now only accepts `value`, `checked`, or no property. `bind innerHTML:`, `bind href:`, `bind srcdoc:` and other properties are rejected, because they put data straight into HTML or URLs without LYNX's escaping and checks. Use `text: "{value}"` to show data, or `@href: {value}` and other attributes, which are checked.
 - **`LNX528`: reserved loop variables.** `each event in items:` and other reserved names (`window`, `document`, JavaScript keywords such as `class`, and names starting with `__`, which LYNX uses internally) are rejected, because they hid the browser event, globals or LYNX's own helpers inside the loop. Rename the loop variable.
 - **`LNX526`: dynamic event-handler attributes.** `@onclick: {value}`, `@onerror: "…{value}…"` and other `@on…` attributes, plus `@srcdoc`, no longer accept dynamic values, because the browser would run the data as code or HTML. Use `on click:` blocks instead. Fixed text still works.
-- **`LNX110`**: blocks nested more than 200 levels deep. Before, this crashed with `LNX999`.
-- **`LNX527`**: components used inside components more than 200 levels deep. Before, this gave an unclear `LNX603` stack-overflow error.
+- **`LNX110`**: blocks nested more than 200 levels deep. 0.3.1 compiled these up to roughly 3000 levels, then crashed with `LNX999`. Move deep content into components or flatten it.
+- **`LNX527`**: components used inside components more than 200 levels deep. 0.3.1 compiled these up to roughly 1000 levels, then gave an unclear `LNX603` stack-overflow error.
 - **`LNXW03`** (warning): a fixed `@href: "javascript:…"`. Use an `on click:` block instead.
-- **`LNX111`**: a line containing the invisible characters U+2028 or U+2029. Before, this gave a confusing `LNX309` or `LNX602`.
+- **`LNXW05`** (warning): a lowercase view element that isn't an HTML element, SVG element or alias, such as `buton:`. Warnings don't stop the build; fix the spelling. Custom elements with a dash are never flagged.
+- **`LNX111`**: a line containing the invisible characters U+2028 or U+2029, anywhere, including inside strings and comments. 0.3.1 compiled many such lines and gave a confusing `LNX309` or `LNX602` for others. Text pasted from the web or Word often contains these characters: delete them, or write `{"\u2028"}` to show one in text.
 
 ### Literal braces in text
 
@@ -125,8 +126,13 @@ If your editor integration, CI checks, or other tooling matches `LNX307` for mal
 - A dynamic URL attribute (`@href: {link}` and similar) or `go` value that is a `javascript:` or `vbscript:` URL is replaced with `about:blank#blocked`, and a warning is logged in the browser console. Fixed URL text is unchanged.
 - In a dynamic `@style` object, a value containing `;`, `{` or `}`, or a key that isn't a CSS property name, is dropped, so data can't add extra CSS declarations. In quoted `@style` text such as `"color: {c}"`, an interpolated value containing `;`, `{` or `}` becomes empty.
 
+### Timer and fetch callbacks
+
+State changed inside a `setTimeout`, `setInterval`, `requestAnimationFrame` or `fetch` callback now rerenders the page, including after `await` and `response.json()`. Before, the page kept showing the old values until something else rerendered it. No source change is needed.
+
 ### Other fixes
 
 - Element names such as `constructor`, `toString` and `valueOf` compile as ordinary elements instead of crashing with `LNX999`.
 - A tab inside text (not in the indentation) no longer counts as a tab-indentation error.
-- `lynx build app.lynx -o app.lynx` now refuses to overwrite the source file.
+- `lynx build app.lynx -o app.lynx` now refuses to overwrite the source file, including through a symlink or hard link.
+- The plugin errors `LNX702` and `LNX703` now point to the `use` line.

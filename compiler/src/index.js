@@ -10,7 +10,7 @@ const { parseDocument } = require("./parse");
 const { stripQuotes } = require("./text");
 const { VOID_TAGS, ALIASES, CODE_ATTRIBUTE, URL_ATTRIBUTES, BIND_PROPERTIES, PHRASING_ONLY, INLINE_ONLY, BLOCK_TAGS, RESERVED, JS_RESERVED, KEY_FILTERS, KNOWN_MODIFIERS, TOP_LEVEL, BIND_MODIFIERS, ACTION_WORDS, KNOWN_ELEMENTS } = require("./language");
 
-const VERSION = "0.3.1";
+const VERSION = "0.3.2";
 const DIAGNOSTICS_URL = "https://github.com/TheCodingKnyghtX/LYNX/blob/main/docs/diagnostics.md";
 function isDynamicValue(value) {
   const trimmed = value.trim(); if (/^\{[\s\S]+\}$/.test(trimmed)) return true;
