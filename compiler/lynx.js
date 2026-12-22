@@ -541,7 +541,7 @@
     const ready = doc.ready.length ? compileActions(doc.ready, context) : "";
     const pluginRuntime=(context.plugins||[]).map(x=>x.runtime).filter(Boolean).join("\n  ");
     const runtime = `
-(() => {
+((__Promise, __Reflect, __Object) => {
   "use strict";
   // State changed in a timer or fetch callback redraws the page (#36). These
   // function declarations shadow the browser's versions for LYNX code only, and
@@ -554,15 +554,17 @@
   function __afterAsync(fn, reportRejection = false) { if (typeof fn !== "function") return fn; return function (...args) { let result; try { result = fn.apply(this, args); } finally { __queueRender(); } if (result && typeof result.then === "function") result.then(__queueRender, error => { __queueRender(); if (reportRejection) queueMicrotask(() => __report(error)); }); return result; }; }
   // A real Promise subclass, so instanceof Promise still holds. Its then wraps
   // both callbacks; catch, finally, await and chained thens all go through it.
-  function __TrackedPromise(executor) { return Reflect.construct(Promise, [executor], __TrackedPromise); }
+  // Promise, Reflect and Object come in as parameters from outside this scope,
+  // since LYNX code may declare state with those names.
+  function __TrackedPromise(executor) { return __Reflect.construct(__Promise, [executor], __TrackedPromise); }
   function __track(promise) { return __TrackedPromise.resolve(promise); }
-  function __trackResponse(response) { if (response && typeof response === "object") for (const name of ["json", "text", "blob", "arrayBuffer", "formData", "bytes"]) { const original = response[name]; if (typeof original === "function") { try { Object.defineProperty(response, name, { configurable: true, value: (...args) => __track(original.apply(response, args)) }); } catch (_) {} } } return response; }
+  function __trackResponse(response) { if (response && typeof response === "object") for (const name of ["json", "text", "blob", "arrayBuffer", "formData", "bytes"]) { const original = response[name]; if (typeof original === "function") { try { __Object.defineProperty(response, name, { configurable: true, value: (...args) => __track(original.apply(response, args)) }); } catch (_) {} } } return response; }
   function setTimeout(callback, ...rest) { return window.setTimeout(__afterAsync(callback, true), ...rest); }
   function setInterval(callback, ...rest) { return window.setInterval(__afterAsync(callback, true), ...rest); }
   function requestAnimationFrame(callback) { return window.requestAnimationFrame(__afterAsync(callback, true)); }
   function fetch(...args) { return __track(window.fetch(...args).then(__trackResponse)); }
-  Object.setPrototypeOf(__TrackedPromise, Promise);
-  __TrackedPromise.prototype = Object.create(Promise.prototype, { constructor: { value: __TrackedPromise, writable: true, configurable: true }, then: { value(onFulfilled, onRejected) { return Promise.prototype.then.call(this, __afterAsync(onFulfilled), __afterAsync(onRejected)); }, writable: true, configurable: true } });
+  __Object.setPrototypeOf(__TrackedPromise, __Promise);
+  __TrackedPromise.prototype = __Object.create(__Promise.prototype, { constructor: { value: __TrackedPromise, writable: true, configurable: true }, then: { value(onFulfilled, onRejected) { return __Promise.prototype.then.call(this, __afterAsync(onFulfilled), __afterAsync(onRejected)); }, writable: true, configurable: true } });
   const __root = document.getElementById("lynx-root");
   ${states}
   ${computedDeclarations}
@@ -596,7 +598,7 @@
   }
   __safeRender();
   try { ${ready}${doc.ready.length ? " __queueRender();" : ""} } catch (error) { __report(error); }
-})();`;
+})(Promise, Reflect, Object);`;
     try { new Function(runtime); }
     catch (cause) { throw errorAt(context, "LNX603", `The generated runtime is invalid: ${cause.message}`, 1, 1, "Check declaration names and report this compiler issue if valid LYNX produced the error.", null, cause); }
     const safeRuntime = runtime.replace(/<\/script/gi, "<\\/script"); const safeCss = css.replace(/<\/style/gi, "<\\/style"); const generator = options.generatorComment === false ? "" : `\n  <meta name="generator" content="LYNX ${VERSION}">`;

@@ -234,6 +234,13 @@ for (const name of ["fetch", "setTimeout", "setInterval", "requestAnimationFrame
   assert.throws(() => LYNX.compile(`page "x"\nstate n = 0\naction go(${name}):\n  n = 1\nview:\n  text: "x"`), e => e.code === "LNX521", name);
 }
 
+// #36: the async wrappers must not depend on globals LYNX code can shadow. State
+// or actions named Promise, Reflect or Object compiled and ran on main, so they
+// still must, on a page that never uses fetch or timers.
+assert(render('page "x"\nstate Promise = "ready"\nview:\n  text: "{Promise}"').html.includes("ready"));
+assert(render('page "x"\nstate Reflect = "r"\nstate Object = "o"\nview:\n  text: "{Reflect}{Object}"').html.includes("ro"));
+assert(render('page "x"\nstate n = 1\naction Promise():\n  n = 2\nview:\n  text: "{n}"').html.includes("1"));
+
 // #37: block content inside inline-only elements is LNX530, also through components
 // and slots; a link may wrap blocks, and inline children stay fine.
 const code530 = source => { try { LYNX.compile(source); return "ok"; } catch (e) { return e.code; } };
