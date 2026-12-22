@@ -15,10 +15,11 @@ All of these are described, with before-and-after examples, in `MIGRATION.md`.
 - New error `LNX529`: `bind` can only set `value` or `checked`. Before, `bind innerHTML:`, `bind srcdoc:` and `bind href:` assigned data directly, which could run it as code and skipped the URL check (#24).
 - New error `LNX526`: `@on…` event-handler attributes and `@srcdoc` no longer accept dynamic values, because the browser would run the data as code or HTML.
 - New error `LNX528`: an `each` loop variable can't use a reserved name such as `event`, `window`, a JavaScript keyword, or a name starting with `__`. Before, `each event in items` silently hid the browser event from `on` blocks inside the loop.
-- `setTimeout`, `setInterval`, `requestAnimationFrame` and `fetch` are now reserved names and can't be used for `state`, `computed`, actions or parameters (`LNX502`, `LNX521`).
+- `setTimeout`, `setInterval`, `requestAnimationFrame` and `fetch` are now reserved names and can't be used for `state`, `computed`, actions, parameters (`LNX502`, `LNX521`) or `each` loop variables (`LNX528`).
 - `\{` and `\}` in quoted text now mean a literal brace (RFC 0002). Text such as `"\{name}"`, which used to show a backslash and the value, now reports `LNX514`. Text without `\{` or `\}` keeps its 0.3 meaning.
-- Some inputs report a different code than before: very deep nesting reports `LNX110` instead of `LNX999`, long chains of components inside components report `LNX527` instead of `LNX603`, and lines containing U+2028 or U+2029 report `LNX111` instead of `LNX309` or `LNX602`. Update tooling that matches those codes.
-- Dynamic URLs and `@style` values that could run code or add CSS are now blocked or dropped at runtime. See Security.
+- New error `LNX111`: the invisible line separators U+2028 and U+2029 are rejected anywhere on a line, including inside strings and comments. 0.3.1 compiled many such lines (text pasted from the web or Word often contains them) and gave a confusing `LNX309` or `LNX602` for others. Delete the character, or write `{"\u2028"}` to show one in text.
+- New limits: more than 200 levels of nested blocks is `LNX110`, and more than 200 levels of components inside components is `LNX527`. 0.3.1 compiled such pages up to roughly 3000 and 1000 levels, then failed with `LNX999` or `LNX603`. Move deep content into components or flatten it.
+- Dynamic URLs that could run code are blocked, and dynamic `@style` objects and interpolated `@style` values that could add CSS are dropped, at runtime. A whole-expression `@style: {s}` is still used as written. See Security.
 
 ### Security
 
@@ -54,6 +55,8 @@ All of these are described, with before-and-after examples, in `MIGRATION.md`.
 
 #### Documentation
 
+- RFC 0001 (modules and imports, planned for 0.5.0) is accepted, with its decision record in `docs/decisions/`. RFC 0002 records the literal-brace escape.
+- Every LYNX code sample in the documentation is now compiled by `test/docs-samples.js` in CI, so samples can't drift from the language.
 - New `skills/lynx/` folder: an Agent Skill that teaches AI assistants to write LYNX, with a check-and-fix loop, a complete example page, traps that compile without an error, and an error table in `references/errors.md`. Its samples are checked by `test/docs-samples.js`.
 
 ### Fixes
@@ -61,12 +64,12 @@ All of these are described, with before-and-after examples, in `MIGRATION.md`.
 - The chess and events-and-forms examples no longer put a paragraph inside a button or label.
 - After a rerender, focus now returns to the control that had it, such as a button with `on click:`. Before, only bound fields kept focus, so keyboard users were sent back to the top of the page after every button press. Restoring focus no longer re-runs `on focus:` handlers, which used to freeze a page with a bound input that had `on focus:`.
 - Very deep nesting now reports `LNX110` instead of crashing with `LNX999`. Long chains of components inside components report their own code, `LNX527`, instead of an unclear `LNX603`.
-- `lynx build` also refuses an output path that is a hard link to the source file, not just the same path or a symlink.
 - The plugin errors `LNX702` and `LNX703` now point to the `use` line and include a hint.
+- An error thrown by an `async` timer callback is now shown in the page's runtime error panel instead of being lost.
 - Lines containing U+2028 or U+2029 now report `LNX111` instead of a confusing `LNX309` or `LNX602`.
 - Lines with long runs of spaces no longer slow the compiler down. A 100,000-space line took about 4 seconds, because of a slow trailing-whitespace check, and now takes under a millisecond.
 - A tab inside text is no longer reported as a tab-indentation error.
-- `lynx build` refuses to overwrite its own source file, and missing files or folders get a plain-language error.
+- `lynx build` refuses to overwrite its own source file, whether the output is the same path, a symlink or a hard link to it (0.3.1 overwrote it in all three cases), and missing files or folders get a plain-language error.
 - Element names that match built-in JavaScript object properties, such as `constructor`, `toString` or `valueOf`, now compile as ordinary elements instead of failing with the internal error `LNX999`. A plugin can now also define an alias with one of those names. Found by the new fuzz test (#19).
 
 ### Testing
@@ -74,7 +77,7 @@ All of these are described, with before-and-after examples, in `MIGRATION.md`.
 - Added golden output tests. Every example's compiled HTML, and a representative input for each diagnostic code, are now saved and compared on every test run (#19).
 - Added a fuzz test that compiles thousands of randomly changed programs on every test run. It checks that the compiler never crashes, hangs or reports `LNX999`, and that generated pages stay well formed (#19).
 - Added a real-browser test (`npm run test:browser`, Playwright and Chromium, run in CI) using the new club events starter in `starters/club-events/`.
-- Added `test/security.js`, with regression tests for every security and robustness fix above.
+- Added `test/security.js`, with regression tests for the security and robustness fixes above.
 - Added tests that plugin transforms run before semantic validation: a plugin can supply a component the page uses, and mistakes a plugin introduces are still reported (#19).
 
 ### Internal
