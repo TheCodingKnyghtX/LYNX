@@ -19,7 +19,8 @@ New syntax, changed meaning of existing syntax, modules, component-local state, 
 1. Work on a focused branch, such as `codex/fix-event-identity` or `claude/rfc-module-syntax`.
 2. Add or update tests before or with any behavior change.
 3. Make the smallest coherent change. Keep unrelated cleanup, formatting, documentation, and behavior changes in separate pull requests.
-4. Edit authoritative sources, never generated files. `playground.html` and `build/` are generated:
+4. Edit authoritative sources, never generated files. `compiler/lynx.js`, `playground.html` and `build/` are generated:
+   - `npm run build:compiler` bundles `compiler/src/` into `compiler/lynx.js`. Edit the compiler in `compiler/src/`; `npm run check:compiler` fails if the bundle is stale.
    - `npm run build:studio` rebuilds `playground.html` from `studio/Studio.template.html`, the compiler, the examples, and the documentation.
    - `npm run build:examples` rebuilds `build/`.
 5. Update every affected document in the same pull request: `README.md`, `LANGUAGE-GUIDE.md`, `SPEC.md`, `CODE-HELP-GUIDE.md`, `PLUGIN-GUIDE.md`, examples, `CHANGELOG.md`, and `MIGRATION.md` when compatibility changes.
@@ -29,6 +30,7 @@ New syntax, changed meaning of existing syntax, modules, component-local state, 
 Run the complete suite from the repository root. A recent Node.js LTS release is required; CI runs the maintained LTS versions.
 
 ```bash
+npm run build:compiler
 npm test
 npm run check:examples
 npm run build:examples
