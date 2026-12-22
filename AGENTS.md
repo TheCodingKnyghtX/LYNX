@@ -8,7 +8,7 @@ Develop LYNX into a beginner-friendly, dependable web-development language that 
 
 LYNX must preserve a clear path to ordinary HTML, CSS, JavaScript, and browser APIs. The default output remains portable standalone HTML without a proprietary server or implicit network dependency.
 
-The project is an experimental prototype. The latest release is `v0.3.1`; hardening work for 0.3.2 is merged on `main` but not yet released. The immediate goal is a trustworthy, well-tested core, not rapid feature accumulation. `LYNX-Project-Roadmap.md` holds the current release order.
+The project is an experimental prototype. The latest release is `v0.3.2` (security hardening), tagged by the owner from the release-preparation PR. The immediate goal is a trustworthy, well-tested core, not rapid feature accumulation. `LYNX-Project-Roadmap.md` holds the current release order.
 
 ## Writing LYNX source
 

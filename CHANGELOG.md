@@ -2,51 +2,62 @@
 
 ## Unreleased
 
-### Compiler structure (0.4.0)
+## 0.3.2 — 2026-12-22
 
-- The compiler source now lives in `compiler/src/`, one module per stage, and `npm run build:compiler` bundles it into the single `compiler/lynx.js` that the CLI, Studio and `<script>` users load. The bundle still works the same way everywhere: same API, same output, byte for byte. This first step moves the tokenizer (stage 1) and the shared diagnostics (`LynxError`, `errorAt`, `warningAt`) into their own files, each with a written contract and tests in `test/stages.js`. CI fails if `compiler/lynx.js` is out of date with its source.
-- Stage 2, the parser, now lives in `compiler/src/parse.js` with a written contract for the document tree it returns. The language's word lists and element sets moved to `compiler/src/language.js`, and small text helpers to `compiler/src/text.js`. Output is unchanged.
-
-### Editor help (planned for 0.4.0)
-
-- Studio has autocomplete. As you type it suggests what fits at the cursor: top-level keywords, elements and aliases, your own components (with their required props filled in), events after `on`, modifiers after `.`, `bind` properties, attributes after `@`, classes from your styles, CSS properties, built-in actions, and your state, computed and action names inside `{ }` and `on` blocks. On a computer a menu opens at the cursor (arrow keys, Enter or Tab to insert, Esc to close, Ctrl+Space or Option/Alt+Esc to open it). On a phone the suggestions are a row of tappable chips just above the keyboard.
-- Smart Enter keeps the current indentation, and indents one more level after a line ending in `:`. It works with phone keyboards too.
-- Tap-to-fix: when an error or warning says "Did you mean …?", the Diagnostics tab shows a **Fix** button that makes the change.
-- The suggestion logic is its own file, `compiler/lynx-assist.js`, so the planned VS Code extension can reuse it.
-- New warning `LNXW05` for a lowercase view element that isn't an HTML element, SVG element or alias, such as `buton:`. Custom elements with a dash are never flagged.
-- More "Did you mean …?" hints: misspelled event modifiers, components, props, bound state names, bind properties and modifiers, and built-in actions such as `incremnt count`. Each one comes with a `fix` that editors can apply, and `LYNX.vocabulary()` lists the words for autocomplete.
-
-### Documentation
-
-- New `skills/lynx/` folder: an Agent Skill that teaches AI assistants to write LYNX, with a check-and-fix loop, a complete example page, traps that compile without an error, and an error table in `references/errors.md`. Its samples are checked by `test/docs-samples.js`.
-
-### Studio
-
-- LYNX Studio is published to GitHub Pages at https://thecodingknyghtx.github.io/LYNX/ from `main` by a new workflow, `.github/workflows/pages.yml`. It runs the test suite, builds Studio, and deploys it (#18, step 1).
-- Studio works better on phones. Narrow screens show one pane at a time with a **Code / Output** switch, Run stays visible next to it and opens the output, and tapping a diagnostic jumps back to the code. The example menu is no longer hidden on phones, the phone keyboard no longer auto-capitalizes or autocorrects code, buttons are easier to tap, and the layout fits the visible screen when the browser's address bar shows or hides.
-
-### Language
-
-- Quoted text can show literal braces with `\{` and `\}`, and expressions can contain braces inside strings and objects, such as `{'}'}` and `{ {a: 1}.a }` (RFC 0002). Text without `\{` or `\}` keeps its 0.3 meaning.
-- New warning `LNXW03` for a fixed `javascript:` URL in `@href` and other URL attributes.
+Security hardening release. Some code that compiled in 0.3.1 is now rejected with a new error, and some unsafe dynamic values are now blocked at runtime. Read "Updating from 0.3.1 to 0.3.2" in `MIGRATION.md` before upgrading. This release also includes work that was first planned for 0.4.0, because it was already on `main`: Studio autocomplete and the first steps of the compiler split (see Internal, which doesn't change output).
 
 ### Breaking changes
 
-- New error `LNX530`: `button`, `span`, `label`, `strong` and other inline-only elements can no longer contain block elements such as `text:` (a `<p>`) or `box:`. Write `button: "Save"` instead of a `text:` line inside the button (#37).
-- `setTimeout`, `setInterval`, `requestAnimationFrame` and `fetch` are now reserved names and can't be used for `state`, `computed`, actions or parameters (`LNX502`, `LNX521`).
+All of these are described, with before-and-after examples, in `MIGRATION.md`.
+
 - New error `LNX525`: `text:`, `title:`, `subtitle:`, `p` and `h1`–`h6` can no longer contain block elements such as a nested `text:` or `box:`. Browsers split those out of the paragraph, so the page didn't match the source (#22). This includes blocks inside inline wrappers (`text:` → `span:` → `box:`) and block content passed into a component slot that sits inside a paragraph. The bundled `events-and-forms.lynx` example had this bug and is fixed.
-- New error `LNX528`: an `each` loop variable can't use a reserved name such as `event`, `window`, a JavaScript keyword, or a name starting with `__`. Before, `each event in items` silently hid the browser event from `on` blocks inside the loop.
+- New error `LNX530`: `button`, `span`, `label`, `strong` and other inline-only elements can no longer contain block elements such as `text:` (a `<p>`) or `box:`. Write `button: "Save"` instead of a `text:` line inside the button (#37).
+- New error `LNX529`: `bind` can only set `value` or `checked`. Before, `bind innerHTML:`, `bind srcdoc:` and `bind href:` assigned data directly, which could run it as code and skipped the URL check (#24).
 - New error `LNX526`: `@on…` event-handler attributes and `@srcdoc` no longer accept dynamic values, because the browser would run the data as code or HTML.
+- New error `LNX528`: an `each` loop variable can't use a reserved name such as `event`, `window`, a JavaScript keyword, or a name starting with `__`. Before, `each event in items` silently hid the browser event from `on` blocks inside the loop.
+- `setTimeout`, `setInterval`, `requestAnimationFrame` and `fetch` are now reserved names and can't be used for `state`, `computed`, actions or parameters (`LNX502`, `LNX521`).
+- `\{` and `\}` in quoted text now mean a literal brace (RFC 0002). Text such as `"\{name}"`, which used to show a backslash and the value, now reports `LNX514`. Text without `\{` or `\}` keeps its 0.3 meaning.
+- Some inputs report a different code than before: very deep nesting reports `LNX110` instead of `LNX999`, long chains of components inside components report `LNX527` instead of `LNX603`, and lines containing U+2028 or U+2029 report `LNX111` instead of `LNX309` or `LNX602`. Update tooling that matches those codes.
+- Dynamic URLs and `@style` values that could run code or add CSS are now blocked or dropped at runtime. See Security.
 
 ### Security
 
 - Dynamic URL attributes (`href`, `src`, `action`, `formaction` and others) and `go` now block `javascript:` and `vbscript:` URLs at runtime.
 - Dynamic `@style` objects can no longer add extra CSS declarations: values containing `;`, `{` or `}` and keys that aren't CSS property names are dropped. Interpolated values in quoted `@style` text follow the same rule (#24).
-- `bind` can only set `value` or `checked` (new error `LNX529`). Before, `bind innerHTML:`, `bind srcdoc:` and `bind href:` assigned data directly, which could run it as code and skipped the URL check (#24).
+- `bind` can only set `value` or `checked` (new error `LNX529`, above), so data can no longer reach `innerHTML`, `srcdoc` or an unchecked URL through `bind` (#24).
+- New warning `LNXW03` for a fixed `javascript:` URL in `@href` and other URL attributes.
+
+### New features
+
+#### Language
+
+- Quoted text can show literal braces with `\{` and `\}`, and expressions can contain braces inside strings and objects, such as `{'}'}` and `{ {a: 1}.a }` (RFC 0002). Text without `\{` or `\}` keeps its 0.3 meaning.
+- State changed inside a `setTimeout`, `setInterval`, `requestAnimationFrame` or `fetch` callback now rerenders the page, including after `await` and `response.json()`. Before, the page kept showing the old values (#36).
+
+#### Error messages and help
+
+- Added `docs/diagnostics.md`, a reference for every error and warning code, each with a broken and a fixed example that the tests check. The CLI now prints a `help:` link to the code's entry under each error and warning, and `LYNX.diagnosticUrl(code)` returns that link (#14).
+- Added hints to the codes that had none: `LNX103`, `LNX108`, `LNX109`, `LNX503`, `LNX504`, `LNX509`, `LNX511`, `LNX516`, `LNX517`, `LNX705` and `LNX706` (#14).
+- New warning `LNXW05` for a lowercase view element that isn't an HTML element, SVG element or alias, such as `buton:`. Custom elements with a dash are never flagged.
+- More "Did you mean …?" hints: misspelled event modifiers, components, props, bound state names, bind properties and modifiers, and built-in actions such as `incremnt count`. Each one comes with a `fix` that editors can apply, and `LYNX.vocabulary()` lists the words for autocomplete.
+
+#### LYNX Studio
+
+- LYNX Studio is published to GitHub Pages at https://thecodingknyghtx.github.io/LYNX/ from `main` by a new workflow, `.github/workflows/pages.yml`. It runs the test suite, builds Studio, and deploys it (#18, step 1).
+- Studio has autocomplete. As you type it suggests what fits at the cursor: top-level keywords, elements and aliases, your own components (with their required props filled in), events after `on`, modifiers after `.`, `bind` properties, attributes after `@`, classes from your styles, CSS properties, built-in actions, and your state, computed and action names inside `{ }` and `on` blocks. On a computer a menu opens at the cursor (arrow keys, Enter or Tab to insert, Esc to close, Ctrl+Space or Option/Alt+Esc to open it). On a phone the suggestions are a row of tappable chips just above the keyboard.
+- Smart Enter keeps the current indentation, and indents one more level after a line ending in `:`. It works with phone keyboards too.
+- Tap-to-fix: when an error or warning says "Did you mean …?", the Diagnostics tab shows a **Fix** button that makes the change.
+- The suggestion logic is its own file, `compiler/lynx-assist.js`, so the planned VS Code extension can reuse it.
+- Studio's Docs tab now includes the error code reference as **Error Codes**. Each error and warning in the Diagnostics tab has a **How to fix** button that opens its entry, and typing a code into the Docs search lists its entry first (#14).
+- Studio works better on phones. Narrow screens show one pane at a time with a **Code / Output** switch, Run stays visible next to it and opens the output, and tapping a diagnostic jumps back to the code. The example menu is no longer hidden on phones, the phone keyboard no longer auto-capitalizes or autocorrects code, buttons are easier to tap, and the layout fits the visible screen when the browser's address bar shows or hides.
+- On first load, Studio now names the default example `component-dashboard.lynx` instead of `untitled.lynx`, matching the Examples menu (#12).
+
+#### Documentation
+
+- New `skills/lynx/` folder: an Agent Skill that teaches AI assistants to write LYNX, with a check-and-fix loop, a complete example page, traps that compile without an error, and an error table in `references/errors.md`. Its samples are checked by `test/docs-samples.js`.
 
 ### Fixes
 
-- State changed inside a `setTimeout`, `setInterval`, `requestAnimationFrame` or `fetch` callback now rerenders the page, including after `await` and `response.json()`. Before, the page kept showing the old values (#36).
 - The chess and events-and-forms examples no longer put a paragraph inside a button or label.
 - After a rerender, focus now returns to the control that had it, such as a button with `on click:`. Before, only bound fields kept focus, so keyboard users were sent back to the top of the page after every button press. Restoring focus no longer re-runs `on focus:` handlers, which used to freeze a page with a bound input that had `on focus:`.
 - Very deep nesting now reports `LNX110` instead of crashing with `LNX999`. Long chains of components inside components report their own code, `LNX527`, instead of an unclear `LNX603`.
@@ -66,15 +77,13 @@
 - Added `test/security.js`, with regression tests for every security and robustness fix above.
 - Added tests that plugin transforms run before semantic validation: a plugin can supply a component the page uses, and mistakes a plugin introduces are still reported (#19).
 
-### Studio
+### Internal
 
-- On first load, Studio now names the default example `component-dashboard.lynx` instead of `untitled.lynx`, matching the Examples menu (#12).
+These changes reorganize the compiler source and don't change its output: the bundle compiles every program to the same HTML, byte for byte, as before the move.
 
-### Documentation
-
-- Added `docs/diagnostics.md`, a reference for every error and warning code, each with a broken and a fixed example that the tests check. The CLI now prints a `help:` link to the code's entry under each error and warning, and `LYNX.diagnosticUrl(code)` returns that link (#14).
-- Added hints to the codes that had none: `LNX103`, `LNX108`, `LNX109`, `LNX503`, `LNX504`, `LNX509`, `LNX511`, `LNX516`, `LNX517`, `LNX705` and `LNX706` (#14).
-- Studio's Docs tab now includes the error code reference as **Error Codes**. Each error and warning in the Diagnostics tab has a **How to fix** button that opens its entry, and typing a code into the Docs search lists its entry first (#14).
+- The compiler source now lives in `compiler/src/`, one module per stage, and `npm run build:compiler` bundles it into the single `compiler/lynx.js` that the CLI, Studio and `<script>` users load. The bundle still works the same way everywhere: same API, same output, byte for byte. This first step moves the tokenizer (stage 1) and the shared diagnostics (`LynxError`, `errorAt`, `warningAt`) into their own files, each with a written contract and tests in `test/stages.js`. CI fails if `compiler/lynx.js` is out of date with its source.
+- Stage 2, the parser, now lives in `compiler/src/parse.js` with a written contract for the document tree it returns. The language's word lists and element sets moved to `compiler/src/language.js`, and small text helpers to `compiler/src/text.js`. Output is unchanged.
+- The rest of the compiler split (#19) is still planned for 0.4.0. Semantic checks and code generation are still in `compiler/src/index.js`.
 
 ## 0.3.1 — 2026-12-17
 

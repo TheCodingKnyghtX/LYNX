@@ -54,7 +54,7 @@ styles:
 view:
   main:
     section.card:
-      p.eyebrow: "LYNX 0.3.1"
+      p.eyebrow: "LYNX 0.3.2"
       title: "Hello, {name}!"
       text: "One readable file replaces basic HTML, CSS, and JavaScript."
       field:

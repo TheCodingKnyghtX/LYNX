@@ -1,6 +1,6 @@
 {
   "name": "lynx-web-language-prototype",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "An experimental indentation-based web language with components, state, events, and trusted plugins.",
   "main": "compiler/lynx.js",
   "bin": {

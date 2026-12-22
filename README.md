@@ -6,7 +6,7 @@ LYNX combines page structure, CSS-like styling, reactive state, reusable compone
 
 A `.lynx` file compiles into portable, standalone HTML that opens in a normal browser. The generated application does not require a proprietary server, hosted compiler, or framework-specific deployment service.
 
-> **Project status:** LYNX 0.3.1 is an experimental working prototype. It is suitable for development, learning, and evaluation, but it has not received a production security audit. Review and test generated output before deployment, and only compile LYNX source and plugins you trust.
+> **Project status:** LYNX 0.3.2 is an experimental working prototype. It is suitable for development, learning, and evaluation, but it has not received a production security audit. Review and test generated output before deployment, and only compile LYNX source and plugins you trust.
 
 ## Why LYNX?
 
@@ -180,7 +180,7 @@ const validation = LYNX.validate(source);
 const formatted = LYNX.format(source);
 ```
 
-Public APIs in 0.3.1 include:
+Public APIs in 0.3.2 include:
 
 - `compile(source, options)`
 - `compileDetailed(source, options)`
@@ -189,6 +189,8 @@ Public APIs in 0.3.1 include:
 - `registerPlugin(plugin)`
 - `unregisterPlugin(name)`
 - `listPlugins()`
+- `diagnosticUrl(code)`
+- `vocabulary()`
 - `version`
 - `LynxError`
 
@@ -246,13 +248,14 @@ LYNX/
 Run the complete verification workflow before proposing a release:
 
 ```bash
+npm run check:compiler
 npm test
 npm run check:examples
 npm run build:examples
 npm run build:studio
 ```
 
-The exact scripts and supported Node versions must be confirmed from a clean checkout before 0.3.1. Do not claim native-browser validation when only VM or DOM-mock tests were used.
+CI runs these on the maintained Node.js LTS versions, plus the real-browser tests (`npm run test:browser`, see `CONTRIBUTING.md`). Do not claim native-browser validation when only VM or DOM-mock tests were used.
 
 Read `CONTRIBUTING.md` and `AGENTS.md` before making changes. Language changes require an approved proposal, documentation, diagnostics, compatibility analysis, and tests.
 
@@ -272,9 +275,9 @@ Read `CONTRIBUTING.md` and `AGENTS.md` before making changes. Language changes r
 
 Development is planned in stages:
 
-1. Verify the repository and release a correctness-focused 0.3.1.
+1. Verify the repository and ship a correctness release (0.3.1) and a security-hardening release (0.3.2).
 2. Modularize compiler internals and strengthen browser/runtime testing for 0.4.
-3. Add an installable CLI, multi-file modules, imports, and development server for 0.5.
+3. Add an installable CLI for 0.4.5, then multi-file modules and imports for 0.5.
 4. Improve DOM reconciliation and component identity for 0.6–0.7.
 5. Add editor-independent language services and begin a public beta.
 6. Stabilize compatibility, security, documentation, and real-world workflows before 1.0.
