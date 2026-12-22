@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Editor help (planned for 0.4.0)
+
+- Studio has autocomplete. As you type it suggests what fits at the cursor: top-level keywords, elements and aliases, your own components (with their required props filled in), events after `on`, modifiers after `.`, `bind` properties, attributes after `@`, classes from your styles, CSS properties, built-in actions, and your state, computed and action names inside `{ }` and `on` blocks. On a computer a menu opens at the cursor (arrow keys, Enter or Tab to insert, Esc to close, Ctrl+Space or Option/Alt+Esc to open it). On a phone the suggestions are a row of tappable chips just above the keyboard.
+- Smart Enter keeps the current indentation, and indents one more level after a line ending in `:`. It works with phone keyboards too.
+- Tap-to-fix: when an error or warning says "Did you mean …?", the Diagnostics tab shows a **Fix** button that makes the change.
+- The suggestion logic is its own file, `compiler/lynx-assist.js`, so the planned VS Code extension can reuse it.
+- New warning `LNXW05` for a lowercase view element that isn't an HTML element, SVG element or alias, such as `buton:`. Custom elements with a dash are never flagged.
+- More "Did you mean …?" hints: misspelled event modifiers, components, props, bound state names, bind properties and modifiers, and built-in actions such as `incremnt count`. Each one comes with a `fix` that editors can apply, and `LYNX.vocabulary()` lists the words for autocomplete.
+
 ### Documentation
 
 - New `skills/lynx/` folder: an Agent Skill that teaches AI assistants to write LYNX, with a check-and-fix loop, a complete example page, traps that compile without an error, and an error table in `references/errors.md`. Its samples are checked by `test/docs-samples.js`.

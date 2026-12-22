@@ -40,6 +40,7 @@ Search this page for the code, or for a few plain words of the message. The most
 | `LNXW01` | Trailing spaces | Run `format --write` |
 | `LNXW02` | No `page` title | `page "Your title"` at the top |
 | `LNXW03` | A fixed `javascript:` or `vbscript:` URL | A real URL, or an `on click:` block |
+| `LNXW05` | A misspelled element such as `buton:` | The real element name, or a custom element with a dash |
 
 ## Two examples
 

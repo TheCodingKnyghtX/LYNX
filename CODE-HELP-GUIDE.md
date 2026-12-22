@@ -239,6 +239,20 @@ button:
 
 `.left` and `.right` follow the event type. Keyboard events mean arrow keys; click and mouse/pointer button events mean physical mouse buttons. `.middle` is mouse-only.
 
+## Studio suggestions and fixes
+
+| Where you are | Studio suggests |
+| --- | --- |
+| Start of a top-level line | `page`, `state`, `action`, `component`, `styles:`, `view:` … |
+| Start of a view line | elements, aliases, your components, `if`, `each`, `on`, `bind`, `@` |
+| After `on ` / `on click.` | event names / modifiers |
+| After `bind ` / `bind value.` / `bind value: ` | `value`, `checked` / `trim`, `number`, `lazy` / state names |
+| After `@` / `prop ` / `element.` | attributes / the component's props / classes from `styles:` |
+| Inside `{ }`, `if`, and `on` blocks | state, computed, action, loop and parameter names |
+| Inside `styles:` | selectors, CSS properties, common values |
+
+Computer: arrow keys, Enter or Tab to insert, Esc to close, Ctrl+Space or Option/Alt+Esc to open (macOS keeps Ctrl+Space for switching input sources). Phone: tap a chip above the keyboard. A **Fix** button appears in Diagnostics when an error or warning says "Did you mean …?".
+
 ## Rebuilding Studio
 
 After changing the compiler, examples, or any embedded documentation, run:

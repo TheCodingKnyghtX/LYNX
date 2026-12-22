@@ -15,6 +15,8 @@ This guide teaches the LYNX language as implemented in the current 0.3 prototype
 5. Select **Download HTML** to export a standalone webpage.
 6. Select **Save .lynx** to keep the editable source.
 
+While you type, Studio suggests what fits at the cursor, such as elements, events after `on`, and your own state names inside `{ }`. On a computer, use the arrow keys and Enter or Tab to insert one, Esc to close the list, and Ctrl+Space (Option+Esc on a Mac, where macOS keeps Ctrl+Space) to open it. On a phone, tap a suggestion in the strip above the keyboard. Enter keeps your indentation and indents one more level after a line ending in `:`. When an error says "Did you mean …?", the **Fix** button in Diagnostics makes the change.
+
 Studio is self-contained and works offline. It keeps a recovery copy of your source in browser local storage.
 
 ### Command line
