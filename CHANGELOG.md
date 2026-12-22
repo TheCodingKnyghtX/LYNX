@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Studio
+
+- LYNX Studio is published to GitHub Pages at https://thecodingknyghtx.github.io/LYNX/ from `main` by a new workflow, `.github/workflows/pages.yml`. It runs the test suite, builds Studio, and deploys it (#18, step 1).
+
 ### Language
 
 - Quoted text can show literal braces with `\{` and `\}`, and expressions can contain braces inside strings and objects, such as `{'}'}` and `{ {a: 1}.a }` (RFC 0002). Text without `\{` or `\}` keeps its 0.3 meaning.

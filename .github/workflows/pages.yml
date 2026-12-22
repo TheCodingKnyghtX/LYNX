@@ -1,0 +1,72 @@
+name: Deploy LYNX Studio to GitHub Pages
+
+# Builds LYNX Studio from source and publishes it to GitHub Pages.
+# Pages must use "GitHub Actions" as its source (Settings -> Pages).
+# Studio is one self-contained HTML file with relative URLs only, so the
+# same build works at https://thecodingknyghtx.github.io/LYNX/ and at the
+# root of a custom domain.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Allow one deployment at a time. Let an in-progress deploy finish
+# instead of cancelling it halfway.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Studio
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Run test suite
+        run: npm test
+
+      - name: Build LYNX Studio
+        run: npm run build:studio
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          cp playground.html _site/index.html
+          cp playground.html _site/playground.html
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
