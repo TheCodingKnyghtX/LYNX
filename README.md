@@ -131,7 +131,9 @@ The same documents are built into LYNX Studio's **Docs** tab.
 
 ### LYNX Studio
 
-1. Download or open `playground.html` in Chrome, Edge, or Firefox.
+Use LYNX Studio online at <https://thecodingknyghtx.github.io/LYNX/>. It is rebuilt from `main` on every push.
+
+1. Open the online Studio, or download or open `playground.html` in Chrome, Edge, or Firefox.
 2. Choose an example or write a LYNX document.
 3. Select **Run** or press **Ctrl/Cmd+Enter**.
 4. Review the preview, diagnostics, runtime output, and generated HTML.
