@@ -125,7 +125,7 @@ Expressions and free-form action statements use JavaScript-compatible syntax. LY
 | `MIGRATION.md` | Upgrading source between LYNX versions |
 | `DEBUGGING.md` | Lessons from past debugging work and known prototype limits |
 
-The same documents are built into LYNX Studio's **Docs** tab.
+The same documents are built into LYNX Studio's **Docs** tab, along with the error code reference. Type a code like `LNX525` into the Docs search to jump to it, or press **How to fix** under any error in the Diagnostics tab.
 
 ## Quick start
 

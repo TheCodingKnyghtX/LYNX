@@ -57,6 +57,17 @@ els.source.value='page "Bad"\nview:\n  button ???';
 els.run.fire('click');
 assert(/LNX309: compile failed/.test(els.compileStatus.textContent));
 assert(blobs.get(els.preview.src).text.includes('Preview unavailable'));
+// Each diagnostic offers a "How to fix" button that opens its entry in the embedded error reference.
+const fixButton=els.diagnosticsPanel.children.find(c=>c.className==='diag-help');
+assert(fixButton&&fixButton.textContent==='How to fix LNX309','a compile error should offer a How to fix button');
+fixButton.fire('click');
+assert(panels.find(p=>p.id==='docsPanel').classList.contains('active'),'How to fix should open the Docs panel');
+assert.strictEqual(els.docsSelect.value,'errors','How to fix should open the Error Codes document');
+assert(els.docsContent.innerHTML.includes('id="lnx309"'),'the error reference should have an entry for LNX309');
+// Typing a code into docs search lists its entry first.
+const resultsBefore=els.docsResults.children.length; els.docsSearch.value='LNX525'; els.docsSearch.fire('input');
+assert(els.docsResults.children[resultsBefore].innerHTML.includes('Error Codes · LNX525'),'searching a code should list its entry first');
+els.docsClearSearch.fire('click');
 const clicksBefore=anchors.filter(a=>a.clicked).length;
 els.downloadHtml.fire('click');
 assert.strictEqual(anchors.filter(a=>a.clicked).length,clicksBefore,'stale HTML must not download');

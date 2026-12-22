@@ -51,6 +51,7 @@
 
 - Added `docs/diagnostics.md`, a reference for every error and warning code, each with a broken and a fixed example that the tests check. The CLI now prints a `help:` link to the code's entry under each error and warning, and `LYNX.diagnosticUrl(code)` returns that link (#14).
 - Added hints to the codes that had none: `LNX103`, `LNX108`, `LNX109`, `LNX503`, `LNX504`, `LNX509`, `LNX511`, `LNX516`, `LNX517`, `LNX705` and `LNX706` (#14).
+- Studio's Docs tab now includes the error code reference as **Error Codes**. Each error and warning in the Diagnostics tab has a **How to fix** button that opens its entry, and typing a code into the Docs search lists its entry first (#14).
 
 ## 0.3.1 — 2026-12-17
 
