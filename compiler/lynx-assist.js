@@ -286,7 +286,10 @@
     // When completing a word that is already followed by its colon or call, insert only the name:
     // "bu|tton: ..." -> "button: ...", "Ca|rd:" keeps its props, "ad|d(1)" keeps its arguments.
     const rest = source.slice(completion.to);
-    if (/^\s*:/.test(rest) && insert.includes(":")) insert = insert.slice(0, insert.indexOf(":")).trimEnd();
+    const restOfLine = rest.split("\n", 1)[0];
+    // More code already follows on this line ("bu|tton.primary: ...", "sta|te count = 0"): change the word only.
+    if (restOfLine.trim() && /^[A-Za-z_$][\w$-]*$/.test(chosen.label)) insert = chosen.label;
+    else if (/^\s*:/.test(rest) && insert.includes(":")) insert = insert.slice(0, insert.indexOf(":")).trimEnd();
     else if (/^\s*\(/.test(rest) && insert.includes("(")) insert = insert.slice(0, insert.indexOf("("));
     const text = source.slice(0, completion.from) + insert + source.slice(completion.to);
     const cursor = completion.from + (chosen.cursor == null || chosen.cursor > insert.length ? insert.length : chosen.cursor);

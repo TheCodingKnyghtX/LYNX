@@ -139,6 +139,11 @@ assert.deepStrictEqual(labels(BASE + 'view:\n  text: "{user.na|'), [], "properti
   const r8 = A.complete(quoted, quoted.length); const d8 = A.accept(quoted, r8, r8.items.find(i => i.label === "Card"));
   assert(d8.text.endsWith("  Card:\n    prop label: "), "only the real required prop is scaffolded: " + JSON.stringify(d8.text.slice(-40)));
   assert.deepStrictEqual(labels(quoted.replace(/  Ca$/, "  Card:\n    prop |")), ["title", "size", "label"]);
+  // With more code after the word, only the word changes.
+  for (const [text, word, label] of [[BASE + 'view:\n  button.primary: "Click"', "button.primary", "button"], ['page "a"\nstate count = 0\nview:\n  text: "x"', "state count", "state"], ['page "Hi"\nview:\n  text: "x"', 'page "Hi"', "page"]]) {
+    const at = text.indexOf(word) + 2; const r = A.complete(text, at, { force: true }); const choice = r.items.find(i => i.label === label);
+    assert(choice, label); assert.strictEqual(A.accept(text, r, choice).text, text, `completing ${label} in place leaves the line unchanged`);
+  }
   const top = "sta"; const r3 = A.complete(top, 3); const d3 = A.accept(top, r3, r3.items[0]);
   assert.strictEqual(d3.text, "state  = "); assert.strictEqual(d3.cursor, 6, "caret lands where the name goes");
 }
