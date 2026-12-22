@@ -15,7 +15,7 @@ const fixCases = [
   ["LNX529", 'page "a"\nstate name = ""\nview:\n  field:\n    bind valeu: name', { line: 5, find: "valeu", replace: "value" }],
   ["LNX602", 'page "a"\nstate count = 0\nview:\n  button: "x"\n    on click:\n      incremnt count', { line: 6, find: "incremnt", replace: "increment" }],
   ["LNX602", 'page "a"\nstate count = 0\naction add():\n  log "x"\n  togle count\nview:\n  text: "x"', { line: 5, find: "togle", replace: "toggle" }],
-  ["LNXW04", 'page "a"\nview:\n  buton.primary: "x"', { line: 3, find: "buton", replace: "button" }],
+  ["LNXW05", 'page "a"\nview:\n  buton.primary: "x"', { line: 3, find: "buton", replace: "button" }],
 ];
 for (const [code, source, expected] of fixCases) {
   const diagnostic = LYNX.validate(source).diagnostics.find(d => d.code === code);
@@ -33,9 +33,9 @@ try { LYNX.compile('stat count = 0\nview:\n  text: "x"'); assert.fail("should th
 catch (error) { assert.deepStrictEqual(error.toDiagnostic().fix, { line: 1, column: 1, find: "stat", replace: "state" }); }
 // No fix when nothing is close, and diagnostics without one keep their old shape.
 const far = LYNX.validate('page "a"\nview:\n  zzqx: "x"').diagnostics[0];
-assert.strictEqual(far.code, "LNXW04"); assert(!("fix" in far));
+assert.strictEqual(far.code, "LNXW05"); assert(!("fix" in far));
 assert(!("fix" in LYNX.validate('page "a"\nview:\n  button ???').diagnostics[0]));
-// Custom elements (with a dash), aliases, SVG and plugin aliases don't get LNXW04.
+// Custom elements (with a dash), aliases, SVG and plugin aliases don't get LNXW05.
 assert.deepStrictEqual(LYNX.validate('page "a"\nview:\n  my-widget: "x"\n  row:\n    text: "x"\n  svg:\n    circle:\n      @r: "4"').diagnostics, []);
 assert.deepStrictEqual(LYNX.validate('page "a"\nuse "lynx-toolkit"\nview:\n  panel:\n    badge: "x"', { plugins: [require("../plugins/lynx-toolkit.js")] }).diagnostics, []);
 // A real JavaScript statement in an action is never "corrected".

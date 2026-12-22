@@ -85,7 +85,7 @@
   const TOP_LEVEL = ["page", "lang", "use", "state", "computed", "action", "component", "styles", "ready", "view"];
   const BIND_MODIFIERS = ["trim", "number", "lazy"];
   const ACTION_WORDS = ["set", "toggle", "increment", "decrement", "append", "remove", "clear", "show", "log", "go", "dispatch", "prevent", "stop"];
-  // HTML and SVG element names. A view line with any other lowercase name and no dash gets LNXW04.
+  // HTML and SVG element names. A view line with any other lowercase name and no dash gets LNXW05.
   const KNOWN_ELEMENTS = new Set(("a abbr address area article aside audio b base bdi bdo blockquote body br button canvas caption cite code col colgroup " +
     "data datalist dd del details dfn dialog div dl dt em embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr html " +
     "i iframe img input ins kbd label legend li link main map mark menu meta meter nav noscript object ol optgroup option output p param picture " +
@@ -494,7 +494,7 @@
       if (/^[A-Z]/.test(node.originalTag) && !component) { const near = suggestion(context, node.originalTag, [...componentMap.keys()], node.line); throw errorAt(context, "LNX506", `Unknown component “${node.originalTag}”.`, node.line, 1, near ? near.hint : "Declare it with component Name(...): before view:.", null, null, near && near.fix); }
       if (!component && /^[a-z]/.test(node.originalTag) && !node.originalTag.includes("-") && node.tag === node.originalTag.toLowerCase() && !ALIASES[node.originalTag] && !KNOWN_ELEMENTS.has(node.tag) && !BLOCK_TAGS.has(node.tag)) {
         const near = suggestion(context, node.originalTag, [...KNOWN_ELEMENTS, ...Object.keys(ALIASES)], node.line);
-        warningAt(context, "LNXW04", `“${node.originalTag}” is not an HTML element.`, node.line, near ? near.column : 1, near ? near.hint : "Check the spelling. A custom element needs a dash in its name, such as my-widget.", near && near.fix);
+        warningAt(context, "LNXW05", `“${node.originalTag}” is not an HTML element.`, node.line, near ? near.column : 1, near ? near.hint : "Check the spelling. A custom element needs a dash in its name, such as my-widget.", near && near.fix);
       }
       const attrs = node.children.filter(x => x.type === "attribute");
       const props = node.children.filter(x => x.type === "prop");

@@ -176,7 +176,7 @@ Errors use codes in these ranges:
 
 A diagnostic can include severity, code, message, line, column, end column, and hint. Warnings collected before a fatal error are preserved.
 
-When the hint is "Did you mean …?", the diagnostic also has a `fix` object, `{ line, column, find, replace }`: replace the whole word `find` at that line and column with `replace`. Editors use it for one-tap fixes. It appears for `LNX105`, `LNX302`, `LNX506`, `LNX508`, `LNX512`, `LNX513`, `LNX529`, `LNX602` and `LNXW04`, and only when one name is close enough. `LYNX.vocabulary()` returns the word lists an editor needs for autocomplete (top-level keywords, aliases, HTML elements, event modifiers, bind properties and modifiers, built-in actions).
+When the hint is "Did you mean …?", the diagnostic also has a `fix` object, `{ line, column, find, replace }`: replace the whole word `find` at that line and column with `replace`. Editors use it for one-tap fixes. It appears for `LNX105`, `LNX302`, `LNX506`, `LNX508`, `LNX512`, `LNX513`, `LNX529`, `LNX602` and `LNXW05`, and only when one name is close enough. `LYNX.vocabulary()` returns the word lists an editor needs for autocomplete (top-level keywords, aliases, HTML elements, event modifiers, bind properties and modifiers, built-in actions).
 
 [`docs/diagnostics.md`](docs/diagnostics.md) explains every code with a broken and a fixed example. `LYNX.diagnosticUrl(code)` returns the link to a code's entry (or `null` for anything that isn't a LYNX code), and the CLI prints it on a `help:` line under each error and warning.
 
@@ -258,7 +258,7 @@ When the hint is "Did you mean …?", the diagnostic also has a `fix` object, `{
 | `LNXW01` | Warning: trailing whitespace |
 | `LNXW02` | Warning: no `page` title declared |
 | `LNXW03` | Warning: a fixed URL attribute uses a `javascript:` or `vbscript:` URL |
-| `LNXW04` | Warning: a lowercase view element name that isn't an HTML element, SVG element or alias |
+| `LNXW05` | Warning (`LNXW04` is reserved for the RFC 0001 module warning): a lowercase view element name that isn't an HTML element, SVG element or alias |
 
 ## Plugin extension model
 
