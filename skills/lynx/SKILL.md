@@ -96,9 +96,9 @@ view:
 | You write | What happens | Write instead |
 |---|---|---|
 | `href: "/x"`, `class: "card"` | Becomes an `<href>` or `<class>` element | `@href: "/x"`, or the shorthand `box.card:` |
-| `text:` inside `span`, `button`, `label` or `link` | `text` is a `<p>`, so the page gets a paragraph inside an inline element, with odd spacing | Give the element its own text: `button: "Save"`, `span.badge: "{label}"`, with attributes indented below |
+| `text:` inside `span`, `button` or `label` | `LNX530`: `text` is a `<p>`, and these elements can only hold inline content | Give the element its own text: `button: "Save"`, `span.badge: "{label}"`, with attributes indented below |
 | `"Hi {{name}}"` | Shows `Hi {Avery}` | `"Hi {name}"` |
-| `state` changed later in `setTimeout`, `fetch(...).then` or another callback | The page does not rerender. Only event handlers, actions called from them and `ready:` rerender. | Have the callback dispatch an event, and change state in a LYNX handler (below). |
+| `state` changed in a `WebSocket` message, a third-party library callback or `addEventListener` | The page does not rerender. Event handlers, actions, `ready:`, and `setTimeout`, `setInterval`, `requestAnimationFrame` and `fetch` callbacks do. | Have the callback dispatch an event, and change state in a LYNX handler. |
 | Reordering a list rendered by `each` | Event and binding identity can move between items, since loops are not keyed | Keep order stable where you can. Filtering shifts items too, and focus on a button or bound field inside the loop can land on a different item afterwards. An `@id` does not fix that, because focus follows the binding or event position first. |
 | `state` inside a component | There is none. All state is global to the page. | Pass values in as props |
 
@@ -106,19 +106,20 @@ Loading data after start-up:
 
 ```lynx
 page "Load data"
+state items = []
 state status = "Loading…"
 
 ready:
-  setTimeout(() => document.dispatchEvent(new CustomEvent("data-ready", { detail: "Loaded" })), 50)
+  fetch("/items.json").then(response => response.json()).then(data => { items = data; status = "Loaded" }).catch(() => { status = "Could not load" })
 
 view:
   main:
-    on document data-ready:
-      set status = event.detail
     text: "{status}"
+    each item in items:
+      text: "{item}"
 ```
 
-Use `fetch(...).then(...)` in the same place as `setTimeout`. `await` is not allowed in action lines (`LNX602`).
+State changed in `setTimeout`, `setInterval`, `requestAnimationFrame` and `fetch` callbacks rerenders the page, including after `await` inside an `async` function. `await` is not allowed directly in action lines (`LNX602`).
 
 ## Never
 

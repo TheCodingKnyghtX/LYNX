@@ -48,7 +48,7 @@ component-use   := ComponentName ":" component-child-block
 slot            := "slot" | "slot:"
 ```
 
-Element children may include elements, components, conditions, loops, attributes, bindings, and events. An element may have inline text, a child block, or both. `p`, `h1`–`h6` and aliases that produce them (`text`, `title`, `subtitle`) can contain only inline elements. A block element among their descendants (any element the HTML parser moves out of a paragraph, for example `div`, `p`, `section`, `ul`, `li`, `dd`, `dt` or `table`, directly, inside inline elements such as `span`, through `if` or `each`, through a component whose content is block-level, or passed into a component slot that sits inside a paragraph) is `LNX525`, because browsers would move it out of the paragraph or heading. Void HTML elements (`area`, `base`, `br`, `col`, `embed`, `hr`, `img`, `input`, `link`, `meta`, `param`, `source`, `track`, `wbr`, and aliases that produce them) cannot have text or element children.
+Element children may include elements, components, conditions, loops, attributes, bindings, and events. An element may have inline text, a child block, or both. `p`, `h1`–`h6` and aliases that produce them (`text`, `title`, `subtitle`) can contain only inline elements. A block element among their descendants (any element the HTML parser moves out of a paragraph, for example `div`, `p`, `section`, `ul`, `li`, `dd`, `dt` or `table`, directly, inside inline elements such as `span`, through `if` or `each`, through a component whose content is block-level, or passed into a component slot that sits inside a paragraph) is `LNX525`, because browsers would move it out of the paragraph or heading. Inline elements that may only hold inline content (`button`, `span`, `label`, `strong`, `em`, `b`, `i`, `small`, `code`, `abbr`, `cite`, `q`, `sub`, `sup`, `mark`, `s`, `u`, `time`, `kbd`, `var`, `samp`, `dfn`, `data`, `output`, `bdi`, `bdo`) follow the same rule, checked the same way: a block element among their descendants is `LNX530`. `a` (`link`) is not on that list, because HTML lets a link wrap block content. Void HTML elements (`area`, `base`, `br`, `col`, `embed`, `hr`, `img`, `input`, `link`, `meta`, `param`, `source`, `track`, `wbr`, and aliases that produce them) cannot have text or element children.
 
 `each` iterates arrays and other iterables. Plain objects iterate their `[key, value]` entries, and `null` or `undefined` produce no items. When the index name is omitted, it is `index`. `else if` and `else` must immediately follow an `if` or `else if` at the same indentation.
 
@@ -153,6 +153,7 @@ In quoted text, `{expression}` inserts a value. `\{` and `\}` are literal braces
 - Event and binding metadata are collected while the template evaluates and attached after insertion. Persistent event/binding state uses source-site identities plus render occurrences rather than temporary array indexes.
 - After a rerender, focus returns to the same logical control: a bound field (with its text selection), else the element with the same event site and occurrence, else the element with the same `id`.
 - State-changing event handlers queue a microtask rerender.
+- Inside LYNX code, `setTimeout`, `setInterval`, `requestAnimationFrame` and `fetch` are wrapped so that each callback queues a rerender when it finishes, and again when a promise it returns settles. If an async timer callback rejects, the error goes to the runtime error boundary, since nothing else can catch it. A `fetch` result keeps this through `.then`, `.catch`, `.finally` and `await`, including the promises from `response.json()`, `text()`, `blob()`, `arrayBuffer()`, `formData()` and `bytes()`. These are still real promises (`instanceof Promise` holds). For other callbacks (a `WebSocket` message, a third-party library), dispatch an event and handle it with `on document name:`. These four names are reserved and cannot be declared (`LNX502`).
 - Render and event errors are sent to the runtime error boundary.
 
 ## CSS generation
@@ -241,6 +242,7 @@ A diagnostic can include severity, code, message, line, column, end column, and 
 | `LNX527` | Components used inside components more than 200 levels deep |
 | `LNX528` | Reserved name (such as `event`, `window`, a JavaScript keyword, or a name starting with `__`) used as an `each` loop variable |
 | `LNX529` | `bind` uses a property other than `value`, `checked` or `auto` |
+| `LNX530` | Block element inside an inline-only element such as `button`, `span` or `label` |
 | `LNX601` | Invalid expression |
 | `LNX602` | Invalid statement code |
 | `LNX603` | Generated runtime JavaScript is invalid |

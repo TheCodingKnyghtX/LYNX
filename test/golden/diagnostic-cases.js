@@ -59,6 +59,7 @@ module.exports = [
   { code: "LNX526", name: "dynamic event attribute", source: 'page "x"\nstate v = "x"\nview:\n  button: "x"\n    @onclick: {v}' },
   { code: "LNX527", name: "components nested too deep", source: 'page "x"\n' + Array.from({ length: 202 }, (_, i) => `component C${i}():\n  ${i ? `C${i - 1}:` : 'text: "x"'}`).join("\n") + "\nview:\n  C201:" },
   { code: "LNX529", name: "unsupported bind property", source: 'page "x"\nstate html = ""\nview:\n  div:\n    bind innerHTML: html' },
+  { code: "LNX530", name: "paragraph inside button", source: 'page "x"\nview:\n  button:\n    text: "Hi"' },
   { code: "LNX528", name: "reserved loop variable", source: 'page "x"\nstate items = [1]\nview:\n  each event in items:\n    text: "x"' },
   { code: "LNX601", name: "invalid expression", source: 'page "x"\nstate a = 1 +\n' + V },
   { code: "LNX602", name: "invalid statement", source: 'page "x"\nview:\n  button: "x"\n    on click:\n      js: if (\n' },

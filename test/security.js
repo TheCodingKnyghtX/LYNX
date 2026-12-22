@@ -228,4 +228,28 @@ for (const line of ["bind: s", "bind value: s", "bind value.trim.lazy: s", "bind
   assert(html.includes('style="color: ; background: blue"'), html);
 }
 
+// #36: the wrapped async functions are reserved, so a declaration can't hide them.
+for (const name of ["fetch", "setTimeout", "setInterval", "requestAnimationFrame"]) {
+  assert.throws(() => LYNX.compile(`page "x"\nstate ${name} = 1\nview:\n  text: "x"`), e => e.code === "LNX502", name);
+  assert.throws(() => LYNX.compile(`page "x"\nstate n = 0\naction go(${name}):\n  n = 1\nview:\n  text: "x"`), e => e.code === "LNX521", name);
+}
+
+// #36: the async wrappers must not depend on globals LYNX code can shadow. State
+// or actions named Promise, Reflect or Object compiled and ran on main, so they
+// still must, on a page that never uses fetch or timers.
+assert(render('page "x"\nstate Promise = "ready"\nview:\n  text: "{Promise}"').html.includes("ready"));
+assert(render('page "x"\nstate Reflect = "r"\nstate Object = "o"\nview:\n  text: "{Reflect}{Object}"').html.includes("ro"));
+assert(render('page "x"\nstate n = 1\naction Promise():\n  n = 2\nview:\n  text: "{n}"').html.includes("1"));
+
+// #37: block content inside inline-only elements is LNX530, also through components
+// and slots; a link may wrap blocks, and inline children stay fine.
+const code530 = source => { try { LYNX.compile(source); return "ok"; } catch (e) { return e.code; } };
+assert.strictEqual(code530('page "x"\nview:\n  button:\n    text: "Hi"'), "LNX530");
+assert.strictEqual(code530('page "x"\nview:\n  label:\n    span:\n      box: "Hi"'), "LNX530");
+assert.strictEqual(code530('page "x"\ncomponent B():\n  button:\n    slot:\nview:\n  B:\n    text: "Hi"'), "LNX530");
+assert.strictEqual(code530('page "x"\ncomponent T():\n  text: "x"\nview:\n  strong:\n    T:'), "LNX530");
+assert.strictEqual(code530('page "x"\nview:\n  text: "a"\n    span:\n      box: "Hi"'), "LNX525");
+assert.strictEqual(code530('page "x"\nview:\n  link:\n    box: "Card"'), "ok");
+assert.strictEqual(code530('page "x"\nview:\n  button: "Save"\n    span: "now"\n    strong: "!"'), "ok");
+
 console.log("Security regression tests passed.");
