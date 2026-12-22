@@ -402,7 +402,8 @@ view:
   source.addEventListener("beforeinput",event=>{ if(event.inputType!=="insertLineBreak"||event.isComposing||!window.LYNXAssist) return; event.preventDefault(); closeAssist(); const start=source.selectionStart,end=source.selectionEnd; replaceRange(start,end,"\n"+LYNXAssist.newlineIndent(source.value,start)); updateEditorChrome(); scheduleRun(); });
   source.addEventListener("keydown",event=>{
     if((event.ctrlKey||event.metaKey)&&(event.key===" "||event.code==="Space")){ event.preventDefault(); updateAssist(true); return; }
-    if(!assistState) return;
+    // While an input method is composing (Android keyboards, CJK input), its own Enter and arrows win.
+    if(!assistState||event.isComposing||event.keyCode===229) return;
     if(event.key==="ArrowDown"||event.key==="ArrowUp"){ event.preventDefault(); const n=assistState.items.length; assistIndex=(assistIndex+(event.key==="ArrowDown"?1:n-1))%n; renderAssist(); }
     else if((event.key==="Enter"&&!event.shiftKey&&!event.ctrlKey&&!event.metaKey)||(event.key==="Tab"&&!event.shiftKey)){ event.preventDefault(); if(event.stopImmediatePropagation) event.stopImmediatePropagation(); acceptAssist(); }
     else if(event.key==="Escape"){ event.preventDefault(); closeAssist(); }

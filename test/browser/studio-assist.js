@@ -66,6 +66,13 @@ const caret = page => page.$eval("#source", s => s.selectionStart);
       assert(!(await open(page)), "Shift+Tab closes the list");
       await page.keyboard.press("Tab");
       assert(!(await value(page)).includes("bubutton"), "no stale insert after Shift+Tab: " + JSON.stringify(await value(page)));
+      // During IME composition, Enter belongs to the input method, not the suggestion list.
+      await setSource(page, 'page "Test"\nview:\n  ');
+      await page.keyboard.type("bu"); assert(await open(page));
+      const before = await value(page);
+      await page.$eval("#source", s => s.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true, cancelable: true })));
+      assert.strictEqual(await value(page), before, "Enter during composition doesn't accept a suggestion");
+      await page.keyboard.press("Escape");
       // Arrow keys choose, Ctrl+Space opens by hand.
       await setSource(page, START + 'text: "Hi {');
       await page.keyboard.press("Control+Space");
