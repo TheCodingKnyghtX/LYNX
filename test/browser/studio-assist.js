@@ -78,6 +78,10 @@ const caret = page => page.$eval("#source", s => s.selectionStart);
       await page.keyboard.press("Alt+Escape");
       assert((await labels(page)).includes("count"), "Alt+Esc opens suggestions");
       await page.keyboard.press("Escape");
+      // A browser that can't cancel Enter: the native newline goes in, and the input fallback adds the indent once.
+      await setSource(page, 'page "Test"\nview:');
+      await page.$eval("#source", s => { s.dispatchEvent(new InputEvent("beforeinput", { inputType: "insertLineBreak", cancelable: false, bubbles: true })); const at = s.value.length; s.setRangeText("\n", at, at, "end"); s.dispatchEvent(new InputEvent("input", { inputType: "insertLineBreak", bubbles: true })); });
+      assert.strictEqual(await value(page), 'page "Test"\nview:\n  ', "non-cancelable Enter gives one newline and one indent");
       // Arrow keys choose, Ctrl+Space opens by hand.
       await setSource(page, START + 'text: "Hi {');
       await page.keyboard.press("Control+Space");
