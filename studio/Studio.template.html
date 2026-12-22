@@ -104,7 +104,6 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
   .app:not(.show-output) .output-pane, .app.show-output .editor-pane { display:none; }
   .preview-shell { padding:8px; }
   .preview-overlay { inset:8px; }
-  .docs-results { top:108px; max-height:calc(100% - 108px); }
 }
 @media (pointer:coarse) { button, select { min-height:2.5rem; } .tabs button { min-height:0; } #source, .line-numbers { font-size:14px; } }
 @media (max-height:520px) and (pointer:coarse) { .statusbar { display:none; } .app { grid-template-rows:auto auto 1fr; } .topbar { min-height:0; padding:.3rem .5rem; } .subbar { min-height:0; padding:.2rem .5rem; } .pane-head, .tabs { min-height:34px; } }
@@ -140,7 +139,9 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
 .docs-content th,.docs-content td { padding:.55rem .65rem; border:1px solid #314059; text-align:left; vertical-align:top; }
 .docs-content th { color:white; background:#182238; }
 .table-scroll { overflow:auto; }
-.docs-results { position:absolute; z-index:8; top:49px; left:0; right:0; max-height:calc(100% - 49px); overflow:auto; padding:.8rem; background:rgba(8,12,20,.97); }
+/* Results overlay the outline and content in the grid's second row, so they always start below the toolbar, however tall it wraps. */
+.docs-layout, .docs-results { grid-row:2; grid-column:1; }
+.docs-results { position:relative; z-index:8; min-height:0; overflow:auto; padding:.8rem; background:rgba(8,12,20,.97); }
 .docs-results[hidden] { display:none; }
 .doc-result { display:block; width:min(60rem,100%); margin:0 auto .55rem; padding:.75rem .85rem; border:1px solid #33435d; border-radius:.6rem; color:var(--text); background:#141d2d; text-align:left; }
 .doc-result:hover { border-color:var(--brand2); background:#19263a; }
