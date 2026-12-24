@@ -128,7 +128,14 @@ If your editor integration, CI checks, or other tooling matches `LNX307` for mal
 
 ### Timer and fetch callbacks
 
-State changed inside a `setTimeout`, `setInterval`, `requestAnimationFrame` or `fetch` callback now rerenders the page, including after `await` and `response.json()`. Before, the page kept showing the old values until something else rerendered it. No source change is needed.
+State changed inside a `setTimeout`, `setInterval`, `requestAnimationFrame` or `fetch` callback now rerenders the page, including after `await` and `response.json()`. Before, the page kept showing the old values until something else rerendered it.
+
+The page is redrawn after **every** such callback, even one that changes no state. Each redraw replaces the page's elements, so:
+
+- a drawing on a `canvas:` inside the page is cleared after the callback that drew it
+- text typed into a field that has no `bind` is reset
+
+Most pages need no change. If a timer or animation-frame callback only works with the page directly, such as drawing on a canvas, call the browser's version instead: `window.setInterval(...)`, `window.setTimeout(...)` or `window.requestAnimationFrame(...)`. Those don't trigger a redraw.
 
 ### Other fixes
 

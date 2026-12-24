@@ -115,7 +115,7 @@ Comprehensive automated browser testing and compiler resource budgets are deferr
 
 ### Next: 0.4.0 core engine (TheCodingKnyghtX/LYNX#19)
 
-No new language syntax. Pin to the golden outputs of the `v0.3.2` tag (`687c95d`). The club-events starter, the browser smoke test and compiler split stages 1 and 2 already shipped in 0.3.2. Continue to split the compiler by stage in small PRs, keeping plugins before semantic validation and the public API. Experience half: Studio tabs, and CLI errors that link to the diagnostic reference (TheCodingKnyghtX/LYNX#14). The reference and Studio's links to it shipped in 0.3.2.
+No new language syntax. Pin to the golden outputs of the `v0.3.2` tag (`687c95d`). The club-events starter, the browser smoke test and compiler split stages 1 and 2 already shipped in 0.3.2. Continue to split the compiler by stage in small PRs, keeping plugins before semantic validation and the public API. Experience half: Studio tabs. The diagnostic reference (TheCodingKnyghtX/LYNX#14) and its links in the CLI and Studio shipped in 0.3.2.
 
 ### Later
 

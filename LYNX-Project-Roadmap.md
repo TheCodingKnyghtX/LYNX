@@ -147,7 +147,7 @@ Timelines are loose estimates measured from the previous milestone, not deadline
 **Actual scope: wider than planned.** The approved plan was a scoped release from the checkpoint `d40cf3e` on `release/0.3.2` (TheCodingKnyghtX/LYNX#44). The tag was made on `main` instead, so 0.3.2 covers every PR from TheCodingKnyghtX/LYNX#9 to TheCodingKnyghtX/LYNX#45. Besides the hardening below, that includes early 0.4.0 work:
 
 - the club-events starter, a real-browser smoke test and focus after rerenders (TheCodingKnyghtX/LYNX#29)
-- the error and warning code reference and Studio's How to fix links (TheCodingKnyghtX/LYNX#33, TheCodingKnyghtX/LYNX#35)
+- the error and warning code reference, with help links in the CLI and Studio's How to fix buttons (TheCodingKnyghtX/LYNX#33, TheCodingKnyghtX/LYNX#35)
 - Studio on GitHub Pages, its phone layout, autocomplete, smart Enter and tap-to-fix (TheCodingKnyghtX/LYNX#32, TheCodingKnyghtX/LYNX#34, TheCodingKnyghtX/LYNX#41)
 - automatic rerendering after timer and `fetch` callbacks, and `LNX530` for blocks inside inline elements (TheCodingKnyghtX/LYNX#40)
 - compiler split stages 1 and 2: source modules, tokenizer and parser (TheCodingKnyghtX/LYNX#42, TheCodingKnyghtX/LYNX#43)
@@ -196,7 +196,7 @@ The plan as approved on TheCodingKnyghtX/LYNX#25 is kept below for the record.
 
 **Experience half:**
 
-- **Errors that teach:** the diagnostic reference (TheCodingKnyghtX/LYNX#14), with every error code linking to its page: what went wrong, a broken example, and the fix. The CLI and Studio show the link. The reference and the Studio links shipped early, in 0.3.2; the CLI links remain.
+- **Errors that teach:** the diagnostic reference (TheCodingKnyghtX/LYNX#14), with every error code linking to its page: what went wrong, a broken example, and the fix. The CLI and Studio show the link. The reference and its links in the CLI and Studio shipped early, in 0.3.2.
 - Studio tabs and a multi-file workspace (TheCodingKnyghtX/LYNX#18 step 2).
 
 **Moved out of 0.4.0 to keep it focused:** source-line mapping goes to 0.5.0. The versioned plugin contract goes to 0.4.5.
