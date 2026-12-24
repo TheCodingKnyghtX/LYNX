@@ -152,7 +152,7 @@ Timelines are loose estimates measured from the previous milestone, not deadline
 - automatic rerendering after timer and `fetch` callbacks, and `LNX530` for blocks inside inline elements (TheCodingKnyghtX/LYNX#40)
 - compiler split stages 1 and 2: source modules, tokenizer and parser (TheCodingKnyghtX/LYNX#42, TheCodingKnyghtX/LYNX#43)
 
-The release notes list all of it. `CHANGELOG.md` and `MIGRATION.md` at the tag are the full record of breaking changes; the published notes missed two details (the redraw after every timer callback, and `computed` names under the reserved timer names), and an addition is waiting for the owner to paste. On 2026-12-24 the owner accepted the published scope and kept the tag as it is ([decision record](https://github.com/TheCodingKnyghtX/LYNX/issues/44#issuecomment-8036419114)). `d40cf3e` was never released.
+The release notes list all of it. `CHANGELOG.md` and `MIGRATION.md` at the tag are the original release record, which covers `computed` names under the reserved timer names. Neither tagged file says that the page now redraws after every timer callback, even one that changes no state; the current `MIGRATION.md` on `main` explains it and how to opt out. The published notes miss both details, and an addition is waiting for the owner to paste. On 2026-12-24 the owner accepted the published scope and kept the tag as it is ([decision record](https://github.com/TheCodingKnyghtX/LYNX/issues/44#issuecomment-8036419114)). `d40cf3e` was never released.
 
 The plan as approved on TheCodingKnyghtX/LYNX#25 is kept below for the record.
 
