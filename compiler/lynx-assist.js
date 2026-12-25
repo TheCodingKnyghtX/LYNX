@@ -27,6 +27,44 @@
     "text-align": ["left", "center", "right"], cursor: ["pointer", "default", "not-allowed"], overflow: ["hidden", "auto", "scroll"],
     "font-weight": ["400", "600", "700", "bold"], "font-family": ["system-ui, sans-serif", "Georgia, serif", "ui-monospace, monospace"]
   };
+  // Element suggestions are ordered by how often a beginner needs them: common HTML first (tier 0), other HTML next (tier 1),
+  // then SVG drawing parts, MathML, outdated or experimental tags and page-level tags last (tier 2). Inside an svg: block,
+  // SVG parts move up to tier 0.
+  const COMMON_ELEMENTS = new Set(("main header footer nav section article aside div span p h1 h2 h3 h4 h5 h6 a img button input label " +
+    "form select option textarea ul ol li table thead tbody tfoot tr th td strong em small br hr code pre blockquote figure figcaption " +
+    "video audio iframe details summary dialog time mark canvas svg progress meter fieldset legend picture source caption dl dt dd " +
+    "b i sub sup datalist optgroup").split(" "));
+  const SVG_PARTS = new Set(("g path circle ellipse line polyline polygon rect text tspan defs use symbol lineargradient radialgradient " +
+    "stop clippath mask pattern image foreignobject marker filter desc animate animatemotion animatetransform set mpath metadata view " +
+    "switch discard").split(" "));
+  const RARE_ELEMENTS = new Set(("math mi mn mo ms mspace mtext mrow mfrac msqrt mroot mstyle merror mpadded mphantom menclose msub " +
+    "msup msubsup munder mover munderover mmultiscripts mprescripts mtable mtr mtd semantics annotation annotation-xml selectedcontent " +
+    "fencedframe acronym big font nobr strike tt marquee noembed html head body base meta link script style title noscript param").split(" "));
+  const MATHML = new Set(("math mi mn mo ms mspace mtext mrow mfrac msqrt mroot mstyle merror mpadded mphantom menclose msub msup " +
+    "msubsup munder mover munderover mmultiscripts mprescripts mtable mtr mtd semantics annotation annotation-xml").split(" "));
+  const isSvgPart = name => SVG_PARTS.has(name) || (/^fe/.test(name) && !RARE_ELEMENTS.has(name));
+  // Inside svg: (and not inside its foreignobject), SVG parts rank ahead of everything else (tier -1).
+  function elementTier(name, inSvg) {
+    if (isSvgPart(name)) return inSvg ? -1 : 2;
+    if (COMMON_ELEMENTS.has(name)) return 0;
+    return RARE_ELEMENTS.has(name) ? 2 : 1;
+  }
+  function elementDetail(name) {
+    if (isSvgPart(name)) return "SVG";
+    if (MATHML.has(name)) return "MathML";
+    return "HTML";
+  }
+  // The nearest svg or foreignobject ancestor decides: SVG parts are expected under svg:, HTML again under foreignobject:.
+  function insideSvg(chain) {
+    for (const line of chain) {
+      const m = line.text.match(/^([a-z][\w-]*)(?:[.#][\w-]+)*:/);
+      if (!m) continue;
+      if (m[1] === "svg") return true;
+      if (m[1] === "foreignobject") return false;
+    }
+    return false;
+  }
+
   const KEY_EVENT = /^key(?:down|up|press)$/i;
   const BUTTON_EVENT = /^(?:click|dblclick|auxclick|contextmenu|mouse(?:down|up)|pointer(?:down|up))$/i;
 
@@ -127,7 +165,7 @@
     }
     out.push(...VOCAB.aliases.map(x => item(x, "alias", "LYNX alias", `${x}: `)));
     const html = VOCAB.elements.filter(x => !VOCAB.aliases.includes(x));
-    out.push(...html.map(x => item(x, "element", "HTML", `${x}: `)));
+    out.push(...html.map(x => Object.assign(item(x, "element", elementDetail(x), `${x}: `), { tier: elementTier(x, ctx.inSvg) })));
     return out;
   }
 
@@ -166,7 +204,7 @@
     const chain = ancestors(lines, row, typed ? indent : Math.max(indent, 1));
     const top = chain.length ? chain[chain.length - 1] : null;
     const decl = declarations(lines);
-    const ctx = { decl, indent, scope: [], inEvent: false, inComponent: false, componentUse: null };
+    const ctx = { decl, indent, scope: [], inEvent: false, inComponent: false, componentUse: null, inSvg: insideSvg(chain) };
     let section = "top";
     if (top) {
       if (top.text === "view:") section = "view";
@@ -264,10 +302,12 @@
   // The rest of the word after the caret. In code (expressions, actions) a dash is minus, not part of a name.
   function wordTail(after, identifier) { const m = after.match(identifier ? /^[\w$]*/ : /^[\w$-]*/); return m ? m[0].length : 0; }
 
-  // Prefix matches first (shorter first), then other matches in order.
+  // An exact name first, then prefix matches, then contains matches, then fuzzy matches. Within each group, common suggestions (lower tier) come first,
+  // keeping list order inside a tier.
+  function byTier(list) { return list.map((entry, i) => [entry, i]).sort((a, b) => (a[0].tier || 0) - (b[0].tier || 0) || a[1] - b[1]).map(x => x[0]); }
   function rank(list, prefix) {
     const seen = new Set(); const unique = list.filter(x => !seen.has(x.label) && seen.add(x.label));
-    if (!prefix) return unique;
+    if (!prefix) return byTier(unique);
     const p = prefix.toLowerCase();
     const starts = [], contains = [], fuzzy = [];
     for (const entry of unique) {
@@ -276,7 +316,10 @@
       else if (p.length > 1 && label.includes(p)) contains.push(entry);
       else if (p.length > 2 && subsequence(p, label)) fuzzy.push(entry);
     }
-    return [...starts, ...contains, ...fuzzy];
+    const ordered = [...byTier(starts), ...byTier(contains), ...byTier(fuzzy)];
+    const exact = ordered.findIndex(entry => entry.label.toLowerCase() === p);
+    if (exact > 0) ordered.unshift(ordered.splice(exact, 1)[0]);
+    return ordered;
   }
   function subsequence(needle, hay) { let i = 0; for (const ch of hay) if (ch === needle[i]) i += 1; return i === needle.length; }
 
