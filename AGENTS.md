@@ -8,7 +8,7 @@ Develop LYNX into a beginner-friendly, dependable web-development language that 
 
 LYNX must preserve a clear path to ordinary HTML, CSS, JavaScript, and browser APIs. The default output remains portable standalone HTML without a proprietary server or implicit network dependency.
 
-The project is an experimental prototype. The latest release is `v0.3.2` (security hardening) once the owner tags it after the release-preparation PR merges; until that tag exists, `v0.3.1` is the latest release. The immediate goal is a trustworthy, well-tested core, not rapid feature accumulation. `LYNX-Project-Roadmap.md` holds the current release order.
+The project is an experimental prototype. The latest release is `v0.3.2` (security hardening), tagged at `687c95d`. The immediate goal is a trustworthy, well-tested core, not rapid feature accumulation. `LYNX-Project-Roadmap.md` holds the current release order.
 
 ## Writing LYNX source
 
@@ -98,9 +98,11 @@ By owner direction (2026-12-17, recorded on TheCodingKnyghtX/LYNX#19 and TheCodi
 
 `LYNX-Project-Roadmap.md` is the authority for release order and scope. Every release plans an engine half and a small experience half that a beginner notices (confirmed by the owner on 2026-12-22, [decision record](https://github.com/TheCodingKnyghtX/LYNX/issues/25#issuecomment-7955663387) on TheCodingKnyghtX/LYNX#25). Prefer experience work that ships on its own; record any dependency on engine work. Experience work never delays security or engine quality gates. Ship each feature with its diagnostics, docs and tests, and record the first-15-minutes beginner journey each release. In short:
 
-### Now: 0.3.2 security hardening checkpoint (prospective, not yet tagged)
+### Released: 0.3.2 security hardening checkpoint
 
-Owner-approved scope (TheCodingKnyghtX/LYNX#25):
+Tagged on `main` at `687c95d` on 2026-12-22. It covers PRs TheCodingKnyghtX/LYNX#9 to TheCodingKnyghtX/LYNX#45, which is wider than the scope below: it also shipped early 0.4.0 work (compiler split stages 1 and 2, the diagnostic reference, Studio hosting and autocomplete, and async rerendering). The owner accepted that scope on 2026-12-24 ([decision record](https://github.com/TheCodingKnyghtX/LYNX/issues/44#issuecomment-8036419114)). The drift check was not added and moves to 0.4.0.
+
+Planned scope (TheCodingKnyghtX/LYNX#25):
 
 - Finish the TheCodingKnyghtX/LYNX#23 and TheCodingKnyghtX/LYNX#24 hardening.
 - Focused regression checks, including a targeted real-browser verification in Chromium of the TheCodingKnyghtX/LYNX#24 fixes.
@@ -109,11 +111,11 @@ Owner-approved scope (TheCodingKnyghtX/LYNX#25):
 
 Experience half: Studio hosted on GitHub Pages as an installable app (TheCodingKnyghtX/LYNX#18 step 1) and a short first-page guide. It needs the owner to enable Pages and never blocks the security tag; if it isn't ready, it follows the tag.
 
-Comprehensive automated browser testing and compiler resource budgets are deferred to 0.4.0. Do not call 0.3.2 released until the owner approves and the tag exists.
+Comprehensive automated browser testing and compiler resource budgets are deferred to 0.4.0.
 
 ### Next: 0.4.0 core engine (TheCodingKnyghtX/LYNX#19)
 
-No new language syntax. Pin to the released 0.3.2 golden outputs. Add the club-events starter and one real-browser state and focus smoke test in CI before moving compiler code. Then split the compiler by stage in small PRs, keeping plugins before semantic validation and the public API. Experience half: errors that link to the diagnostic reference (TheCodingKnyghtX/LYNX#14), and Studio tabs.
+No new language syntax. Pin to the golden outputs of the `v0.3.2` tag (`687c95d`). The club-events starter, the browser smoke test and compiler split stages 1 and 2 already shipped in 0.3.2. Continue to split the compiler by stage in small PRs, keeping plugins before semantic validation and the public API. Experience half: Studio tabs. The diagnostic reference (TheCodingKnyghtX/LYNX#14) and its links in the CLI and Studio shipped in 0.3.2.
 
 ### Later
 

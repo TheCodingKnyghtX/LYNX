@@ -1,7 +1,7 @@
 # LYNX Development Roadmap and Agent Responsibilities
 
-**Planning baseline:** latest release `v0.3.1`; merged working baseline `main` at `d40cf3e` (merges of PRs #23, #26, #27 and #28)  
-**Next checkpoint:** 0.3.2 (prospective, not yet tagged)  
+**Planning baseline:** latest release `v0.3.2`, tagged at `687c95d` (the merge of PR #45 on `main`, covering PRs #9 to #45)  
+**Next checkpoint:** 0.4.0, compared against the `v0.3.2` tag  
 **Planning date:** December 18, 2026 (replaces the December 7, 2026 plan; see [History](#history))  
 **Planning decisions:** approved by the project owner on TheCodingKnyghtX/LYNX#25 (2026-12-18). The two-half release design and the milestone moves that come with it were proposed by Claude Code at the owner's request on 2026-12-18 and confirmed by the owner on 2026-12-22 ([decision record on TheCodingKnyghtX/LYNX#25](https://github.com/TheCodingKnyghtX/LYNX/issues/25#issuecomment-7955663387)).  
 **Assumption:** Part-time development by the project owner, assisted by Claude Code and Codex
@@ -66,7 +66,7 @@ Status on 2026-12-18. Existing issues and PRs remain the implementation trackers
 | **Deferred** | Public npm publication (needs separate owner approval) | TheCodingKnyghtX/LYNX#4 |
 | | Comprehensive automated browser tests and compiler resource budgets (moved to 0.4.0) | TheCodingKnyghtX/LYNX#19 |
 
-"Merged, unreleased" work is on `main` but not in any tagged release. The package reports 0.3.2 from the release-preparation PR on; do not describe 0.3.2 as released until the `v0.3.2` tag exists.
+"Merged, unreleased" work is on `main` but not in any tagged release. `v0.3.2` was tagged on 2026-12-22 at `687c95d`; work merged after that commit is unreleased.
 
 ## Ownership
 
@@ -142,8 +142,19 @@ Timelines are loose estimates measured from the previous milestone, not deadline
 
 ### 0.3.2: Security hardening checkpoint
 
-**Status:** prospective, not yet tagged. Most of the work is merged (TheCodingKnyghtX/LYNX#23).  
-**Rough size:** days to about two weeks part-time.
+**Status:** released as [`v0.3.2`](https://github.com/TheCodingKnyghtX/LYNX/releases/tag/v0.3.2) on 2026-12-22, tagged at `687c95de1720ce6d15812b361768bac65484d7da` (the merge of PR TheCodingKnyghtX/LYNX#45 on `main`).
+
+**Actual scope: wider than planned.** The approved plan was a scoped release from the checkpoint `d40cf3e` on `release/0.3.2` (TheCodingKnyghtX/LYNX#44). The tag was made on `main` instead, so 0.3.2 covers every PR from TheCodingKnyghtX/LYNX#9 to TheCodingKnyghtX/LYNX#45. Besides the hardening below, that includes early 0.4.0 work:
+
+- the club-events starter, a real-browser smoke test and focus after rerenders (TheCodingKnyghtX/LYNX#29)
+- the error and warning code reference, with help links in the CLI and Studio's How to fix buttons (TheCodingKnyghtX/LYNX#33, TheCodingKnyghtX/LYNX#35)
+- Studio on GitHub Pages, its phone layout, autocomplete, smart Enter and tap-to-fix (TheCodingKnyghtX/LYNX#32, TheCodingKnyghtX/LYNX#34, TheCodingKnyghtX/LYNX#41)
+- automatic rerendering after timer and `fetch` callbacks, and `LNX530` for blocks inside inline elements (TheCodingKnyghtX/LYNX#40)
+- compiler split stages 1 and 2: source modules, tokenizer and parser (TheCodingKnyghtX/LYNX#42, TheCodingKnyghtX/LYNX#43)
+
+The release notes list all of it. `CHANGELOG.md` and `MIGRATION.md` at the tag are the original release record, which covers `computed` names under the reserved timer names. Neither tagged file says that the page now redraws after every timer callback, even one that changes no state; the current `MIGRATION.md` on `main` explains it and how to opt out. The published notes miss both details, and an addition is waiting for the owner to paste. On 2026-12-24 the owner accepted the published scope and kept the tag as it is ([decision record](https://github.com/TheCodingKnyghtX/LYNX/issues/44#issuecomment-8036419114)). `d40cf3e` was never released.
+
+The plan as approved on TheCodingKnyghtX/LYNX#25 is kept below for the record.
 
 **Engine half (owner-approved scope, TheCodingKnyghtX/LYNX#25):**
 
@@ -165,6 +176,8 @@ Timelines are loose estimates measured from the previous milestone, not deadline
 - The owner approves and the `v0.3.2` tag exists.
 - The tagged commit, golden outputs and verification results are recorded here as the pinned 0.3.2 checkpoint. 0.4.0 compares against that checkpoint.
 
+**Outcome:** tagged at `687c95d`, which is the pinned 0.3.2 checkpoint, and `test/golden/` at that commit holds its golden outputs. The Chromium verification of TheCodingKnyghtX/LYNX#24 is in PR TheCodingKnyghtX/LYNX#26. The generated-artifact drift check was not added to CI and moves to 0.4.0.
+
 ### 0.4.0: Solid core engine
 
 **Tracker:** TheCodingKnyghtX/LYNX#19 (original Phase 2).  
@@ -172,22 +185,23 @@ Timelines are loose estimates measured from the previous milestone, not deadline
 
 **Engine half:**
 
-- No new language syntax. Programs that compile on the released 0.3.2 produce the same HTML and diagnostics, compared against the pinned 0.3.2 golden outputs. Intended bug fixes are listed explicitly and approved.
+- No new language syntax. Programs that compile on the released 0.3.2 (`687c95d`) produce the same HTML and diagnostics, compared against its golden outputs. Intended bug fixes are listed explicitly and approved.
 - Before any code moves: the club-events starter project (two reusable components) and one real-browser state and focus smoke test running in CI.
 - Split the compiler by stage in small PRs, one stage per PR. Keep the current order, with plugins resolved and applied before semantic validation, and keep the public 0.3 API. Parse moves first; the runtime generator moves last.
 - Expanded real-browser test suite in CI.
+- The generated-artifact drift check in CI (planned for 0.3.2, not added).
 - Basic compiler resource budgets, and a size and speed report for the examples and the starter.
 - CLI contract tests for the existing commands (`build`, `check`, `check --json`, `format`) with fixed exit codes and documented JSON. No new commands (TheCodingKnyghtX/LYNX#20).
 - `docs/architecture.md` and `SECURITY.md` (threat model).
 
 **Experience half:**
 
-- **Errors that teach:** the diagnostic reference (TheCodingKnyghtX/LYNX#14), with every error code linking to its page: what went wrong, a broken example, and the fix. The CLI and Studio show the link.
+- **Errors that teach:** the diagnostic reference (TheCodingKnyghtX/LYNX#14), with every error code linking to its page: what went wrong, a broken example, and the fix. The CLI and Studio show the link. The reference and its links in the CLI and Studio shipped early, in 0.3.2.
 - Studio tabs and a multi-file workspace (TheCodingKnyghtX/LYNX#18 step 2).
 
 **Moved out of 0.4.0 to keep it focused:** source-line mapping goes to 0.5.0. The versioned plugin contract goes to 0.4.5.
 
-**Dependencies:** 0.3.2 tagged and pinned.
+**Dependencies:** none left. 0.3.2 is tagged and pinned at `687c95d`. Some 0.4.0 work already shipped in it (see 0.3.2 above); compiler split stages 3 and later start from there.
 
 **Exit gate:** the "Done when" list on TheCodingKnyghtX/LYNX#19, adjusted for the items moved above, plus the release quality gates.
 
@@ -410,6 +424,10 @@ Proposed later on December 18, 2026, by Claude Code at the owner's request. Code
 - New experience goals got homes: errors that link to the diagnostic reference (0.4.0), `lynx new` (0.4.5), runtime errors pointing at `.lynx` lines (0.5.0), the VS Code preview and accessibility warnings (0.6.0), and API calls (0.7.0).
 - 0.6 and 0.7 became separate releases, and a 0.9 release candidate was added.
 - Beginner usability tests start at 0.4.5 instead of 0.8.
+
+### What changed on December 24, 2026
+
+- `v0.3.2` was tagged on `main` at `687c95d` instead of the scoped checkpoint `d40cf3e`, so it includes early 0.4.0 work (TheCodingKnyghtX/LYNX#44). The owner accepted the published scope and kept the tag. 0.4.0 compares against `687c95d`.
 
 ## Definition of a successful project
 
