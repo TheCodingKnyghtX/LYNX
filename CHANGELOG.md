@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal (0.4.0)
+
+- Compiler split continued: stages 3 and 4, finding the page's plugins and applying their aliases and transforms, now live in `compiler/src/plugins.js` with the plugin registry, each with a written contract and tests in `test/stages.js`. Output is unchanged.
+
 ## 0.3.2 — 2026-12-22
 
 Security hardening release. Some code that compiled in 0.3.1 is now rejected with a new error, and some unsafe dynamic values are now blocked at runtime. Read "Updating from 0.3.1 to 0.3.2" in `MIGRATION.md` before upgrading. This release also includes work that was first planned for 0.4.0, because it was already on `main`: Studio autocomplete and the first steps of the compiler split (see Internal, which doesn't change output).
