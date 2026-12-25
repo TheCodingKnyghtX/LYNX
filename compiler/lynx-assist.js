@@ -302,7 +302,7 @@
   // The rest of the word after the caret. In code (expressions, actions) a dash is minus, not part of a name.
   function wordTail(after, identifier) { const m = after.match(identifier ? /^[\w$]*/ : /^[\w$-]*/); return m ? m[0].length : 0; }
 
-  // An exact name first, then prefix matches, then other matches. Within each group, common suggestions (lower tier) come first,
+  // An exact name first, then prefix matches, then contains matches, then fuzzy matches. Within each group, common suggestions (lower tier) come first,
   // keeping list order inside a tier.
   function byTier(list) { return list.map((entry, i) => [entry, i]).sort((a, b) => (a[0].tier || 0) - (b[0].tier || 0) || a[1] - b[1]).map(x => x[0]); }
   function rank(list, prefix) {
@@ -316,7 +316,7 @@
       else if (p.length > 1 && label.includes(p)) contains.push(entry);
       else if (p.length > 2 && subsequence(p, label)) fuzzy.push(entry);
     }
-    const ordered = [...byTier(starts), ...byTier([...contains, ...fuzzy])];
+    const ordered = [...byTier(starts), ...byTier(contains), ...byTier(fuzzy)];
     const exact = ordered.findIndex(entry => entry.label.toLowerCase() === p);
     if (exact > 0) ordered.unshift(ordered.splice(exact, 1)[0]);
     return ordered;

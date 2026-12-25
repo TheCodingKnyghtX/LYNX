@@ -185,6 +185,7 @@ const fs = require("fs"); const path = require("path");
   order(labels('page "a"\nview:\n  out'), "output", "blockquote");
   order(labels('page "a"\nview:\n  ab'), "abbr", "label");
   order(labels('page "a"\nview:\n  in'), "ins", "bind");
+  order(labels('page "a"\nview:\n  ate'), "template", "article"); // contains matches stay ahead of fuzzy ones
   // Labels: only real MathML is "MathML", only real SVG parts are "SVG".
   const detail = (name) => { const t = 'page "a"\nview:\n  ' + name; return A.complete(t, t.length, { force: true }).items.find(i => i.label === name).detail; };
   for (const [name, d] of [["marquee", "HTML"], ["meta", "HTML"], ["fencedframe", "HTML"], ["menu", "HTML"], ["semantics", "MathML"], ["mrow", "MathML"], ["math", "MathML"], ["fegaussianblur", "SVG"], ["circle", "SVG"]]) assert.strictEqual(detail(name), d, `${name} is ${d}`);
