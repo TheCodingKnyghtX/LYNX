@@ -5,6 +5,7 @@ const assert = require("assert");
 const { tokenize, MAX_DEPTH } = require("../compiler/src/tokenize");
 const { LynxError, errorAt, normalizeError } = require("../compiler/src/diagnostics");
 const { parseDocument } = require("../compiler/src/parse");
+const { loadPlugins, applyPlugins } = require("../compiler/src/plugins");
 const LYNX = require("../compiler/lynx.js");
 
 let passed = 0;
@@ -115,6 +116,40 @@ test("parseDocument builds control flow, events, binds and styles", () => {
 test("parseDocument checks shape only: unknown names are left for stage 5", () => {
   assert.doesNotThrow(() => parse('view:\n  text: "{missing}"\n  Nope:'));
   assert.strictEqual(codeOf(() => parse("bogus thing")), "LNX105");
+});
+
+test("loadPlugins returns the used plugins in use order, or LNX701", () => {
+  const ctx = context('use "b"\nuse "a"\nview:\n  box:');
+  const doc = parseDocument(tokenize(ctx.source, ctx), ctx);
+  const plugins = loadPlugins(doc, ctx, [{ name: "a" }, { name: "b", version: "2.0.0" }, { name: "unused" }]);
+  assert.deepStrictEqual(plugins.map(x => [x.name, x.version]), [["b", "2.0.0"], ["a", "0.0.0"]]);
+  assert.strictEqual(codeOf(() => loadPlugins(doc, ctx, [{ name: "a" }])), "LNX701");
+});
+
+test("loadPlugins points plugin definition errors at the use line", () => {
+  const ctx = context('view:\n  box:\nuse "bad"');
+  const doc = parseDocument(tokenize(ctx.source, ctx), ctx);
+  try { loadPlugins(doc, ctx, [{ name: "bad", aliases: { Bad: { tag: "div" } } }]); assert.fail("expected an error"); }
+  catch (error) { assert.strictEqual(error.code, "LNX702"); assert.strictEqual(error.line, 3); }
+});
+
+test("applyPlugins applies aliases before transforms, in place", () => {
+  const ctx = context('use "p"\nview:\n  card.big:');
+  const doc = parseDocument(tokenize(ctx.source, ctx), ctx);
+  let seen = null;
+  ctx.plugins = loadPlugins(doc, ctx, [{ name: "p", aliases: { card: { tag: "section", classes: ["card"] } }, transformDocument(d, info) { seen = [d.view[0].tag, info.version]; } }]);
+  applyPlugins(doc, ctx, "9.9.9");
+  assert.deepStrictEqual(seen, ["section", "9.9.9"]);
+  assert.deepStrictEqual(doc.view[0].classes, ["card", "big"]);
+});
+
+test("applyPlugins errors: alias clash LNX706, failed transform LNX704", () => {
+  const ctx = context('use "p"\nview:\n  box:');
+  const doc = parseDocument(tokenize(ctx.source, ctx), ctx);
+  ctx.plugins = loadPlugins(doc, ctx, [{ name: "p", aliases: { row: { tag: "div" } } }]);
+  assert.strictEqual(codeOf(() => applyPlugins(doc, ctx, "0")), "LNX706");
+  ctx.plugins = loadPlugins(doc, ctx, [{ name: "p", transformDocument() { throw new Error("nope"); } }]);
+  assert.strictEqual(codeOf(() => applyPlugins(doc, ctx, "0")), "LNX704");
 });
 
 console.log(`Stage contract tests passed: ${passed}`);
