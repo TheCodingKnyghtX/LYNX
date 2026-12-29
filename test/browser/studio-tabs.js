@@ -81,6 +81,15 @@ const ready = async page => { await page.waitForFunction(() => document.document
     await page.click("#fileTabs .file-tab:nth-child(2) .file-tab-close");
     assert.deepStrictEqual(await tabNames(page), ["old.lynx", "home.lynx", "about.lynx"]);
     assert.strictEqual(await activeTab(page), "home.lynx");
+    // An IndexedDB write that fails moves saving to localStorage. After a reload, the newer localStorage copy wins over the older IndexedDB one.
+    await page.evaluate(() => { const put = IDBObjectStore.prototype.put; window.__restorePut = () => { IDBObjectStore.prototype.put = put; }; IDBObjectStore.prototype.put = function () { throw new DOMException("simulated", "QuotaExceededError"); }; });
+    await page.fill("#source", 'page "Home"\nview:\n  title: "Saved after the failure"\n');
+    await page.waitForFunction(() => (localStorage.getItem("lynx-studio-workspace-v1") || "").includes("Saved after the failure"));
+    await page.evaluate(() => window.__restorePut());
+    await page.reload();
+    assert.strictEqual(await ready(page), "indexeddb");
+    assert.strictEqual(await activeTab(page), "home.lynx •");
+    assert((await page.inputValue("#source")).includes("Saved after the failure"), "the newest copy is restored after an IndexedDB write failed");
     assert.deepStrictEqual(errors, []);
     await context.close();
 
@@ -99,5 +108,5 @@ const ready = async page => { await page.waitForFunction(() => document.document
     assert.deepStrictEqual(phoneErrors, []);
     await phone.close();
   } finally { await browser.close(); fs.rmSync(dir, { recursive: true, force: true }); }
-  console.log("Studio tabs browser tests passed in Chromium: IndexedDB reload, 0.3.x migration, rename, open several files, ZIP download, close, phone tab strip.");
+  console.log("Studio tabs browser tests passed in Chromium: IndexedDB reload, 0.3.x migration, rename, open several files, ZIP download, close, newest copy after a failed IndexedDB write, phone tab strip.");
 })().catch(error => { console.error(error); process.exit(1); });

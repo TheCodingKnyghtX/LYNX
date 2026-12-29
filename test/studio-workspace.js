@@ -114,6 +114,20 @@ function unzip(bytes) {
   clickTab(s, "counter.lynx");
   assert(s.els.source.value.includes("Disk counter"), "the opened file replaced the tab with the same name: "+s.els.source.value.slice(0,80));
 
+  // Files are applied only once all of them are read: pressing New while one is still loading can't undo a replacement.
+  let release; const slow = new Promise(resolve => { release = resolve; });
+  s.els.fileInput.files = [
+    { name: "counter.lynx", text: async () => 'page "Counter v2"\nview:\n  title: "v2"\n' },
+    { name: "slow.lynx", text: () => slow }
+  ];
+  s.els.fileInput.fire("change"); await tick();
+  s.els.newTab.fire("click"); s.els.source.value += "# typed while loading\n";
+  release('page "Slow"\nview:\n  title: "Slow"\n'); for (let i = 0; i < 10; i++) await tick();
+  clickTab(s, "counter.lynx");
+  assert(s.els.source.value.includes("Counter v2"), "a replacement survives a tab change made while files load");
+  closeTab(s, "slow.lynx"); s.context.confirm = () => true; closeTab(s, "untitled-2.lynx");
+  assert.deepStrictEqual(names(s), ["untitled.lynx", "counter.lynx", "home.lynx", "about.lynx"]);
+
   // Save .lynx downloads the active file. Save all downloads only files with changes.
   type(s, s.els.source.value + "\n");
   clickTab(s, "home.lynx"); type(s, s.els.source.value + "\n");
@@ -188,6 +202,15 @@ function unzip(bytes) {
   assert.strictEqual(refusing.els.storageStatus.hidden, false, "the status bar says the tabs aren't being kept");
   assert.strictEqual(s.els.storageStatus.hidden, true, "working storage shows no warning");
   refusing.els.run.fire("click"); assert(refusing.els.htmlOutput.textContent.includes("Full 2"), "Studio keeps compiling");
+
+  // Studio keeps at most 200 tabs (the most it restores), and says so instead of opening another.
+  const many = bootStudio();
+  for (let i = 0; i < 205; i++) many.els.newTab.fire("click");
+  assert.strictEqual(many.els.fileTabs.children.length, 200, "New stops at 200 tabs");
+  assert(/at most 200 tabs/.test(many.els.toast.textContent));
+  many.els.exampleSelect.value = "counter"; many.els.exampleSelect.fire("change");
+  assert.strictEqual(many.els.fileTabs.children.length, 200, "examples respect the limit too");
+  assert.strictEqual(bootStudio({ storage: many.storage }).els.fileTabs.children.length, 200, "every tab Studio allowed comes back");
 
   console.log("LYNX Studio workspace tests passed: tabs, new, rename, close, examples, open several files, save, Save all with a failure, ZIP, reload, 0.3.x migration, damaged storage.");
 })().catch(error => { console.error(error); process.exit(1); });

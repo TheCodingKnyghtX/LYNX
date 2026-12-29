@@ -1704,7 +1704,7 @@ module.exports = { tokenize, MAX_DEPTH };
   // An example opens in its own tab, or in its tab again if it's already open.
   function loadExample(key) { if (!EXAMPLES[key]) return; captureEditor(); const existing=findFile(key+".lynx");
     if(existing){ if(existing.source!==EXAMPLES[key].source){ if(existing.dirty&&existing.source.trim()&&!confirm(`${existing.name} is already open with changes. Replace them with the original example?`)){ switchTo(existing.id,{capture:false}); return; } existing.source=EXAMPLES[key].source; existing.dirty=false; existing.selectionStart=existing.selectionEnd=existing.scrollTop=0; } switchTo(existing.id,{capture:false}); }
-    else openTab(makeFile(key+".lynx",EXAMPLES[key].source,false));
+    else if(!openTab(makeFile(key+".lynx",EXAMPLES[key].source,false))) return;
     toast(`Loaded ${EXAMPLES[key].name}`); }
   function ensureCompiled() { return compiledSource===source.value && latestHtml ? true : run({manual:true}); }
   const exampleSelect=$("exampleSelect"); exampleSelect.innerHTML='<option value="">Load example…</option>'+Object.entries(EXAMPLES).map(([key,x])=>`<option value="${key}">${escapeHtml(x.name)}</option>`).join("");
@@ -1718,23 +1718,23 @@ module.exports = { tokenize, MAX_DEPTH };
   $("openPreview").addEventListener("click",()=>{ if(!ensureCompiled())return; const url=URL.createObjectURL(new Blob([latestHtml],{type:"text/html;charset=utf-8"})); const a=document.createElement("a"); a.href=url; a.target="_blank"; a.rel="noopener noreferrer"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000); });
   $("clearRuntime").addEventListener("click",clearRuntime);
   $("format").addEventListener("click",()=>{ try { source.value=LYNX.format(source.value); updateEditorChrome(); scheduleRun(); toast("Source formatted"); } catch(error) { showDiagnostics([diagnosticFromError(error)]); activateTab("diagnostics"); } });
-  const newFile=()=>{ openTab(makeFile("untitled.lynx",NEW_FILE_SOURCE,false)); source.focus(); };
+  const newFile=()=>{ if(openTab(makeFile("untitled.lynx",NEW_FILE_SOURCE,false))) source.focus(); };
   $("newFile").addEventListener("click",newFile); $("newTab").addEventListener("click",newFile);
   $("fileName").addEventListener("click",()=>renameFile());
   $("saveAll").addEventListener("click",saveAll);
   $("downloadZip").addEventListener("click",downloadZip);
   $("openFile").addEventListener("click",()=>$("fileInput").click());
   // Each picked file opens in its own tab. A file with the same name as an open tab replaces that tab (after asking, if the tab has changes).
-  $("fileInput").addEventListener("change",async event=>{ const picked=Array.from(event.target.files||[]); event.target.value=""; if(!picked.length) return; let lastId=null, opened=0; const failed=[];
-    // Hold the editor still while the files are read, so the active tab's text can't change under the loop.
-    captureEditor(); source.readOnly=true;
-    try { for(const file of picked){ let text; try { text=await file.text(); } catch(error) { failed.push(file.name); addRuntime("error",`Could not read ${file.name}`,error&&error.message); continue; }
-      const existing=findFile(file.name);
+  // All files are read first and then applied in one step, so nothing done while they load (typing, New, switching tabs) can overwrite them.
+  $("fileInput").addEventListener("change",async event=>{ const picked=Array.from(event.target.files||[]); event.target.value=""; if(!picked.length) return; const read=[], failed=[];
+    for(const file of picked){ try { read.push({name:file.name,text:await file.text()}); } catch(error) { failed.push(file.name); addRuntime("error",`Could not read ${file.name}`,error&&error.message); } }
+    captureEditor(); let lastId=null, opened=0;
+    for(const {name,text} of read){ const existing=findFile(name);
       if(existing){ if(existing.source!==text&&existing.dirty&&existing.source.trim()&&!confirm(`${existing.name} is already open with changes. Replace them with the file you opened?`)) continue; existing.source=text; existing.dirty=false; existing.selectionStart=existing.selectionEnd=existing.scrollTop=0; lastId=existing.id; }
-      else { if(files.length>=MAX_FILES){ failed.push(file.name); continue; } const f=makeFile(file.name,text,false); files.push(f); lastId=f.id; }
-      opened++; } } finally { source.readOnly=!workspaceReady; }
+      else { if(files.length>=MAX_FILES){ failed.push(name); continue; } const f=makeFile(name,text,false); files.push(f); lastId=f.id; }
+      opened++; }
     if(lastId) switchTo(lastId,{capture:false}); else refreshFiles();
-    if(failed.length) toast(`Couldn't open ${failed.join(", ")}`); else if(opened) toast(opened===1?`Opened ${currentName()}`:`Opened ${opened} files`); });
+    if(failed.length) toast(`Couldn't open ${failed.join(", ")}${files.length>=MAX_FILES?` (Studio keeps at most ${MAX_FILES} tabs)`:""}`); else if(opened) toast(opened===1?`Opened ${currentName()}`:`Opened ${opened} files`); });
   $("saveSource").addEventListener("click",()=>{ captureEditor(); const f=activeFile(); if(!f) return; if(downloadFile(f)){ refreshFiles(); toast(`Saved ${f.name}`); } else toast(`Couldn't save ${f.name}`); });
   $("downloadHtml").addEventListener("click",()=>{ if(ensureCompiled()) download(currentName().replace(/\.lynx$/i,".html"),latestHtml,"text/html;charset=utf-8"); });
   $("autoRun").addEventListener("change",()=>{ if($("autoRun").checked && compiledSource!==source.value) run({manual:false}); else if(!$("autoRun").checked) $("compileStatus").textContent="Auto-run paused"; });
@@ -1777,7 +1777,7 @@ module.exports = { tokenize, MAX_DEPTH };
     source.value=f.source; const end=f.source.length; source.setSelectionRange(Math.min(f.selectionStart,end),Math.min(f.selectionEnd,end)); source.scrollTop=f.scrollTop||0;
     updateEditorChrome(); refreshFiles(); run({manual:false});
   }
-  function openTab(file) { captureEditor(); files.push(file); switchTo(file.id,{capture:false}); }
+  function openTab(file) { if(files.length>=MAX_FILES){ toast(`Studio keeps at most ${MAX_FILES} tabs. Close one to open another.`); return false; } captureEditor(); files.push(file); switchTo(file.id,{capture:false}); return true; }
   function closeFile(id) {
     captureEditor(); const index=files.findIndex(f=>f.id===id); if(index<0) return; const f=files[index];
     if(f.dirty&&f.source.trim()&&!confirm(`Close ${f.name}? Its changes haven't been saved to a file.`)) return;
@@ -1820,7 +1820,7 @@ module.exports = { tokenize, MAX_DEPTH };
     files.forEach(f=>{ f.dirty=false; }); refreshFiles(); toast(files.length===1?"Downloaded lynx-files.zip with 1 file":`Downloaded lynx-files.zip with ${files.length} files`);
   }
   // ---- Workspace storage ----
-  function workspaceSnapshot() { return { version:1, active:Math.max(0,files.findIndex(f=>f.id===activeId)), files:files.map(f=>({ name:f.name, source:f.source, dirty:f.dirty, selectionStart:f.selectionStart, selectionEnd:f.selectionEnd, scrollTop:f.scrollTop })) }; }
+  function workspaceSnapshot() { return { version:1, savedAt:Date.now(), active:Math.max(0,files.findIndex(f=>f.id===activeId)), files:files.map(f=>({ name:f.name, source:f.source, dirty:f.dirty, selectionStart:f.selectionStart, selectionEnd:f.selectionEnd, scrollTop:f.scrollTop })) }; }
   const localWorkspace = { kind:"localStorage", read() { const raw=safeStorageGet(WORKSPACE_KEY); if(!raw) return null; try { return JSON.parse(raw); } catch(_) { return null; } }, write(value) { return safeStorageSet(WORKSPACE_KEY,JSON.stringify(value)); } };
   function idbRequest(request) { return new Promise((resolve,reject)=>{ request.onsuccess=()=>resolve(request.result); request.onerror=()=>reject(request.error||new Error("IndexedDB request failed")); }); }
   function openIndexedWorkspace(factory) {
@@ -1858,6 +1858,7 @@ module.exports = { tokenize, MAX_DEPTH };
     workspaceReady=true; source.readOnly=false; if(document.documentElement&&document.documentElement.dataset) document.documentElement.dataset.workspace=store.kind;
     switchTo(activeId,{capture:false}); if(message) toast(message);
   }
+  function newerWorkspace(a,b) { const at=x=>x&&Number.isFinite(x.savedAt)?x.savedAt:0, usable=x=>x&&Array.isArray(x.files)&&x.files.length>0; if(!usable(b)) return a||b; if(!usable(a)) return b; return at(b)>at(a)?b:a; }
   function loadWorkspace() {
     let factory=null; try { factory=typeof indexedDB!=="undefined"?indexedDB:null; } catch(_) { factory=null; }
     if(!factory){ startWorkspace(localWorkspace,localWorkspace.read()); return; }
@@ -1865,7 +1866,8 @@ module.exports = { tokenize, MAX_DEPTH };
     source.readOnly=true; let settled=false; const finish=(store,data)=>{ if(settled) return; settled=true; clearTimeout(fallback); startWorkspace(store,data); };
     const fallback=setTimeout(()=>finish(localWorkspace,localWorkspace.read()),4000);
     let opening; try { opening=openIndexedWorkspace(factory); } catch(error) { opening=Promise.reject(error); }
-    opening.then(store=>store.read().then(data=>finish(store,data||localWorkspace.read()))).catch(()=>finish(localWorkspace,localWorkspace.read()));
+    // If an IndexedDB write once failed, the newer copy is in localStorage: start from whichever was saved last.
+    opening.then(store=>store.read().then(data=>finish(store,newerWorkspace(data,localWorkspace.read())))).catch(()=>finish(localWorkspace,localWorkspace.read()));
   }
   // ---- Autocomplete (LYNXAssist from compiler/lynx-assist.js) ----
   const assistBox=$("assist"), editorWrap=source.parentElement;
