@@ -6,6 +6,9 @@ const { tokenize, MAX_DEPTH } = require("../compiler/src/tokenize");
 const { LynxError, errorAt, normalizeError } = require("../compiler/src/diagnostics");
 const { parseDocument } = require("../compiler/src/parse");
 const { loadPlugins, applyPlugins } = require("../compiler/src/plugins");
+const { validateDocument, isDynamicValue } = require("../compiler/src/validate");
+const { splitInterpolation } = require("../compiler/src/interpolation");
+const { compileActions } = require("../compiler/src/actions");
 const LYNX = require("../compiler/lynx.js");
 
 let passed = 0;
@@ -150,6 +153,53 @@ test("applyPlugins errors: alias clash LNX706, failed transform LNX704", () => {
   assert.strictEqual(codeOf(() => applyPlugins(doc, ctx, "0")), "LNX706");
   ctx.plugins = loadPlugins(doc, ctx, [{ name: "p", transformDocument() { throw new Error("nope"); } }]);
   assert.strictEqual(codeOf(() => applyPlugins(doc, ctx, "0")), "LNX704");
+});
+
+function check(source, plugins = []) {
+  const ctx = context(source);
+  const doc = parseDocument(tokenize(source, ctx), ctx);
+  ctx.plugins = loadPlugins(doc, ctx, plugins);
+  applyPlugins(doc, ctx, "0");
+  validateDocument(doc, ctx);
+  return ctx;
+}
+
+test("validateDocument returns nothing for a valid page and records warnings", () => {
+  const ctx = check('page "x"\nstate n = 0\nview:\n  buton: "x"\n  button: "+"\n    on click:\n      increment n');
+  assert.deepStrictEqual(ctx.warnings.map(w => w.code), ["LNXW05"]);
+});
+
+test("validateDocument raises the stage 5 errors, not parse errors", () => {
+  assert.strictEqual(codeOf(() => check('view:\n  text: "{missing"')), "LNX514");
+  assert.strictEqual(codeOf(() => check('view:\n  text: "Hi"\n    box:')), "LNX525");
+  assert.strictEqual(codeOf(() => check('view:\n  button:\n    text: "Save"')), "LNX530");
+  assert.strictEqual(codeOf(() => check('state h = ""\nview:\n  box:\n    @onclick: "{h}"')), "LNX526");
+  assert.strictEqual(codeOf(() => check('state items = []\nview:\n  each event in items:\n    text: "x"')), "LNX528");
+});
+
+test("validateDocument checks components as they render, after plugin aliases", () => {
+  const source = 'use "p"\ncomponent Line():\n  card:\nview:\n  text: "Hi"\n    Line:';
+  assert.strictEqual(codeOf(() => check(source, [{ name: "p", aliases: { card: { tag: "section" } } }])), "LNX525");
+  assert.doesNotThrow(() => check(source, [{ name: "p", aliases: { card: { tag: "span" } } }]));
+});
+
+test("isDynamicValue tells fixed values from ones with expressions", () => {
+  assert.strictEqual(isDynamicValue('"plain"'), false);
+  assert.strictEqual(isDynamicValue('"a {b}"'), true);
+  assert.strictEqual(isDynamicValue("{b}"), true);
+});
+
+test("splitInterpolation returns text and expression parts, or null", () => {
+  assert.deepStrictEqual(splitInterpolation("Hi {name}!"), [{ type: "text", value: "Hi " }, { type: "expr", value: "name" }, { type: "text", value: "!" }]);
+  assert.deepStrictEqual(splitInterpolation("\\{x\\}"), [{ type: "text", value: "{x}" }]);
+  assert.strictEqual(splitInterpolation("bad }"), null);
+});
+
+test("compileActions turns steps into JavaScript, including plugin actions", () => {
+  const steps = ["set a = 1", "toggle b", "increment c by 2", "go link"].map(text => ({ text }));
+  assert.strictEqual(compileActions(steps), "a = 1; b = !(b); c += (2); window.location.href = __url(link);");
+  const plugin = { name: "p", actions: { beep: () => "beep();" } };
+  assert.strictEqual(compileActions([{ text: "beep" }], { plugins: [plugin] }), "beep();");
 });
 
 console.log(`Stage contract tests passed: ${passed}`);
