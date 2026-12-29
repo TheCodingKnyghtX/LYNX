@@ -6,6 +6,11 @@
 
 - Autocomplete lists common HTML elements first. SVG drawing parts, MathML, outdated tags and page-level tags such as `head` move to the end of the suggestions, and are labelled "SVG" or "MathML". Inside an `svg:` block (but not its `foreignobject:`), SVG parts are suggested first. A tag you've typed in full stays at the top, and tags that start with what you typed stay ahead of looser matches.
 
+### Docs
+
+- New beginner walkthrough, `docs/first-15-minutes.md`: open LYNX, run the club-events starter, add a "Clear search" button, fix a typo with the compiler's help, and share the HTML file, in Studio or on the command line. It is in Studio's Docs tab as "First 15 Minutes". `test/first-15-minutes.js` and `test/browser/first-15-minutes.js` follow its steps, so it can't drift from the starter, the CLI or Studio. The 0.4.0 run of the journey is recorded in `docs/journey/0.4.0.md`.
+- Studio's **Load example** menu now lists the club-events starter first, as "Club Events (starter)".
+
 ### Internal (0.4.0)
 
 - Compiler split continued: stages 3 and 4, finding the page's plugins and applying their aliases and transforms, now live in `compiler/src/plugins.js` with the plugin registry, each with a written contract and tests in `test/stages.js`. Output is unchanged.
