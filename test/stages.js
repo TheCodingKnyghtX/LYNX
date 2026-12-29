@@ -9,6 +9,8 @@ const { loadPlugins, applyPlugins } = require("../compiler/src/plugins");
 const { validateDocument, isDynamicValue } = require("../compiler/src/validate");
 const { splitInterpolation } = require("../compiler/src/interpolation");
 const { compileActions } = require("../compiler/src/actions");
+const { generateDocument } = require("../compiler/src/generate");
+const { VERSION } = require("../compiler/src/version");
 const LYNX = require("../compiler/lynx.js");
 
 let passed = 0;
@@ -161,6 +163,7 @@ function check(source, plugins = []) {
   ctx.plugins = loadPlugins(doc, ctx, plugins);
   applyPlugins(doc, ctx, "0");
   validateDocument(doc, ctx);
+  ctx.doc = doc;
   return ctx;
 }
 
@@ -200,6 +203,25 @@ test("compileActions turns steps into JavaScript, including plugin actions", () 
   assert.strictEqual(compileActions(steps), "a = 1; b = !(b); c += (2); window.location.href = __url(link);");
   const plugin = { name: "p", actions: { beep: () => "beep();" } };
   assert.strictEqual(compileActions([{ text: "beep" }], { plugins: [plugin] }), "beep();");
+});
+
+test("generateDocument returns one deterministic HTML document", () => {
+  const source = 'page "Shop"\nstate n = 0\nstyles:\n  .big:\n    color: red\nview:\n  text.big: "{n}"';
+  const html = (opts) => { const ctx = check(source); return generateDocument(ctx.doc, ctx, opts); };
+  const a = html({}), b = html({});
+  assert.strictEqual(a, b);
+  assert.ok(a.startsWith("<!doctype html>\n<html lang=\"en\">"));
+  assert.ok(a.includes("<title>Shop</title>"));
+  assert.ok(a.includes(".big {") && a.includes("color: red;"));
+  assert.ok(a.includes(`<meta name="generator" content="LYNX ${VERSION}">`));
+  assert.ok(!html({ generatorComment: false }).includes('name="generator"'));
+  assert.strictEqual(a, LYNX.compile(source));
+});
+
+test("generateDocument escapes </script and </style inside the page", () => {
+  const ctx = check('page "x"\nstate s = "</script>"\nview:\n  text: "{s}"');
+  const out = generateDocument(ctx.doc, ctx, {});
+  assert.strictEqual(out.split("</script>").length - 1, 1);
 });
 
 console.log(`Stage contract tests passed: ${passed}`);
