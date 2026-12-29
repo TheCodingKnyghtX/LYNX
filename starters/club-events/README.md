@@ -1,6 +1,6 @@
 # Club events starter
 
-A small LYNX app for a local club's events page. It's the shared starter for the guide, Studio, the CLI and editor support, and the real-browser test (`npm run test:browser`) runs against it.
+A small LYNX app for a local club's events page. New to LYNX? [docs/first-15-minutes.md](../../docs/first-15-minutes.md) walks you through it. It's the shared starter for the guide, Studio, the CLI and editor support, and the real-browser test (`npm run test:browser`) runs against it.
 
 It shows:
 

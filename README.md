@@ -117,6 +117,7 @@ Expressions and free-form action statements use JavaScript-compatible syntax. LY
 
 | Document | Use it for |
 | --- | --- |
+| `docs/first-15-minutes.md` | Start here: run a page, add a button, fix an error and share it, in about 15 minutes |
 | `LANGUAGE-GUIDE.md` | The full tutorial: every language feature with examples |
 | `CODE-HELP-GUIDE.md` | A short syntax reference to keep open while coding |
 | `SPEC.md` | The compact grammar, rules, and every diagnostic code |
