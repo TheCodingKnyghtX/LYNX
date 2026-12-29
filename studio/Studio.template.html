@@ -391,7 +391,7 @@ view:
   // The editor shows the active file. Tabs are kept in IndexedDB so they survive a reload; where IndexedDB
   // isn't available (some file:// and private windows) they fall back to one localStorage entry.
   // "dirty" means the file has changes that haven't been saved to a file on disk (Save, Save all or ZIP).
-  const WORKSPACE_KEY = "lynx-studio-workspace-v1", WORKSPACE_DB = "lynx-studio", WORKSPACE_STORE = "workspace", MAX_FILES = 200;
+  const WORKSPACE_KEY = "lynx-studio-workspace-v1", WORKSPACE_DB = "lynx-studio", WORKSPACE_STORE = "workspace", MAX_FILES = 200, RESTORE_LIMIT = 2*MAX_FILES;
   const NEW_FILE_SOURCE = 'page "New LYNX App"\n\nstate message = "Hello"\n\nstyles:\n  body:\n    font-family: system-ui, sans-serif\n    padding: 2rem\n\nview:\n  main:\n    title: "{message}"\n';
   let files = [], activeId = null, fileSeq = 0, workspaceStore = null, workspaceReady = false, storageWarned = false, writing = false, writeAgain = false;
   function activeFile() { return files.find(f=>f.id===activeId) || null; }
@@ -489,7 +489,7 @@ view:
   }
   function restoreWorkspace(data) {
     files=[]; if(!data||!Array.isArray(data.files)) return false; const num=v=>Number.isFinite(v)&&v>=0?v:0;
-    for(const item of data.files.slice(0,MAX_FILES)){ if(!item||typeof item.source!=="string") continue; const f=makeFile(item.name,item.source,item.dirty); f.selectionStart=num(item.selectionStart); f.selectionEnd=num(item.selectionEnd); f.scrollTop=num(item.scrollTop); files.push(f); }
+    for(const item of data.files.slice(0,RESTORE_LIMIT)){ if(!item||typeof item.source!=="string") continue; const f=makeFile(item.name,item.source,item.dirty); f.selectionStart=num(item.selectionStart); f.selectionEnd=num(item.selectionEnd); f.scrollTop=num(item.scrollTop); files.push(f); }
     if(!files.length) return false; activeId=files[Math.min(Math.max(0,Math.floor(Number(data.active))||0),files.length-1)].id; return true;
   }
   function startWorkspace(store,data) {
@@ -519,7 +519,8 @@ view:
       if(shape()===startShape){ startWorkspace(store,data); return; }
       // The person already started working: keep their tabs and add the saved ones after them.
       const mine=files, keepActive=activeId; restoreWorkspace(data); const saved=files; files=mine; activeId=keepActive;
-      for(const f of saved){ if(files.length>=MAX_FILES) break; const same=files.find(x=>x.name.toLowerCase()===f.name.toLowerCase()); if(same&&same.source===f.source) continue; f.name=uniqueFileName(f.name); files.push(f); }
+      // No cap here: dropping a saved tab would lose it. New tabs stay at MAX_FILES; restoring keeps up to RESTORE_LIMIT (both sets at full size).
+      for(const f of saved){ const same=files.find(x=>x.name.toLowerCase()===f.name.toLowerCase()); if(same&&same.source===f.source) continue; f.name=uniqueFileName(f.name); files.push(f); }
       workspaceStore=store; if(document.documentElement&&document.documentElement.dataset) document.documentElement.dataset.workspace=store.kind; refreshFiles(); toast("Your saved tabs loaded late, so they were added after your open tabs"); };
     // Storage is slow to answer: start anyway, but save nothing until the stored tabs arrive, so they can't be overwritten.
     const fallback=setTimeout(()=>{ waiting=true; startWorkspace(null,localWorkspace.read()); startShape=shape(); const note=$("storageStatus"); if(note){ note.hidden=false; note.textContent="Still loading your saved tabs. Changes aren't kept yet."; } },4000);

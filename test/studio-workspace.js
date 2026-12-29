@@ -244,5 +244,16 @@ function slowIndexedDB(saved) {
   for (let i = 0; i < 10; i++) await tick();
   assert.deepStrictEqual(slowDb.db.value.files.map(f => f.name), ["component-dashboard.lynx", "kept.lynx"], "the merged tabs are what gets saved");
 
+  // A late merge never drops saved tabs, even past the 200 limit for new tabs, and all of them come back after a reload.
+  const bigSaved = { version: 1, savedAt: 1, active: 0, files: Array.from({ length: 200 }, (_, i) => ({ name: `saved-${i}.lynx`, source: `page "S${i}"\nview:\n  title: "S${i}"\n`, dirty: false })) };
+  slowDb = slowIndexedDB(bigSaved); late = bootStudio({ indexedDB: slowDb }); late.runTimers();
+  type(late, 'page "Mine"\nview:\n  title: "Mine"\n');
+  slowDb.answer(); for (let i = 0; i < 20; i++) await tick();
+  assert.strictEqual(late.els.fileTabs.children.length, 201, "all 200 saved tabs are kept next to the person's tab");
+  assert.strictEqual(slowDb.db.value.files.length, 201, "and all 201 are saved");
+  const again = slowIndexedDB(slowDb.db.value); const back = bootStudio({ indexedDB: again }); again.answer(); for (let i = 0; i < 20; i++) await tick();
+  assert.strictEqual(back.els.fileTabs.children.length, 201, "all 201 come back after a reload");
+  back.els.newTab.fire("click"); assert.strictEqual(back.els.fileTabs.children.length, 201, "no new tabs past the limit");
+
   console.log("LYNX Studio workspace tests passed: tabs, new, rename, close, examples, open several files, save, Save all with a failure, ZIP, reload, 0.3.x migration, damaged storage.");
 })().catch(error => { console.error(error); process.exit(1); });
