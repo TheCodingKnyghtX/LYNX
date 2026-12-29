@@ -74,6 +74,17 @@ async function runAndWait(page) {
     assert(/^<!doctype html>/i.test(html) && html.includes("Clear search"), "the download is the built page");
     assert(!/<script[^>]+src=|<link[^>]+href="https?:/i.test(html), "the page loads nothing from outside");
 
+    // On a phone, Start here is visible without scrolling and opens this guide.
+    const phone = await browser.newPage({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+    phone.on("pageerror", error => errors.push(error.message));
+    await phone.goto(studioUrl); await phone.waitForSelector("#startHere");
+    const box = await phone.locator("#startHere").boundingBox();
+    assert(box && box.x >= 0 && box.x + box.width <= 412, `Start here should be on screen at 412px, got ${JSON.stringify(box)}`);
+    await phone.tap("#startHere");
+    assert(await phone.isVisible("#docsContent h1"), "the guide shows on the phone");
+    assert.strictEqual(await phone.textContent("#docsContent h1"), "Your first 15 minutes with LYNX#");
+    assert.strictEqual(await phone.inputValue("#docsSelect"), "start");
+
     assert.deepStrictEqual(errors, []);
     console.log(`First-15-minutes Studio walkthrough passed in Chromium ${browser.version()}`);
   } finally {

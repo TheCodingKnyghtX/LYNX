@@ -107,6 +107,7 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
 .toast { position:fixed; z-index:20; right:1rem; bottom:2.3rem; padding:.65rem .85rem; border:1px solid #405069; border-radius:.6rem; color:white; background:#182235; box-shadow:var(--shadow); opacity:0; transform:translateY(8px); pointer-events:none; transition:.2s; }
 .toast.show { opacity:1; transform:translateY(0); }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+.start-here.new { border-color:var(--brand2); color:white; box-shadow:0 0 0 1px var(--brand2) inset; }
 .topbar, .subbar, .tabs { overflow-x:auto; scrollbar-width:thin; }
 .toolbar-group, .topbar button, .subbar button { flex:0 0 auto; }
 .tabs button, .subbar label, .subbar span { white-space:nowrap; }
@@ -118,7 +119,7 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
   .view-switch { display:flex; flex:0 0 auto; border:1px solid var(--line); border-radius:.6rem; overflow:hidden; }
   .view-switch button { border:0; border-radius:0; padding:.42rem .7rem; background:transparent; color:var(--muted); }
   .view-switch button[aria-pressed="true"] { color:white; background:#26304a; box-shadow:inset 0 -2px var(--brand2); }
-  .topbar .brand { order:0; margin-right:0; } .topbar .view-switch { order:1; } .topbar #run { order:2; } .topbar > :not(.brand):not(.view-switch):not(#run) { order:3; }
+  .topbar .brand { order:0; margin-right:0; } .topbar .view-switch { order:1; } .topbar #run { order:2; } .topbar #startHere { order:2; } .topbar > :not(.brand):not(.view-switch):not(#run):not(#startHere) { order:3; }
   .topbar .spacer { display:none; }
   #run kbd { display:none; }
   .size-group, #focusPreview, .subbar > span:first-of-type, #sourceStats { display:none; }
@@ -205,6 +206,7 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
     <button id="format" title="Format (Ctrl/Cmd+Shift+F)">Format</button>
     <button id="downloadHtml">Download HTML</button>
     <button id="run" class="primary">Run <kbd>⌘↵</kbd></button>
+    <button id="startHere" class="start-here new" type="button" title="New to LYNX? A 15-minute walkthrough: run a page, add a button, fix an error, share it">Start here</button>
   </header>
   <div class="subbar">
     <label><input id="autoRun" type="checkbox" checked> Auto-run</label>
@@ -302,6 +304,11 @@ view:
   docsSearch.addEventListener("input",searchDocuments);
   docsSearch.addEventListener("keydown",event=>{ if(event.key==="Escape"){ docsSearch.value=""; docsResults.hidden=true; } });
   docsContent.addEventListener("click",event=>{ const link=event.target.closest&&event.target.closest(".heading-link"); if(!link)return; event.preventDefault(); const id=(link.getAttribute("href")||"").replace(/^#/,""); const target=docsContent.querySelector("#"+id); if(target) target.scrollIntoView({block:"start"}); });
+  // "Start here" opens the first-15-minutes guide. It stays highlighted until it has been opened once.
+  const START_SEEN_KEY="lynx-studio-start-seen-v1";
+  if(safeStorageGet(START_SEEN_KEY)) $("startHere").classList.remove("new");
+  function openStartGuide() { activateTab("docs"); renderDocument("start"); const tab=document.querySelector('.tab[data-tab="docs"]'); if(tab&&tab.scrollIntoView) tab.scrollIntoView({block:"nearest",inline:"nearest"}); $("startHere").classList.remove("new"); safeStorageSet(START_SEEN_KEY,"1"); }
+  $("startHere").addEventListener("click",openStartGuide);
   $("docsClearSearch").addEventListener("click",()=>{ docsSearch.value=""; docsResults.hidden=true; docsSearch.focus(); });
   renderDocument(currentDoc);
   const snippets = {

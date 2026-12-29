@@ -8,7 +8,7 @@ This guide is written for LYNX 0.4.0 and also works with 0.3.2. A test (`test/fi
 
 ## 1. Open LYNX (about 1 minute)
 
-**Studio:** open <https://thecodingknyghtx.github.io/LYNX/> in Chrome, Edge or Firefox. It works on a phone too.
+**Studio:** open <https://thecodingknyghtx.github.io/LYNX/> in Chrome, Edge or Firefox. It works on a phone too. To read this guide next to your code, press **Start here** in Studio's top bar.
 
 **Command line:** you need Node.js 22 or newer and a copy of the LYNX repository:
 
