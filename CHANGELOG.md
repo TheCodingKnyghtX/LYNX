@@ -11,6 +11,7 @@
 - Compiler split continued: stages 3 and 4, finding the page's plugins and applying their aliases and transforms, now live in `compiler/src/plugins.js` with the plugin registry, each with a written contract and tests in `test/stages.js`. Output is unchanged.
 - Stage 5, the semantic checks, now lives in `compiler/src/validate.js` with a written contract. Splitting quoted text into `{expression}` parts (`interpolation.js`) and compiling action steps (`actions.js`) get their own modules, because both the checks and the generator use them. Output is unchanged.
 - Stage 6, writing the page (CSS, HTML and the runtime), now lives in `compiler/src/generate.js` with a written contract, and the version number in `compiler/src/version.js`. `compiler/src/index.js` is now only the entry point and public API. Output is unchanged.
+- New speed and size report: `npm run report:perf` prints compile time and HTML bytes (split into CSS, markup and script) for the seven examples and the starter project. Baseline numbers are in `docs/speed-and-size.md`.
 
 ## 0.3.2 — 2026-12-22
 
