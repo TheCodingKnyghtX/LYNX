@@ -9,6 +9,7 @@
 ### Internal (0.4.0)
 
 - Compiler split continued: stages 3 and 4, finding the page's plugins and applying their aliases and transforms, now live in `compiler/src/plugins.js` with the plugin registry, each with a written contract and tests in `test/stages.js`. Output is unchanged.
+- Stage 5, the semantic checks, now lives in `compiler/src/validate.js` with a written contract. Splitting quoted text into `{expression}` parts (`interpolation.js`) and compiling action steps (`actions.js`) get their own modules, because both the checks and the generator use them. Output is unchanged.
 
 ## 0.3.2 — 2026-12-22
 
