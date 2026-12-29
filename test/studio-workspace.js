@@ -1,0 +1,193 @@
+"use strict";
+// LYNX Studio tabs and workspace (TheCodingKnyghtX/LYNX#18 step 2), run against the built playground.html
+// with the DOM stand-in from studio-harness.js. Real-browser checks are in test/browser/studio-tabs.js.
+const assert = require("assert");
+const zlib = require("zlib");
+const { bootStudio } = require("./studio-harness");
+
+const tabsOf = s => s.els.fileTabs.children.map(tab => ({ name: tab.children[0].textContent, active: tab.className.includes("active"), el: tab }));
+const names = s => tabsOf(s).map(t => t.name);
+const activeName = s => tabsOf(s).find(t => t.active).name;
+const clickTab = (s, label) => { const tab = tabsOf(s).find(t => t.name.replace(/ •$/, "") === label); assert(tab, `tab ${label} should exist (have ${names(s)})`); tab.el.children[0].fire("click"); };
+const closeTab = (s, label) => { const tab = tabsOf(s).find(t => t.name.replace(/ •$/, "") === label); assert(tab, `tab ${label} should exist`); tab.el.children[1].fire("click"); };
+const type = (s, text) => { s.els.source.value = text; s.els.source.selectionStart = s.els.source.selectionEnd = text.length; s.els.source.fire("input", { inputType: "insertText" }); };
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const savedWorkspace = s => JSON.parse(s.storage.get("lynx-studio-workspace-v1"));
+const downloads = s => s.anchors.filter(a => a.clicked && a.download);
+const blobOf = (s, anchor) => s.blobs.get(anchor.href);
+
+// Read back a stored ZIP and check each entry's CRC.
+function unzip(bytes) {
+  const view = Buffer.from(bytes), entries = [];
+  const end = view.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  assert(end >= 0, "ZIP needs an end record");
+  const count = view.readUInt16LE(end + 10), cdOffset = view.readUInt32LE(end + 16);
+  let at = cdOffset;
+  for (let i = 0; i < count; i++) {
+    assert.strictEqual(view.readUInt32LE(at), 0x02014b50, "central directory entry");
+    const crc = view.readUInt32LE(at + 16), size = view.readUInt32LE(at + 24), nameLength = view.readUInt16LE(at + 28), local = view.readUInt32LE(at + 42);
+    assert.strictEqual(view.readUInt16LE(at + 8) & 0x0800, 0x0800, "names are flagged as UTF-8");
+    const name = view.slice(at + 46, at + 46 + nameLength).toString("utf8");
+    assert.strictEqual(view.readUInt32LE(local), 0x04034b50, "local header");
+    const localName = view.readUInt16LE(local + 26), localExtra = view.readUInt16LE(local + 28);
+    const data = view.slice(local + 30 + localName + localExtra, local + 30 + localName + localExtra + size);
+    assert.strictEqual(zlib.crc32(data), crc, `CRC of ${name}`);
+    entries.push({ name, text: data.toString("utf8") });
+    at += 46 + nameLength;
+  }
+  return entries;
+}
+
+(async () => {
+  // A fresh start shows the default example in one saved tab.
+  let s = bootStudio();
+  assert.deepStrictEqual(names(s), ["component-dashboard.lynx"]);
+  assert.strictEqual(s.document.documentElement.dataset.workspace, "localStorage", "without IndexedDB, tabs fall back to localStorage");
+
+  // New opens a fresh tab each time, with a unique name.
+  s.els.newFile.fire("click"); s.els.newTab.fire("click");
+  assert.deepStrictEqual(names(s), ["component-dashboard.lynx", "untitled.lynx", "untitled-2.lynx"]);
+  assert.strictEqual(activeName(s), "untitled-2.lynx");
+  assert(s.els.htmlOutput.textContent.includes("New LYNX App"), "the preview compiles the active tab");
+
+  // Typing marks only the active tab as unsaved; switching tabs keeps each file's text and compiles it.
+  type(s, 'page "Second"\nview:\n  title: "Two"\n');
+  assert.strictEqual(activeName(s), "untitled-2.lynx •");
+  assert.strictEqual(s.els.fileName.textContent, "untitled-2.lynx •");
+  clickTab(s, "component-dashboard.lynx");
+  assert(s.els.htmlOutput.textContent.includes("LYNX Component Dashboard"), "switching tabs compiles the new active file");
+  assert.strictEqual(s.els.fileName.textContent, "component-dashboard.lynx");
+  clickTab(s, "untitled-2.lynx");
+  assert.strictEqual(s.els.source.value, 'page "Second"\nview:\n  title: "Two"\n', "each tab keeps its own text");
+  assert(s.els.htmlOutput.textContent.includes("Two"));
+
+  // Rename: from the file name button or by double-clicking a tab. A taken name gets a number.
+  s.context.prompt = () => "second";
+  s.els.fileName.fire("click");
+  assert.strictEqual(activeName(s), "second.lynx •");
+  s.context.prompt = () => "Untitled.lynx";
+  tabsOf(s).find(t => t.active).el.children[0].fire("dblclick");
+  assert.strictEqual(activeName(s), "Untitled-2.lynx •", "a name already open (any case) gets a number");
+  assert(/already open/.test(s.els.toast.textContent));
+  s.context.prompt = () => "../notes/a:b.txt";
+  s.els.fileName.fire("click");
+  assert.strictEqual(activeName(s), "-notes-a-b.txt.lynx •", "names can't hold folders or reserved characters");
+  s.context.prompt = () => null;
+  s.els.fileName.fire("click");
+  assert.strictEqual(activeName(s), "-notes-a-b.txt.lynx •", "cancelling the prompt keeps the name");
+
+  // Closing a tab with unsaved changes asks first.
+  let asked = 0; s.context.confirm = () => { asked++; return false; };
+  closeTab(s, "-notes-a-b.txt.lynx");
+  assert.strictEqual(asked, 1); assert(names(s).includes("-notes-a-b.txt.lynx •"), "declining keeps the tab");
+  s.context.confirm = () => { asked++; return true; };
+  closeTab(s, "-notes-a-b.txt.lynx");
+  assert.strictEqual(asked, 2); assert.deepStrictEqual(names(s), ["component-dashboard.lynx", "untitled.lynx"]);
+  assert.strictEqual(activeName(s), "untitled.lynx", "closing the active tab shows its neighbour");
+  closeTab(s, "untitled.lynx");
+  assert.strictEqual(asked, 2, "a tab with no unsaved changes closes without asking");
+  closeTab(s, "component-dashboard.lynx");
+  assert.deepStrictEqual(names(s), ["untitled.lynx"], "closing the last tab leaves a fresh file");
+
+  // Examples open in their own tab, and again in that tab.
+  s.els.exampleSelect.value = "counter"; s.els.exampleSelect.fire("change");
+  assert.deepStrictEqual(names(s), ["untitled.lynx", "counter.lynx"]);
+  type(s, s.els.source.value + "\n");
+  clickTab(s, "untitled.lynx");
+  s.context.confirm = () => false;
+  s.els.exampleSelect.value = "counter"; s.els.exampleSelect.fire("change");
+  assert.deepStrictEqual(names(s), ["untitled.lynx", "counter.lynx •"], "loading an open example again reuses its tab");
+  assert.strictEqual(activeName(s), "counter.lynx •", "declining the reload still shows the example's tab with its changes");
+
+  // Open several files at once. A file with the same name as an open tab replaces it.
+  s.context.confirm = () => true;
+  s.els.fileInput.files = [
+    { name: "home.lynx", text: async () => 'page "Home"\nview:\n  title: "Home"\n' },
+    { name: "counter.lynx", text: async () => 'page "Disk counter"\nview:\n  title: "Disk"\n' },
+    { name: "broken.lynx", text: async () => { throw new Error("unreadable"); } },
+    { name: "about.lynx", text: async () => 'page "About"\nview:\n  title: "About"\n' }
+  ];
+  s.els.fileInput.fire("change"); for (let i = 0; i < 10; i++) await tick();
+  assert.deepStrictEqual(names(s), ["untitled.lynx", "counter.lynx", "home.lynx", "about.lynx"]);
+  assert.strictEqual(activeName(s), "about.lynx", "the last opened file is shown");
+  assert(/Couldn't open broken\.lynx/.test(s.els.toast.textContent), "a file that can't be read is named");
+  clickTab(s, "counter.lynx");
+  assert(s.els.source.value.includes("Disk counter"), "the opened file replaced the tab with the same name: "+s.els.source.value.slice(0,80));
+
+  // Save .lynx downloads the active file. Save all downloads only files with changes.
+  type(s, s.els.source.value + "\n");
+  clickTab(s, "home.lynx"); type(s, s.els.source.value + "\n");
+  let before = downloads(s).length;
+  s.els.saveSource.fire("click");
+  assert.strictEqual(downloads(s).length, before + 1); assert.strictEqual(downloads(s).at(-1).download, "home.lynx");
+  assert.strictEqual(activeName(s), "home.lynx", "saving clears the dot");
+  // One of two saves fails: only that file keeps its dot, and the message names it.
+  clickTab(s, "about.lynx"); type(s, s.els.source.value + "\n");
+  const realCreate = s.context.URL.createObjectURL; let calls = 0;
+  s.context.URL.createObjectURL = blob => { if (++calls === 2) throw new Error("disk full"); return realCreate(blob); };
+  before = downloads(s).length;
+  s.els.saveAll.fire("click");
+  s.context.URL.createObjectURL = realCreate;
+  assert.strictEqual(downloads(s).length, before + 1, "only the save that worked downloads");
+  assert.deepStrictEqual(names(s), ["untitled.lynx", "counter.lynx", "home.lynx", "about.lynx •"]);
+  assert(/Couldn't save about\.lynx/.test(s.els.toast.textContent));
+  s.els.saveAll.fire("click");
+  assert.deepStrictEqual(names(s), ["untitled.lynx", "counter.lynx", "home.lynx", "about.lynx"]);
+  s.els.saveAll.fire("click");
+  assert(/already saved/.test(s.els.toast.textContent));
+
+  // Download ZIP holds every open file, byte for byte, and marks them saved.
+  type(s, 'page "About"\nview:\n  title: "About é ünïcode"\n');
+  s.els.downloadZip.fire("click");
+  const zip = downloads(s).at(-1); assert.strictEqual(zip.download, "lynx-files.zip");
+  const blob = blobOf(s, zip); assert.strictEqual(blob.type, "application/zip");
+  const entries = unzip(Buffer.concat(blob.parts.map(part => Buffer.from(part))));
+  assert.deepStrictEqual(entries.map(e => e.name), ["untitled.lynx", "counter.lynx", "home.lynx", "about.lynx"]);
+  assert.strictEqual(entries[3].text, 'page "About"\nview:\n  title: "About é ünïcode"\n', "UTF-8 text survives the ZIP");
+  assert(!names(s).some(n => n.endsWith("•")));
+
+  // HTML download uses the active tab's name.
+  s.els.downloadHtml.fire("click"); assert.strictEqual(downloads(s).at(-1).download, "about.html");
+
+  // Reload: tabs, their text, the active tab and unsaved dots all come back.
+  clickTab(s, "home.lynx"); type(s, 'page "Home 2"\nview:\n  title: "Changed"\n');
+  for (const fn of s.winListeners.pagehide || []) fn({});
+  const kept = savedWorkspace(s);
+  assert.strictEqual(kept.version, 1); assert.strictEqual(kept.files.length, 4); assert.strictEqual(kept.active, 2);
+  const reloaded = bootStudio({ storage: s.storage });
+  assert.deepStrictEqual(names(reloaded), ["untitled.lynx", "counter.lynx", "home.lynx •", "about.lynx"]);
+  assert.strictEqual(activeName(reloaded), "home.lynx •");
+  assert.strictEqual(reloaded.els.source.value, 'page "Home 2"\nview:\n  title: "Changed"\n');
+  assert(reloaded.els.htmlOutput.textContent.includes("Changed"));
+  assert(/Restored 4 open files/.test(reloaded.els.toast.textContent));
+
+  // Moving from 0.3.x: the old single-file recovery copy becomes the first tab, and the old keys stay.
+  const old = new Map([["lynx-studio-source-v1", 'page "Old"\nview:\n  title: "From 0.3"\n'], ["lynx-studio-filename-v1", "club.lynx"]]);
+  const migrated = bootStudio({ storage: old });
+  assert.deepStrictEqual(names(migrated), ["club.lynx •"]);
+  assert(migrated.els.source.value.includes("From 0.3"));
+  assert(/Recovered your last source/.test(migrated.els.toast.textContent));
+  assert.strictEqual(savedWorkspace(migrated).files[0].name, "club.lynx", "the migrated file is saved as a workspace");
+  assert(old.has("lynx-studio-source-v1"), "the old recovery copy is left in place");
+  const legacy = bootStudio({ storage: new Map([["lynx-studio-v021-source", 'page "Older"\nview:\n  title: "0.2"\n']]) });
+  assert.deepStrictEqual(names(legacy), ["untitled.lynx •"]);
+
+  // A damaged workspace entry falls back instead of breaking Studio.
+  for (const bad of ["{not json", JSON.stringify({ files: "x" }), JSON.stringify({ files: [null, { name: 5 }] })]) {
+    const damaged = bootStudio({ storage: new Map([["lynx-studio-workspace-v1", bad]]) });
+    assert.deepStrictEqual(names(damaged), ["component-dashboard.lynx"], `damaged workspace ${bad}`);
+  }
+  const odd = bootStudio({ storage: new Map([["lynx-studio-workspace-v1", JSON.stringify({ active: 99, files: [{ name: "a/b", source: "page \"A\"\nview:\n  title: \"A\"\n", selectionStart: -5 }, { name: "a-b.lynx", source: "x" }] })]]) });
+  assert.deepStrictEqual(names(odd), ["a-b.lynx", "a-b-2.lynx"], "restored names are cleaned and kept unique");
+  assert.strictEqual(activeName(odd), "a-b-2.lynx", "an out-of-range active tab picks the last one");
+
+  // Storage that refuses writes shows one warning and Studio keeps working.
+  const full = new Map(); const refusing = bootStudio({ storage: full });
+  refusing.context.localStorage.setItem = () => { throw new Error("QuotaExceededError"); };
+  type(refusing, 'page "Full"\nview:\n  title: "Full"\n'); type(refusing, 'page "Full"\nview:\n  title: "Full 2"\n');
+  assert.strictEqual(refusing.els.storageStatus.hidden, false, "the status bar says the tabs aren't being kept");
+  assert.strictEqual(s.els.storageStatus.hidden, true, "working storage shows no warning");
+  refusing.els.run.fire("click"); assert(refusing.els.htmlOutput.textContent.includes("Full 2"), "Studio keeps compiling");
+
+  console.log("LYNX Studio workspace tests passed: tabs, new, rename, close, examples, open several files, save, Save all with a failure, ZIP, reload, 0.3.x migration, damaged storage.");
+})().catch(error => { console.error(error); process.exit(1); });

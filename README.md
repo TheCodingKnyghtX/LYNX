@@ -139,7 +139,7 @@ Use LYNX Studio online at <https://thecodingknyghtx.github.io/LYNX/>. It is rebu
 4. Review the preview, diagnostics, runtime output, and generated HTML.
 5. Save the `.lynx` source or download the compiled HTML.
 
-LYNX Studio is self-contained, works offline, and keeps a local recovery copy in browser storage. Its preview executes trusted LYNX behavior inside a sandboxed document.
+LYNX Studio is self-contained and works offline. It opens several files at once in tabs and keeps them in browser storage after a reload. Its preview executes trusted LYNX behavior inside a sandboxed document.
 
 ### Command line
 
