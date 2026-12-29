@@ -1885,7 +1885,8 @@ module.exports = { tokenize, MAX_DEPTH };
   }
   function loadWorkspace() {
     let factory=null; try { factory=typeof indexedDB!=="undefined"?indexedDB:null; } catch(_) { factory=null; }
-    if(!factory){ startWorkspace(localWorkspace,localWorkspace.read()); return; }
+    // Without IndexedDB this time, keep a copy's fallback marker so a later healthy start still reconciles it the same way.
+    if(!factory){ const local=localWorkspace.read(); if(local&&(local.fallback==="read-failed"||local.fallback==="write-failed")) localReason=local.fallback; startWorkspace(localWorkspace,local); return; }
     // Keep the editor read-only until the saved tabs are back, so nothing typed in the meantime is lost.
     source.readOnly=true; let settled=false, waiting=false, startShape="";
     const shape=workspaceShape;
