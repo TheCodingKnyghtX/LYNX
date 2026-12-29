@@ -17,7 +17,7 @@ This guide teaches the LYNX language as implemented in the current 0.3 prototype
 
 While you type, Studio suggests what fits at the cursor, such as elements, events after `on`, and your own state names inside `{ }`. On a computer, use the arrow keys and Enter or Tab to insert one, Esc to close the list, and Ctrl+Space (Option+Esc on a Mac, where macOS keeps Ctrl+Space) to open it. On a phone, tap a suggestion in the strip above the keyboard. Enter keeps your indentation and indents one more level after a line ending in `:`. When an error says "Did you mean …?", the **Fix** button in Diagnostics makes the change.
 
-Studio is self-contained and works offline. It keeps a recovery copy of your source in browser local storage.
+Studio is self-contained and works offline. It can keep several files open at once, one per tab, and remembers your open tabs in this browser after a reload (see [Files and tabs](#files-and-tabs)).
 
 ### Command line
 
@@ -686,7 +686,8 @@ Options:
 ## LYNX Studio features
 
 - Offline, self-contained compiler
-- Open `.lynx` files and save source
+- Several `.lynx` files open at once in tabs, kept after a reload
+- Open several files at once, save one or all, or download them all as a ZIP
 - Download compiled HTML
 - Live preview with manual **Run** and Auto-run
 - Desktop, tablet, and mobile preview sizes
@@ -696,15 +697,26 @@ Options:
 - Source formatter
 - Example library and snippet insertion
 - Embedded offline documentation with search
-- Browser local-storage recovery
 
 Keyboard shortcuts:
 
 - **Ctrl/Cmd+Enter:** compile and run
-- **Ctrl/Cmd+S:** save `.lynx`
+- **Ctrl/Cmd+S:** save the file in the current tab
 - **Ctrl/Cmd+Shift+F:** format source
 - **Tab / Shift+Tab:** indent or unindent selected lines
 - **F1:** open the documentation
+
+### Files and tabs
+
+Each open file has a tab above the editor. The preview always shows the tab you're on, and each file is its own page: one file can't use another yet (imports arrive with modules in 0.5.0).
+
+- **New** or **+** opens a new file in its own tab. Choosing an example opens it in a tab too, or switches to it if it's already open.
+- **Open** can pick several files at once. Each one gets a tab. If a tab with the same name is already open, the file replaces it, and Studio asks first when that tab has changes.
+- Double-click a tab, or click the file name above the editor, to rename the file. Names end in `.lynx`, can't contain folders, and two tabs can't share a name, so Studio adds a number when a name is taken.
+- A dot after a name means the file has changes you haven't saved to a file yet. × closes a tab, and Studio asks first when the file has such changes.
+- **Save .lynx** (Ctrl/Cmd+S) downloads the current file. **Save all** downloads each file that has a dot. Your browser may ask once whether Studio can download several files. **ZIP** downloads every open file together as `lynx-files.zip`. All three clear the dots of the files they download.
+
+Your open tabs, their text and the cursor position are kept in this browser (in IndexedDB) and come back after a reload or when you reopen Studio. That copy belongs to this browser on this device: clearing site data removes it, and a private window forgets it when closed, so save files you want to keep. If the browser refuses storage, the status bar says so. Studio 0.3 kept one recovery copy in local storage; the first time the tabbed Studio starts, that copy becomes your first tab. Two Studio windows open at once share the same tabs, and the last one to change something wins.
 
 ### Preview and troubleshooting
 

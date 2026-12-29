@@ -4,7 +4,13 @@
 
 ### Studio
 
+- Tabs: Studio keeps several `.lynx` files open at once, one per tab, with new, rename, close and a dot for unsaved changes (#18 step 2). **Open** can pick several files, **Save all** downloads each changed file, and **ZIP** downloads every open file together. The preview shows the current tab; each file is still its own page. Open tabs are kept in IndexedDB (or local storage where IndexedDB isn't available) and come back after a reload. The 0.3 single-file recovery copy becomes the first tab the first time, and is left in place. Choosing an example or **New** now opens a tab instead of replacing the editor, so they no longer ask before replacing your code.
 - Autocomplete lists common HTML elements first. SVG drawing parts, MathML, outdated tags and page-level tags such as `head` move to the end of the suggestions, and are labelled "SVG" or "MathML". Inside an `svg:` block (but not its `foreignobject:`), SVG parts are suggested first. A tag you've typed in full stays at the top, and tags that start with what you typed stay ahead of looser matches.
+
+### Docs
+
+- New beginner walkthrough, `docs/first-15-minutes.md`: open LYNX, run the club-events starter, add a "Clear search" button, fix a typo with the compiler's help, and share the HTML file, in Studio or on the command line. It is in Studio's Docs tab as "First 15 Minutes". `test/first-15-minutes.js` and `test/browser/first-15-minutes.js` follow its steps, so it can't drift from the starter, the CLI or Studio. The 0.4.0 run of the journey is recorded in `docs/journey/0.4.0.md`.
+- Studio's **Load example** menu now lists the club-events starter first, as "Club Events (starter)".
 
 ### Internal (0.4.0)
 
@@ -12,6 +18,7 @@
 - Stage 5, the semantic checks, now lives in `compiler/src/validate.js` with a written contract. Splitting quoted text into `{expression}` parts (`interpolation.js`) and compiling action steps (`actions.js`) get their own modules, because both the checks and the generator use them. Output is unchanged.
 - Stage 6, writing the page (CSS, HTML and the runtime), now lives in `compiler/src/generate.js` with a written contract, and the version number in `compiler/src/version.js`. `compiler/src/index.js` is now only the entry point and public API. Output is unchanged.
 - The browser runtime, the script inside every compiled page, now lives in `compiler/src/runtime.js` with a written contract for the parts the generator fills in. This finishes the compiler split planned for 0.4.0. Output is unchanged.
+- New speed and size report: `npm run report:perf` prints compile time and HTML bytes (split into CSS, markup and script) for the seven examples and the starter project. Baseline numbers are in `docs/speed-and-size.md`.
 
 ## 0.3.2 — 2026-12-22
 
