@@ -38,6 +38,16 @@ function unzip(bytes) {
   return entries;
 }
 
+
+// A tiny IndexedDB stand-in whose open() answers only when the test says so.
+function slowIndexedDB(saved) {
+  const db = { value: saved, objectStoreNames: { contains: () => true }, createObjectStore() {},
+    transaction() { const tx = { objectStore: () => ({
+      get() { const r = {}; setImmediate(() => { r.result = db.value; r.onsuccess && r.onsuccess(); }); return r; },
+      put(value) { db.value = JSON.parse(JSON.stringify(value)); setImmediate(() => tx.oncomplete && tx.oncomplete()); } }) }; return tx; } };
+  let request; return { db, open() { request = {}; return request; }, answer() { request.result = db; request.onsuccess(); } };
+}
+
 (async () => {
   // A fresh start shows the default example in one saved tab.
   let s = bootStudio();
@@ -211,6 +221,28 @@ function unzip(bytes) {
   many.els.exampleSelect.value = "counter"; many.els.exampleSelect.fire("change");
   assert.strictEqual(many.els.fileTabs.children.length, 200, "examples respect the limit too");
   assert.strictEqual(bootStudio({ storage: many.storage }).els.fileTabs.children.length, 200, "every tab Studio allowed comes back");
+
+  // IndexedDB that answers after Studio gave up waiting: nothing is saved meanwhile, and the stored tabs aren't lost.
+  const storedTabs = { version: 1, savedAt: 1, active: 0, files: [{ name: "kept.lynx", source: 'page "Kept"\nview:\n  title: "Kept"\n', dirty: true }] };
+  let slowDb = slowIndexedDB(storedTabs);
+  let late = bootStudio({ indexedDB: slowDb });
+  assert.strictEqual(late.els.source.readOnly, true, "the editor waits for the saved tabs");
+  late.runTimers();
+  assert.strictEqual(late.document.documentElement.dataset.workspace, "waiting");
+  assert.strictEqual(late.els.storageStatus.hidden, false, "the status bar says the saved tabs are still loading");
+  assert.strictEqual(late.storage.get("lynx-studio-workspace-v1"), undefined, "nothing is written while the saved tabs are pending");
+  slowDb.answer(); for (let i = 0; i < 10; i++) await tick();
+  assert.deepStrictEqual(names(late), ["kept.lynx •"], "untouched, the late saved tabs replace the stand-in");
+  assert.strictEqual(late.els.storageStatus.hidden, true);
+  // If the person already worked while waiting, both sets of tabs are kept.
+  slowDb = slowIndexedDB(storedTabs); late = bootStudio({ indexedDB: slowDb }); late.runTimers();
+  type(late, 'page "Mine"\nview:\n  title: "Typed while waiting"\n');
+  assert.strictEqual(late.storage.get("lynx-studio-workspace-v1"), undefined);
+  slowDb.answer(); for (let i = 0; i < 10; i++) await tick();
+  assert.deepStrictEqual(names(late), ["component-dashboard.lynx •", "kept.lynx •"], "the person's tab stays and the saved tab is added");
+  assert(late.els.source.value.includes("Typed while waiting"));
+  for (let i = 0; i < 10; i++) await tick();
+  assert.deepStrictEqual(slowDb.db.value.files.map(f => f.name), ["component-dashboard.lynx", "kept.lynx"], "the merged tabs are what gets saved");
 
   console.log("LYNX Studio workspace tests passed: tabs, new, rename, close, examples, open several files, save, Save all with a failure, ZIP, reload, 0.3.x migration, damaged storage.");
 })().catch(error => { console.error(error); process.exit(1); });

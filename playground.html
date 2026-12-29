@@ -1830,7 +1830,7 @@ module.exports = { tokenize, MAX_DEPTH };
         write:value=>new Promise((resolve,reject)=>{ const tx=db.transaction(WORKSPACE_STORE,"readwrite"); tx.objectStore(WORKSPACE_STORE).put(value,"current"); tx.oncomplete=()=>resolve(true); tx.onerror=()=>reject(tx.error||new Error("IndexedDB write failed")); tx.onabort=()=>reject(tx.error||new Error("IndexedDB write was aborted")); }) }));
   }
   // The status bar keeps saying so (the Runtime panel is cleared on every run), so the warning isn't missed.
-  function warnStorage(detail) { if(storageWarned) return; storageWarned=true; const note=$("storageStatus"); if(note){ note.hidden=false; note.title="Studio couldn't keep your open files in this browser's storage"+(detail?` (${detail})`:"")+". Use Save all or ZIP to keep them."; } toast("Studio couldn't keep your tabs in this browser. Save your files to keep them."); }
+  function warnStorage(detail) { if(storageWarned) return; storageWarned=true; const note=$("storageStatus"); if(note){ note.hidden=false; note.textContent="Tabs aren't being kept in this browser. Save your files."; note.title="Studio couldn't keep your open files in this browser's storage"+(detail?` (${detail})`:"")+". Use Save all or ZIP to keep them."; } toast("Studio couldn't keep your tabs in this browser. Save your files to keep them."); }
   // Writes never overlap: while one is in flight, the next waits and then writes the newest snapshot.
   function persistWorkspace() {
     if(!workspaceReady||!workspaceStore) return;
@@ -1855,7 +1855,7 @@ module.exports = { tokenize, MAX_DEPTH };
       else files=[makeFile("component-dashboard.lynx",EXAMPLES["component-dashboard"].source,false)];
       activeId=files[0].id;
     }
-    workspaceReady=true; source.readOnly=false; if(document.documentElement&&document.documentElement.dataset) document.documentElement.dataset.workspace=store.kind;
+    workspaceReady=true; source.readOnly=false; if(document.documentElement&&document.documentElement.dataset) document.documentElement.dataset.workspace=store?store.kind:"waiting";
     switchTo(activeId,{capture:false}); if(message) toast(message);
   }
   function newerWorkspace(a,b) { const at=x=>x&&Number.isFinite(x.savedAt)?x.savedAt:0, usable=x=>x&&Array.isArray(x.files)&&x.files.length>0; if(!usable(b)) return a||b; if(!usable(a)) return b; return at(b)>at(a)?b:a; }
@@ -1863,12 +1863,24 @@ module.exports = { tokenize, MAX_DEPTH };
     let factory=null; try { factory=typeof indexedDB!=="undefined"?indexedDB:null; } catch(_) { factory=null; }
     if(!factory){ startWorkspace(localWorkspace,localWorkspace.read()); return; }
     // Keep the editor read-only until the saved tabs are back, so nothing typed in the meantime is lost.
-    source.readOnly=true; let settled=false; const finish=(store,data)=>{ if(settled) return; settled=true; clearTimeout(fallback); startWorkspace(store,data); };
-    const fallback=setTimeout(()=>finish(localWorkspace,localWorkspace.read()),4000);
+    source.readOnly=true; let settled=false, waiting=false, startShape="";
+    const shape=()=>JSON.stringify(files.map(f=>[f.name,f.source]));
+    const finish=(store,data)=>{ if(settled) return; settled=true; clearTimeout(fallback);
+      if(!waiting){ startWorkspace(store,data); return; }
+      // The saved tabs arrived after Studio had started without them. Nothing was saved in the meantime.
+      waiting=false; const note=$("storageStatus"); if(note&&!storageWarned) note.hidden=true; captureEditor();
+      if(shape()===startShape){ startWorkspace(store,data); return; }
+      // The person already started working: keep their tabs and add the saved ones after them.
+      const mine=files, keepActive=activeId; restoreWorkspace(data); const saved=files; files=mine; activeId=keepActive;
+      for(const f of saved){ if(files.length>=MAX_FILES) break; const same=files.find(x=>x.name.toLowerCase()===f.name.toLowerCase()); if(same&&same.source===f.source) continue; f.name=uniqueFileName(f.name); files.push(f); }
+      workspaceStore=store; if(document.documentElement&&document.documentElement.dataset) document.documentElement.dataset.workspace=store.kind; refreshFiles(); toast("Your saved tabs loaded late, so they were added after your open tabs"); };
+    // Storage is slow to answer: start anyway, but save nothing until the stored tabs arrive, so they can't be overwritten.
+    const fallback=setTimeout(()=>{ waiting=true; startWorkspace(null,localWorkspace.read()); startShape=shape(); const note=$("storageStatus"); if(note){ note.hidden=false; note.textContent="Still loading your saved tabs. Changes aren't kept yet."; } },4000);
     let opening; try { opening=openIndexedWorkspace(factory); } catch(error) { opening=Promise.reject(error); }
     // If an IndexedDB write once failed, the newer copy is in localStorage: start from whichever was saved last.
     opening.then(store=>store.read().then(data=>finish(store,newerWorkspace(data,localWorkspace.read())))).catch(()=>finish(localWorkspace,localWorkspace.read()));
   }
+
   // ---- Autocomplete (LYNXAssist from compiler/lynx-assist.js) ----
   const assistBox=$("assist"), editorWrap=source.parentElement;
   let assistState=null, assistIndex=0, assistMuted=false, caretMirror=null;

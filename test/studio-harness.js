@@ -8,7 +8,7 @@ class El{constructor(id='',cls=''){this.id=id;this.className=cls;this.classList=
  appendChild(x){this.children.push(x);this.scrollHeight=this.children.length*20;return x;} remove(){this.removed=true;} click(){this.clicked=true;this.fire('click');} focus(){} setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b;} setRangeText(t,a,b){this.value=this.value.slice(0,a)+t+this.value.slice(b);this.selectionStart=this.selectionEnd=a+t.length;} removeAttribute(n){delete this[n];} setAttribute(n,v){this[n]=v;}}
 // Unlike El, a Container forgets its children when innerHTML is reset, like a real element.
 class Container extends El{ set innerHTML(v){this.children=[];this._html=v;} get innerHTML(){return this._html||'';} }
-function bootStudio({storage=new Map(),confirmAnswer=()=>true,promptAnswer=()=>null}={}){
+function bootStudio({storage=new Map(),confirmAnswer=()=>true,promptAnswer=()=>null,indexedDB=null}={}){
 const confirms=[],prompts=[];
 const ids=['showCode','showOutput','source','lineNumbers','preview','htmlOutput','diagnosticsPanel','runtimePanel','toast','fileName','cursorStatus','sourceStats','diagCount','runtimeCount','previewOverlay','previewStatus','compileStatus','autoRun','exampleSelect','snippetSelect','run','reloadPreview','focusPreview','openPreview','clearRuntime','format','newFile','openFile','fileInput','saveSource','saveAll','downloadZip','newTab','fileTabs','storageStatus','downloadHtml','versionStatus','docsSelect','docsSearch','docsClearSearch','docsOutline','docsContent','docsResults'];
 const els=Object.fromEntries(ids.map(id=>[id,new El(id)]));els.fileTabs=new Container('fileTabs');els.autoRun.checked=true;els.previewStatus.textContent='Waiting';els.storageStatus.hidden=true;
@@ -23,7 +23,7 @@ const winListeners={};const windowMock={addEventListener(n,f){(winListeners[n]??
 let timerId=0;const timers=new Map();function fakeSetTimeout(fn,ms){const id=++timerId;timers.set(id,{fn,ms});return id;}function fakeClearTimeout(id){timers.delete(id);}
 const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
 const context={document,window:windowMock,localStorage,URL:URLMock,Blob:BlobMock,console,confirm:message=>{confirms.push(message);return confirmAnswer(message);},prompt:(message,value)=>{prompts.push(message);return promptAnswer(message,value);},TextEncoder,Date,JSON,setTimeout:fakeSetTimeout,clearTimeout:fakeClearTimeout,queueMicrotask:fn=>fn()};
-context.globalThis=context;vm.createContext(context);
+if(indexedDB)context.indexedDB=indexedDB;context.globalThis=context;vm.createContext(context);
 const studio=fs.readFileSync(require('path').join(__dirname,'../playground.html'),'utf8');
 const opens=[...studio.matchAll(/^<script>\s*$/gm)], closes=[...studio.matchAll(/^<\/script>\s*$/gm)];
 assert.strictEqual(opens.length,2); assert.strictEqual(closes.length,2);
