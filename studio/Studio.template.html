@@ -479,12 +479,16 @@ view:
   // The status bar keeps saying so (the Runtime panel is cleared on every run), so the warning isn't missed.
   function warnStorage(detail) { if(storageWarned) return; storageWarned=true; const note=$("storageStatus"); if(note){ note.hidden=false; note.textContent="Tabs aren't being kept in this browser. Save your files."; note.title="Studio couldn't keep your open files in this browser's storage"+(detail?` (${detail})`:"")+". Use Save all or ZIP to keep them."; } toast("Studio couldn't keep your tabs in this browser. Save your files to keep them."); }
   // Writes never overlap: while one is in flight, the next waits and then writes the newest snapshot.
-  function persistWorkspace() {
+  function fallBackToLocal(error) { workspaceStore=localWorkspace; if(!localWorkspace.write(workspaceSnapshot())) warnStorage(error&&error.message); }
+  // now=true is for leaving the page: the newest snapshot goes in at once, without waiting for an earlier write to finish.
+  // IndexedDB commits readwrite transactions on one store in the order they were made, so this one still lands last.
+  function persistWorkspace({now=false}={}) {
     if(!workspaceReady||!workspaceStore) return;
     if(workspaceStore.kind==="localStorage"){ if(!localWorkspace.write(workspaceSnapshot())) warnStorage(); return; }
+    if(writing&&now){ writeAgain=false; try { Promise.resolve(workspaceStore.write(workspaceSnapshot())).catch(fallBackToLocal); } catch(error) { fallBackToLocal(error); } return; }
     if(writing){ writeAgain=true; return; } writing=true;
     let pending; try { pending=Promise.resolve(workspaceStore.write(workspaceSnapshot())); } catch(error) { pending=Promise.reject(error); }
-    pending.catch(error=>{ workspaceStore=localWorkspace; if(!localWorkspace.write(workspaceSnapshot())) warnStorage(error&&error.message); })
+    pending.catch(fallBackToLocal)
       .then(()=>{ writing=false; if(writeAgain){ writeAgain=false; persistWorkspace(); } });
   }
   function restoreWorkspace(data) {
@@ -602,8 +606,10 @@ view:
   document.addEventListener("keydown",event=>{ if(event.key==="F1"){event.preventDefault();activateTab("docs");docsSearch.focus();return;} if(event.key==="/" && $("docsPanel").classList.contains("active") && !/^(INPUT|TEXTAREA|SELECT)$/.test((event.target&&event.target.tagName)||"") && !(event.target&&event.target.isContentEditable) && document.activeElement!==docsSearch){event.preventDefault();docsSearch.focus();return;} const mod=event.ctrlKey||event.metaKey; if(mod&&event.key==="Enter"){event.preventDefault();run({manual:true});} if(mod&&event.key.toLowerCase()==="s"){event.preventDefault();$("saveSource").click();} if(mod&&event.shiftKey&&event.key.toLowerCase()==="f"){event.preventDefault();$("format").click();} });
   window.addEventListener("message",event=>{ const data=event.data; if(event.source!==preview.contentWindow || !data || data.channel!=="lynx-preview" || data.token!==previewToken)return; if(data.type==="ready"){clearTimeout(previewTimer);$("previewOverlay").hidden=true;if(previewMode==="compile-error"){ $("previewStatus").textContent="Compilation failed"; $("previewStatus").className="status-bad"; } else if(previewHadError || (data.payload&&data.payload.failed)){ $("previewStatus").textContent="Preview loaded with runtime errors"; $("previewStatus").className="status-bad"; } else { $("previewStatus").textContent=`Preview ready${data.payload&&data.payload.title?": "+data.payload.title:""}`; $("previewStatus").className="status-good"; }} else if(data.type==="console") addRuntime(data.payload.level,data.payload.message); else if(data.type==="error"){previewHadError=true;clearTimeout(previewTimer);addRuntime("error",data.payload.message,data.payload.detail);$("previewOverlay").hidden=true;$("previewStatus").textContent="Preview runtime error";$("previewStatus").className="status-bad";} });
   preview.addEventListener("load",()=>{ if($("previewStatus").textContent==="Loading preview…") $("previewStatus").textContent="Frame loaded — starting app…"; });
-  window.addEventListener("beforeunload",event=>{ captureEditor(); persistWorkspace(); if(!files.some(f=>f.dirty))return; event.preventDefault(); event.returnValue=""; });
-  window.addEventListener("pagehide",()=>{ captureEditor(); persistWorkspace(); });
+  window.addEventListener("beforeunload",event=>{ captureEditor(); persistWorkspace({now:true}); if(!files.some(f=>f.dirty))return; event.preventDefault(); event.returnValue=""; });
+  window.addEventListener("pagehide",()=>{ captureEditor(); persistWorkspace({now:true}); });
+  // Phones often close a tab in the background without pagehide, so also save when Studio is hidden.
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"){ captureEditor(); persistWorkspace({now:true}); } });
   clearRuntime();
   loadWorkspace();
 })();

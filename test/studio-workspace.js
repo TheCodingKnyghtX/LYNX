@@ -255,5 +255,17 @@ function slowIndexedDB(saved) {
   assert.strictEqual(back.els.fileTabs.children.length, 201, "all 201 come back after a reload");
   back.els.newTab.fire("click"); assert.strictEqual(back.els.fileTabs.children.length, 201, "no new tabs past the limit");
 
+  // Leaving the page while a write is still in flight submits the newest snapshot at once.
+  const inFlight = slowIndexedDB(null); const leaving = bootStudio({ indexedDB: inFlight }); inFlight.answer(); for (let i = 0; i < 10; i++) await tick();
+  type(leaving, 'page "A"\nview:\n  title: "first edit"\n'); type(leaving, 'page "A"\nview:\n  title: "last edit"\n');
+  for (const fn of leaving.winListeners.pagehide || []) fn({});
+  // Checked before any callback runs: once the page is gone, a write queued for later may never be made.
+  assert(inFlight.db.value.files[0].source.includes("last edit"), "the last edit is submitted at once when the page is left mid-write");
+  for (let i = 0; i < 10; i++) await tick();
+  inFlight.db.value = null; type(leaving, 'page "A"\nview:\n  title: "hidden edit"\n'); for (let i = 0; i < 10; i++) await tick();
+  type(leaving, 'page "A"\nview:\n  title: "hidden edit 2"\n');
+  leaving.document.visibilityState = "hidden"; for (const fn of leaving.document.listeners.visibilitychange || []) fn({});
+  assert(inFlight.db.value.files[0].source.includes("hidden edit 2"), "hiding Studio saves the newest snapshot too");
+
   console.log("LYNX Studio workspace tests passed: tabs, new, rename, close, examples, open several files, save, Save all with a failure, ZIP, reload, 0.3.x migration, damaged storage.");
 })().catch(error => { console.error(error); process.exit(1); });
