@@ -106,53 +106,31 @@ function findWord(text, word, lead) {
 
 module.exports = { LynxError, normalizeError, errorAt, warningAt, suggestion, findWord };
   },
-  "./index": function (module, exports, require) {
+  "./generate": function (module, exports, require) {
 "use strict";
-// The LYNX compiler entry point. scripts/build-compiler.js bundles this file and
-// the stage modules it requires into compiler/lynx.js; edit these sources, not
-// the bundle. Stages run in this order (see compileDetailed):
-//   1. tokenize (./tokenize)  2. parse (./parse)  3. load plugins  4. plugin aliases and
-//   transforms (./plugins)  5. semantic checks (./validate)  6. generate CSS, HTML and the runtime.
-const { LynxError, normalizeError, errorAt } = require("./diagnostics");
-const { tokenize, MAX_DEPTH } = require("./tokenize");
-const { parseDocument } = require("./parse");
-const { registerPlugin, unregisterPlugin, listPlugins, loadPlugins, applyPlugins } = require("./plugins");
+// Stage 6: generate the page: CSS, the HTML template and the browser runtime.
+//
+// Receives: the checked document (after stage 5), the context with
+// context.plugins, and the compile options (generatorComment: false leaves out
+// the generator meta tag).
+// Returns: one complete HTML document as a string. It embeds the page's CSS
+// (styles plus plugin styles) in <style>, and one <script> whose runtime keeps
+// the declared state, rerenders the view template after events, binds and
+// async callbacks, and runs the ready: steps once.
+// The output is deterministic: the same document and options give the same
+// bytes, which is what the golden files in test/golden check.
+// Errors: LNX603 when the generated runtime is not valid JavaScript (a
+// compiler bug or an invalid name that slipped past stage 5), and the markup
+// errors raised while expanding elements and components: LNX515, LNX516,
+// LNX517, LNX518 and LNX527.
+const { LynxError, errorAt } = require("./diagnostics");
+const { MAX_DEPTH } = require("./tokenize");
 const { stripQuotes } = require("./text");
 const { splitInterpolation } = require("./interpolation");
 const { compileActions } = require("./actions");
-const { validateDocument, isDynamicValue } = require("./validate");
-const { VOID_TAGS, ALIASES, URL_ATTRIBUTES, KEY_FILTERS, KNOWN_MODIFIERS, TOP_LEVEL, BIND_MODIFIERS, ACTION_WORDS, KNOWN_ELEMENTS } = require("./language");
-
-const VERSION = "0.3.2";
-const DIAGNOSTICS_URL = "https://github.com/TheCodingKnyghtX/LYNX/blob/main/docs/diagnostics.md";
-function compile(source, options = {}) { return compileDetailed(source, options).html; }
-
-function compileDetailed(source, options = {}) {
-  if (typeof source !== "string") throw new LynxError("Source must be text.", { code: "LNX001", hint: "Pass a UTF-8 string to LYNX.compile()." });
-  const context = { source, rawLines: source.replace(/\r\n?/g, "\n").split("\n"), warnings: [] };
-  try {
-    const lines = tokenize(source, context);
-    if (!lines.length) throw errorAt(context, "LNX002", "The LYNX file is empty.", 1, 1, "Add a view: block with at least one element.");
-    const doc = parseDocument(lines, context);
-    context.plugins = loadPlugins(doc, context, options.plugins);
-    applyPlugins(doc, context, VERSION);
-    validateDocument(doc, context);
-    const html = generateDocument(doc, context, options);
-    return { html, warnings: context.warnings, plugins:context.plugins.map(x=>({name:x.name,version:x.version})), ast: options.includeAst ? doc : undefined, version: VERSION };
-  } catch (error) {
-    const normalized = normalizeError(error); normalized.warnings = context.warnings.slice(); throw normalized;
-  }
-}
-
-function validate(source, options = {}) {
-  try {
-    const result = compileDetailed(source, { ...options, generatorComment: false });
-    return { ok: true, diagnostics: result.warnings, version: VERSION };
-  } catch (error) {
-    const err = normalizeError(error);
-    return { ok: false, diagnostics: [err.toDiagnostic(), ...(error.warnings || [])], version: VERSION };
-  }
-}
+const { isDynamicValue } = require("./validate");
+const { VERSION } = require("./version");
+const { VOID_TAGS, URL_ATTRIBUTES, KEY_FILTERS } = require("./language");
 
 function generateDocument(doc, context, options) {
   const css = generateStyles(doc.styles, context.plugins || []); const componentMap = new Map(doc.components.map(x => [x.name, x]));
@@ -314,6 +292,61 @@ function compileText(text) {
   return output;
 }
 
+function escapeHtml(value) { return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"); }
+function escapeAttribute(value) { return escapeHtml(value).replaceAll('"', "&quot;").replaceAll("'", "&#39;"); }
+function escapeTemplate(value) { return String(value).replaceAll("\\", "\\\\").replaceAll("`", "\\`").replaceAll("${", "\\${"); }
+function indentText(value, spaces) { const prefix = " ".repeat(spaces); return value.split("\n").map(line => prefix + line).join("\n"); }
+
+// Link to the code's entry in docs/diagnostics.md, or null for a string that isn't a LYNX code.
+
+module.exports = { generateDocument };
+  },
+  "./index": function (module, exports, require) {
+"use strict";
+// The LYNX compiler entry point. scripts/build-compiler.js bundles this file and
+// the stage modules it requires into compiler/lynx.js; edit these sources, not
+// the bundle. Stages run in this order (see compileDetailed):
+//   1. tokenize (./tokenize)  2. parse (./parse)  3. load plugins  4. plugin aliases and
+//   transforms (./plugins)  5. semantic checks (./validate)  6. generate CSS, HTML and the runtime (./generate).
+const { LynxError, normalizeError, errorAt } = require("./diagnostics");
+const { tokenize } = require("./tokenize");
+const { parseDocument } = require("./parse");
+const { registerPlugin, unregisterPlugin, listPlugins, loadPlugins, applyPlugins } = require("./plugins");
+const { validateDocument } = require("./validate");
+const { generateDocument } = require("./generate");
+const { VERSION } = require("./version");
+const { ALIASES, KEY_FILTERS, KNOWN_MODIFIERS, TOP_LEVEL, BIND_MODIFIERS, ACTION_WORDS, KNOWN_ELEMENTS } = require("./language");
+
+const DIAGNOSTICS_URL = "https://github.com/TheCodingKnyghtX/LYNX/blob/main/docs/diagnostics.md";
+function compile(source, options = {}) { return compileDetailed(source, options).html; }
+
+function compileDetailed(source, options = {}) {
+  if (typeof source !== "string") throw new LynxError("Source must be text.", { code: "LNX001", hint: "Pass a UTF-8 string to LYNX.compile()." });
+  const context = { source, rawLines: source.replace(/\r\n?/g, "\n").split("\n"), warnings: [] };
+  try {
+    const lines = tokenize(source, context);
+    if (!lines.length) throw errorAt(context, "LNX002", "The LYNX file is empty.", 1, 1, "Add a view: block with at least one element.");
+    const doc = parseDocument(lines, context);
+    context.plugins = loadPlugins(doc, context, options.plugins);
+    applyPlugins(doc, context, VERSION);
+    validateDocument(doc, context);
+    const html = generateDocument(doc, context, options);
+    return { html, warnings: context.warnings, plugins:context.plugins.map(x=>({name:x.name,version:x.version})), ast: options.includeAst ? doc : undefined, version: VERSION };
+  } catch (error) {
+    const normalized = normalizeError(error); normalized.warnings = context.warnings.slice(); throw normalized;
+  }
+}
+
+function validate(source, options = {}) {
+  try {
+    const result = compileDetailed(source, { ...options, generatorComment: false });
+    return { ok: true, diagnostics: result.warnings, version: VERSION };
+  } catch (error) {
+    const err = normalizeError(error);
+    return { ok: false, diagnostics: [err.toDiagnostic(), ...(error.warnings || [])], version: VERSION };
+  }
+}
+
 function format(source, indentSize = 2) {
   const raw = String(source).replace(/\r\n?/g, "\n").split("\n"); const stack = [0]; const out = [];
   for (const line of raw) {
@@ -325,12 +358,6 @@ function format(source, indentSize = 2) {
   while (out.length && !out[out.length - 1]) out.pop(); return out.join("\n") + "\n";
 }
 
-function escapeHtml(value) { return String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"); }
-function escapeAttribute(value) { return escapeHtml(value).replaceAll('"', "&quot;").replaceAll("'", "&#39;"); }
-function escapeTemplate(value) { return String(value).replaceAll("\\", "\\\\").replaceAll("`", "\\`").replaceAll("${", "\\${"); }
-function indentText(value, spaces) { const prefix = " ".repeat(spaces); return value.split("\n").map(line => prefix + line).join("\n"); }
-
-// Link to the code's entry in docs/diagnostics.md, or null for a string that isn't a LYNX code.
 function diagnosticUrl(code) {
   return /^LNXW?\d{2,3}$/.test(String(code)) ? `${DIAGNOSTICS_URL}#${String(code).toLowerCase()}` : null;
 }
@@ -1006,6 +1033,13 @@ function validateStatementBlock(code, context, line, label, params, actions = []
 }
 
 module.exports = { validateDocument, isDynamicValue };
+  },
+  "./version": function (module, exports, require) {
+"use strict";
+// The LYNX version this compiler implements. Bump it here (and in package.json) for a release.
+const VERSION = "0.3.2";
+
+module.exports = { VERSION };
   }
   };
   const cache = Object.create(null);
