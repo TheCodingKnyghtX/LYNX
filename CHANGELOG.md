@@ -4,6 +4,7 @@
 
 ### Studio
 
+- A **Start here** button in the top bar opens the "First 15 Minutes" walkthrough in Docs. On a phone it sits right after Run, so it shows without scrolling, and it switches to the Output view for you. It is highlighted until you've opened it once.
 - Tabs: Studio keeps several `.lynx` files open at once, one per tab, with new, rename, close and a dot for unsaved changes (#18 step 2). **Open** can pick several files, **Save all** downloads each changed file, and **ZIP** downloads every open file together. The preview shows the current tab; each file is still its own page. Open tabs are kept in IndexedDB (or local storage where IndexedDB isn't available) and come back after a reload. The 0.3 single-file recovery copy becomes the first tab the first time, and is left in place. Choosing an example or **New** now opens a tab instead of replacing the editor, so they no longer ask before replacing your code.
 - Autocomplete lists common HTML elements first. SVG drawing parts, MathML, outdated tags and page-level tags such as `head` move to the end of the suggestions, and are labelled "SVG" or "MathML". Inside an `svg:` block (but not its `foreignobject:`), SVG parts are suggested first. A tag you've typed in full stays at the top, and tags that start with what you typed stay ahead of looser matches.
 

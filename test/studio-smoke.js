@@ -65,6 +65,11 @@ assert(/out of date|changed/.test(els.compileStatus.textContent)); els.autoRun.c
 assert(storage.has('lynx-studio-workspace-v1'),'Studio should keep the open files in its workspace key');
 // Phone layout: the Code/Output switch shows one pane at a time, tabs open Output, and jumping to a line returns to Code.
 els.showOutput.fire('click'); assert(appEl.classList.contains('show-output')); assert.strictEqual(els.showOutput['aria-pressed'],'true');
+// Start here opens the first-15-minutes guide in Docs (and the Output view on a phone), then stops being highlighted, also after a reload.
+assert(els.startHere.className.includes('new'),'Start here is highlighted before first use');
+els.startHere.fire('click'); assert(appEl.classList.contains('show-output')); assert(tabs[4].classList.contains('active')); assert.strictEqual(els.docsSelect.value,'start'); assert(els.docsContent.innerHTML.includes('Your first 15 minutes'));
+assert(!els.startHere.className.includes('new')); assert.strictEqual(storage.get('lynx-studio-start-seen-v1'),'1');
+assert(!bootStudio({storage:new Map([['lynx-studio-start-seen-v1','1']])}).els.startHere.className.includes('new'),'Start here stays plain after it was opened once');
 els.showCode.fire('click'); assert(!appEl.classList.contains('show-output')); assert.strictEqual(els.showCode['aria-pressed'],'true');
 tabs[4].fire('click'); assert(appEl.classList.contains('show-output'),'opening an output tab should show the Output view');
 els.source.value='page "Jump"\nview:\n  title: "{'; els.run.fire('click'); const diagButton=els.diagnosticsPanel.children[0]; assert(diagButton,'a broken source should list a diagnostic'); els.showOutput.fire('click'); diagButton.fire('click'); assert(!appEl.classList.contains('show-output'),'jumping to a diagnostic should show the Code view');
