@@ -21,7 +21,7 @@ const blobs=new Map();let blobId=0;class BlobMock{constructor(parts,opts){this.p
 const URLMock={createObjectURL(blob){const u='blob:test-'+(++blobId);blobs.set(u,blob);return u;},revokeObjectURL(u){blobs.delete(u);}};
 const winListeners={};const windowMock={addEventListener(n,f){(winListeners[n]??=[]).push(f);},open(){return {};}};
 let timerId=0;const timers=new Map();function fakeSetTimeout(fn,ms){const id=++timerId;timers.set(id,{fn,ms});return id;}function fakeClearTimeout(id){timers.delete(id);}
-const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
 const context={document,window:windowMock,localStorage,URL:URLMock,Blob:BlobMock,console,confirm:message=>{confirms.push(message);return confirmAnswer(message);},prompt:(message,value)=>{prompts.push(message);return promptAnswer(message,value);},TextEncoder,Date,JSON,setTimeout:fakeSetTimeout,clearTimeout:fakeClearTimeout,queueMicrotask:fn=>fn()};
 if(indexedDB)context.indexedDB=indexedDB;context.globalThis=context;vm.createContext(context);
 const studio=fs.readFileSync(require('path').join(__dirname,'../playground.html'),'utf8');

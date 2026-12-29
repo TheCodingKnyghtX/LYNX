@@ -1826,7 +1826,11 @@ module.exports = { tokenize, MAX_DEPTH };
   }
   // ---- Workspace storage ----
   function workspaceSnapshot() { return { version:1, savedAt:Date.now(), active:Math.max(0,files.findIndex(f=>f.id===activeId)), files:files.map(f=>({ name:f.name, source:f.source, dirty:f.dirty, selectionStart:f.selectionStart, selectionEnd:f.selectionEnd, scrollTop:f.scrollTop })) }; }
-  const localWorkspace = { kind:"localStorage", read() { const raw=safeStorageGet(WORKSPACE_KEY); if(!raw) return null; try { return JSON.parse(raw); } catch(_) { return null; } }, write(value) { return safeStorageSet(WORKSPACE_KEY,JSON.stringify(value)); } };
+  // localReason says why tabs are in localStorage while IndexedDB exists: "write-failed" (a copy that moved on from the IndexedDB one)
+  // or "read-failed" (Studio couldn't read IndexedDB, so this copy started without it and must be merged with it, not replace it).
+  let localReason=null, clearLocalCopy=false, holdShape=null, holdNext=false;
+  function workspaceShape() { return JSON.stringify(files.map(f=>[f.name,f.source])); }
+  const localWorkspace = { kind:"localStorage", read() { const raw=safeStorageGet(WORKSPACE_KEY); if(!raw) return null; try { return JSON.parse(raw); } catch(_) { return null; } }, write(value) { if(localReason) value.fallback=localReason; return safeStorageSet(WORKSPACE_KEY,JSON.stringify(value)); }, clear() { try { localStorage.removeItem(WORKSPACE_KEY); } catch(_) {} } };
   function idbRequest(request) { return new Promise((resolve,reject)=>{ request.onsuccess=()=>resolve(request.result); request.onerror=()=>reject(request.error||new Error("IndexedDB request failed")); }); }
   function openIndexedWorkspace(factory) {
     return new Promise((resolve,reject)=>{ const request=factory.open(WORKSPACE_DB,1); request.onupgradeneeded=()=>{ if(!request.result.objectStoreNames.contains(WORKSPACE_STORE)) request.result.createObjectStore(WORKSPACE_STORE); }; request.onblocked=()=>reject(new Error("IndexedDB is blocked by another Studio window")); request.onsuccess=()=>resolve(request.result); request.onerror=()=>reject(request.error||new Error("IndexedDB is unavailable")); })
@@ -1837,16 +1841,19 @@ module.exports = { tokenize, MAX_DEPTH };
   // The status bar keeps saying so (the Runtime panel is cleared on every run), so the warning isn't missed.
   function warnStorage(detail) { if(storageWarned) return; storageWarned=true; const note=$("storageStatus"); if(note){ note.hidden=false; note.textContent="Tabs aren't being kept in this browser. Save your files."; note.title="Studio couldn't keep your open files in this browser's storage"+(detail?` (${detail})`:"")+". Use Save all or ZIP to keep them."; } toast("Studio couldn't keep your tabs in this browser. Save your files to keep them."); }
   // Writes never overlap: while one is in flight, the next waits and then writes the newest snapshot.
-  function fallBackToLocal(error) { workspaceStore=localWorkspace; if(!localWorkspace.write(workspaceSnapshot())) warnStorage(error&&error.message); }
+  function fallBackToLocal(error) { workspaceStore=localWorkspace; localReason=localReason||"write-failed"; clearLocalCopy=false; if(!localWorkspace.write(workspaceSnapshot())) warnStorage(error&&error.message); }
   // now=true is for leaving the page: the newest snapshot goes in at once, without waiting for an earlier write to finish.
   // IndexedDB commits readwrite transactions on one store in the order they were made, so this one still lands last.
   function persistWorkspace({now=false}={}) {
     if(!workspaceReady||!workspaceStore) return;
+    // Started without the saved tabs: write nothing until the person changes something, so an untouched stand-in never outlives them.
+    if(holdShape!==null){ if(workspaceShape()===holdShape) return; holdShape=null; }
     if(workspaceStore.kind==="localStorage"){ if(!localWorkspace.write(workspaceSnapshot())) warnStorage(); return; }
     if(writing&&now){ writeAgain=false; try { Promise.resolve(workspaceStore.write(workspaceSnapshot())).catch(fallBackToLocal); } catch(error) { fallBackToLocal(error); } return; }
     if(writing){ writeAgain=true; return; } writing=true;
     let pending; try { pending=Promise.resolve(workspaceStore.write(workspaceSnapshot())); } catch(error) { pending=Promise.reject(error); }
-    pending.catch(fallBackToLocal)
+    // Once IndexedDB holds the reconciled tabs, the localStorage copy has done its job.
+    pending.then(()=>{ if(clearLocalCopy&&workspaceStore.kind==="indexeddb"){ clearLocalCopy=false; localWorkspace.clear(); } },fallBackToLocal)
       .then(()=>{ writing=false; if(writeAgain){ writeAgain=false; persistWorkspace(); } });
   }
   function restoreWorkspace(data) {
@@ -1864,16 +1871,24 @@ module.exports = { tokenize, MAX_DEPTH };
       else files=[makeFile("component-dashboard.lynx",EXAMPLES["component-dashboard"].source,false)];
       activeId=files[0].id;
     }
+    if(holdNext){ holdNext=false; holdShape=workspaceShape(); }
     workspaceReady=true; markWorkspaceLoaded(); source.readOnly=false; if(document.documentElement&&document.documentElement.dataset) document.documentElement.dataset.workspace=store?store.kind:"waiting";
     switchTo(activeId,{capture:false}); if(message) toast(message);
   }
-  function newerWorkspace(a,b) { const at=x=>x&&Number.isFinite(x.savedAt)?x.savedAt:0, usable=x=>x&&Array.isArray(x.files)&&x.files.length>0; if(!usable(b)) return a||b; if(!usable(a)) return b; return at(b)>at(a)?b:a; }
+  const usableWorkspace=x=>Boolean(x&&Array.isArray(x.files)&&x.files.length>0);
+  // Combine the IndexedDB copy with a localStorage copy. A copy made because IndexedDB couldn't be read is merged (its tabs first),
+  // so neither set is lost; otherwise the one saved last wins.
+  function reconcileWorkspaces(idb,local) {
+    if(!usableWorkspace(local)) return idb; clearLocalCopy=true; if(!usableWorkspace(idb)) return local;
+    if(local.fallback==="read-failed"){ const seen=new Set(local.files.map(f=>f&&String(f.name).toLowerCase()+"\u0000"+f.source)); return { ...local, files:[...local.files, ...idb.files.filter(f=>f&&!seen.has(String(f.name).toLowerCase()+"\u0000"+f.source))] }; }
+    const at=x=>Number.isFinite(x.savedAt)?x.savedAt:0; return at(local)>at(idb)?local:idb;
+  }
   function loadWorkspace() {
     let factory=null; try { factory=typeof indexedDB!=="undefined"?indexedDB:null; } catch(_) { factory=null; }
     if(!factory){ startWorkspace(localWorkspace,localWorkspace.read()); return; }
     // Keep the editor read-only until the saved tabs are back, so nothing typed in the meantime is lost.
     source.readOnly=true; let settled=false, waiting=false, startShape="";
-    const shape=()=>JSON.stringify(files.map(f=>[f.name,f.source]));
+    const shape=workspaceShape;
     const finish=(store,data)=>{ if(settled) return; settled=true; clearTimeout(fallback);
       if(!waiting){ startWorkspace(store,data); return; }
       // The saved tabs arrived after Studio had started without them. Nothing was saved in the meantime.
@@ -1888,7 +1903,9 @@ module.exports = { tokenize, MAX_DEPTH };
     const fallback=setTimeout(()=>{ waiting=true; startWorkspace(null,localWorkspace.read()); startShape=shape(); const note=$("storageStatus"); if(note){ note.hidden=false; note.textContent="Still loading your saved tabs. Changes aren't kept yet."; } },4000);
     let opening; try { opening=openIndexedWorkspace(factory); } catch(error) { opening=Promise.reject(error); }
     // If an IndexedDB write once failed, the newer copy is in localStorage: start from whichever was saved last.
-    opening.then(store=>store.read().then(data=>finish(store,newerWorkspace(data,localWorkspace.read())))).catch(()=>finish(localWorkspace,localWorkspace.read()));
+    opening.then(store=>store.read().then(data=>finish(store,reconcileWorkspaces(data,localWorkspace.read()))))
+      .catch(()=>{ // IndexedDB couldn't be read this time. Its tabs may still be there, so this session's copy is kept apart and merged later.
+        localReason="read-failed"; const local=localWorkspace.read(); holdNext=!usableWorkspace(local); finish(localWorkspace,usableWorkspace(local)?local:null); });
   }
 
   // ---- Autocomplete (LYNXAssist from compiler/lynx-assist.js) ----

@@ -45,7 +45,7 @@ function slowIndexedDB(saved) {
     transaction() { const tx = { objectStore: () => ({
       get() { const r = {}; setImmediate(() => { r.result = db.value; r.onsuccess && r.onsuccess(); }); return r; },
       put(value) { db.value = JSON.parse(JSON.stringify(value)); setImmediate(() => tx.oncomplete && tx.oncomplete()); } }) }; return tx; } };
-  let request; return { db, open() { request = {}; return request; }, answer() { request.result = db; request.onsuccess(); } };
+  let request; return { db, open() { request = {}; return request; }, answer() { request.result = db; request.onsuccess(); }, fail() { request.error = new Error("simulated read failure"); request.onerror(); } };
 }
 
 (async () => {
@@ -275,6 +275,23 @@ function slowIndexedDB(saved) {
   booting.els.fileInput.fire("change"); for (let i = 0; i < 5; i++) await tick();
   early.answer(); for (let i = 0; i < 20; i++) await tick();
   assert.deepStrictEqual(names(booting), ["kept.lynx •", "important.lynx"], "a file opened during loading is added once the saved tabs are back");
+
+  // IndexedDB can't be read once: the untouched stand-in isn't saved, so the next healthy start still has the saved tabs.
+  const shared = new Map(); let flaky = slowIndexedDB(storedTabs);
+  let first = bootStudio({ storage: shared, indexedDB: flaky }); flaky.fail(); for (let i = 0; i < 10; i++) await tick();
+  assert.deepStrictEqual(names(first), ["component-dashboard.lynx"]);
+  assert.strictEqual(shared.get("lynx-studio-workspace-v1"), undefined, "an untouched stand-in isn't saved after a failed read");
+  let healthy = slowIndexedDB(flaky.db.value); let second = bootStudio({ storage: shared, indexedDB: healthy }); healthy.answer(); for (let i = 0; i < 10; i++) await tick();
+  assert.deepStrictEqual(names(second), ["kept.lynx •"], "the saved tabs survive a failed read");
+  // If the person worked during the failed read, both their tabs and the saved ones are kept, and the localStorage copy is cleared once merged.
+  flaky = slowIndexedDB(storedTabs); first = bootStudio({ storage: shared, indexedDB: flaky }); flaky.fail(); for (let i = 0; i < 10; i++) await tick();
+  type(first, 'page "Offline"\nview:\n  title: "Typed during a failed read"\n');
+  assert.strictEqual(JSON.parse(shared.get("lynx-studio-workspace-v1")).fallback, "read-failed");
+  healthy = slowIndexedDB(flaky.db.value); second = bootStudio({ storage: shared, indexedDB: healthy }); healthy.answer(); for (let i = 0; i < 20; i++) await tick();
+  assert.deepStrictEqual(names(second), ["component-dashboard.lynx •", "kept.lynx •"], "both sets of tabs are kept");
+  assert(second.els.source.value.includes("Typed during a failed read"));
+  assert.deepStrictEqual(healthy.db.value.files.map(f => f.name), ["component-dashboard.lynx", "kept.lynx"], "the merge is saved to IndexedDB");
+  assert.strictEqual(shared.get("lynx-studio-workspace-v1"), undefined, "the localStorage copy is cleared after the merge is saved");
 
   console.log("LYNX Studio workspace tests passed: tabs, new, rename, close, examples, open several files, save, Save all with a failure, ZIP, reload, 0.3.x migration, damaged storage.");
 })().catch(error => { console.error(error); process.exit(1); });
