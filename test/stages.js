@@ -11,6 +11,7 @@ const { splitInterpolation } = require("../compiler/src/interpolation");
 const { compileActions } = require("../compiler/src/actions");
 const { generateDocument } = require("../compiler/src/generate");
 const { VERSION } = require("../compiler/src/version");
+const { buildRuntime } = require("../compiler/src/runtime");
 const LYNX = require("../compiler/lynx.js");
 
 let passed = 0;
@@ -222,6 +223,15 @@ test("generateDocument escapes </script and </style inside the page", () => {
   const ctx = check('page "x"\nstate s = "</script>"\nview:\n  text: "{s}"');
   const out = generateDocument(ctx.doc, ctx, {});
   assert.strictEqual(out.split("</script>").length - 1, 1);
+});
+
+test("buildRuntime fills its parts into one valid script", () => {
+  const parts = { states: "let n = (0);", namedActions: "function add() { n += 1; }", computedDeclarations: "let d;", computed: "d = (n * 2);", bodyTemplate: "<p>${__esc(d)}</p>", ready: "add();", hasReady: true, pluginRuntime: "" };
+  const runtime = buildRuntime(parts);
+  assert.doesNotThrow(() => new Function(runtime));
+  for (const key of ["states", "namedActions", "computed", "ready"]) assert.ok(runtime.includes(parts[key]), key);
+  assert.ok(runtime.includes("add(); __queueRender();"));
+  assert.ok(!buildRuntime({ ...parts, hasReady: false }).includes("add(); __queueRender();"));
 });
 
 console.log(`Stage contract tests passed: ${passed}`);
