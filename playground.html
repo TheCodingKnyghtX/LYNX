@@ -1702,14 +1702,14 @@ module.exports = { tokenize, MAX_DEPTH };
   function download(name, content, type) { const blob=new Blob(Array.isArray(content)?content:[content],{type}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
   function insertText(text) { const start=source.selectionStart,end=source.selectionEnd; source.setRangeText(text,start,end,"end"); source.focus(); updateEditorChrome(); scheduleRun(); }
   // An example opens in its own tab, or in its tab again if it's already open.
-  function loadExample(key) { if (!EXAMPLES[key]) return; captureEditor(); const existing=findFile(key+".lynx");
+  function loadExample(key) { if (!EXAMPLES[key]||workspaceBusy()) return; captureEditor(); const existing=findFile(key+".lynx");
     if(existing){ if(existing.source!==EXAMPLES[key].source){ if(existing.dirty&&existing.source.trim()&&!confirm(`${existing.name} is already open with changes. Replace them with the original example?`)){ switchTo(existing.id,{capture:false}); return; } existing.source=EXAMPLES[key].source; existing.dirty=false; existing.selectionStart=existing.selectionEnd=existing.scrollTop=0; } switchTo(existing.id,{capture:false}); }
     else if(!openTab(makeFile(key+".lynx",EXAMPLES[key].source,false))) return;
     toast(`Loaded ${EXAMPLES[key].name}`); }
   function ensureCompiled() { return compiledSource===source.value && latestHtml ? true : run({manual:true}); }
   const exampleSelect=$("exampleSelect"); exampleSelect.innerHTML='<option value="">Load example…</option>'+Object.entries(EXAMPLES).map(([key,x])=>`<option value="${key}">${escapeHtml(x.name)}</option>`).join("");
   exampleSelect.addEventListener("change",()=>{ if(exampleSelect.value) loadExample(exampleSelect.value); exampleSelect.value=""; });
-  $("snippetSelect").addEventListener("change",event=>{ if(event.target.value) insertText(snippets[event.target.value]); event.target.value=""; });
+  $("snippetSelect").addEventListener("change",event=>{ if(event.target.value&&!workspaceBusy()) insertText(snippets[event.target.value]); event.target.value=""; });
   $("run").addEventListener("click",()=>{ run({manual:true}); if(phoneLayout.matches) showView("output"); });
   $("showCode").addEventListener("click",()=>showView("code"));
   $("showOutput").addEventListener("click",()=>showView("output"));
@@ -1717,7 +1717,7 @@ module.exports = { tokenize, MAX_DEPTH };
   $("focusPreview").addEventListener("click",()=>{ activateTab("preview"); try { preview.contentWindow.focus(); $("previewStatus").textContent="Preview focused — press a key"; $("previewStatus").className="status-good"; } catch(error) { addRuntime("warn","Studio could not focus the preview.",error.message); } });
   $("openPreview").addEventListener("click",()=>{ if(!ensureCompiled())return; const url=URL.createObjectURL(new Blob([latestHtml],{type:"text/html;charset=utf-8"})); const a=document.createElement("a"); a.href=url; a.target="_blank"; a.rel="noopener noreferrer"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000); });
   $("clearRuntime").addEventListener("click",clearRuntime);
-  $("format").addEventListener("click",()=>{ try { source.value=LYNX.format(source.value); updateEditorChrome(); scheduleRun(); toast("Source formatted"); } catch(error) { showDiagnostics([diagnosticFromError(error)]); activateTab("diagnostics"); } });
+  $("format").addEventListener("click",()=>{ if(workspaceBusy()) return; try { source.value=LYNX.format(source.value); updateEditorChrome(); scheduleRun(); toast("Source formatted"); } catch(error) { showDiagnostics([diagnosticFromError(error)]); activateTab("diagnostics"); } });
   const newFile=()=>{ if(openTab(makeFile("untitled.lynx",NEW_FILE_SOURCE,false))) source.focus(); };
   $("newFile").addEventListener("click",newFile); $("newTab").addEventListener("click",newFile);
   $("fileName").addEventListener("click",()=>renameFile());
@@ -1728,7 +1728,7 @@ module.exports = { tokenize, MAX_DEPTH };
   // All files are read first and then applied in one step, so nothing done while they load (typing, New, switching tabs) can overwrite them.
   $("fileInput").addEventListener("change",async event=>{ const picked=Array.from(event.target.files||[]); event.target.value=""; if(!picked.length) return; const read=[], failed=[];
     for(const file of picked){ try { read.push({name:file.name,text:await file.text()}); } catch(error) { failed.push(file.name); addRuntime("error",`Could not read ${file.name}`,error&&error.message); } }
-    captureEditor(); let lastId=null, opened=0;
+    await workspaceLoaded; captureEditor(); let lastId=null, opened=0;
     for(const {name,text} of read){ const existing=findFile(name);
       if(existing){ if(existing.source!==text&&existing.dirty&&existing.source.trim()&&!confirm(`${existing.name} is already open with changes. Replace them with the file you opened?`)) continue; existing.source=text; existing.dirty=false; existing.selectionStart=existing.selectionEnd=existing.scrollTop=0; lastId=existing.id; }
       else { if(files.length>=MAX_FILES){ failed.push(name); continue; } const f=makeFile(name,text,false); files.push(f); lastId=f.id; }
@@ -1747,6 +1747,9 @@ module.exports = { tokenize, MAX_DEPTH };
   const WORKSPACE_KEY = "lynx-studio-workspace-v1", WORKSPACE_DB = "lynx-studio", WORKSPACE_STORE = "workspace", MAX_FILES = 200, RESTORE_LIMIT = 2*MAX_FILES;
   const NEW_FILE_SOURCE = 'page "New LYNX App"\n\nstate message = "Hello"\n\nstyles:\n  body:\n    font-family: system-ui, sans-serif\n    padding: 2rem\n\nview:\n  main:\n    title: "{message}"\n';
   let files = [], activeId = null, fileSeq = 0, workspaceStore = null, workspaceReady = false, storageWarned = false, writing = false, writeAgain = false;
+  // Until the saved tabs are back (or Studio stops waiting for them), nothing may add or change tabs, or the restore would wipe it.
+  let markWorkspaceLoaded; const workspaceLoaded=new Promise(resolve=>{ markWorkspaceLoaded=resolve; });
+  function workspaceBusy() { if(workspaceReady) return false; toast("Studio is still loading your saved tabs. Try again in a moment."); return true; }
   function activeFile() { return files.find(f=>f.id===activeId) || null; }
   function currentName() { const f=activeFile(); return f ? f.name : "untitled.lynx"; }
   // A plain file name: no folders, no characters that downloads or ZIP tools reject, always ending in .lynx.
@@ -1777,8 +1780,9 @@ module.exports = { tokenize, MAX_DEPTH };
     source.value=f.source; const end=f.source.length; source.setSelectionRange(Math.min(f.selectionStart,end),Math.min(f.selectionEnd,end)); source.scrollTop=f.scrollTop||0;
     updateEditorChrome(); refreshFiles(); run({manual:false});
   }
-  function openTab(file) { if(files.length>=MAX_FILES){ toast(`Studio keeps at most ${MAX_FILES} tabs. Close one to open another.`); return false; } captureEditor(); files.push(file); switchTo(file.id,{capture:false}); return true; }
+  function openTab(file) { if(workspaceBusy()) return false; if(files.length>=MAX_FILES){ toast(`Studio keeps at most ${MAX_FILES} tabs. Close one to open another.`); return false; } captureEditor(); files.push(file); switchTo(file.id,{capture:false}); return true; }
   function closeFile(id) {
+    if(workspaceBusy()) return;
     captureEditor(); const index=files.findIndex(f=>f.id===id); if(index<0) return; const f=files[index];
     if(f.dirty&&f.source.trim()&&!confirm(`Close ${f.name}? Its changes haven't been saved to a file.`)) return;
     files.splice(index,1);
@@ -1788,6 +1792,7 @@ module.exports = { tokenize, MAX_DEPTH };
     toast(`Closed ${f.name}`);
   }
   function renameFile(id=activeId) {
+    if(workspaceBusy()) return;
     const f=files.find(x=>x.id===id); if(!f) return; const answer=prompt("Rename this file",f.name); if(answer===null||answer===undefined) return;
     const asked=cleanFileName(answer), name=uniqueFileName(answer,f.id); if(name===f.name) return;
     captureEditor(); f.name=name; f.dirty=true; refreshFiles();
@@ -1859,7 +1864,7 @@ module.exports = { tokenize, MAX_DEPTH };
       else files=[makeFile("component-dashboard.lynx",EXAMPLES["component-dashboard"].source,false)];
       activeId=files[0].id;
     }
-    workspaceReady=true; source.readOnly=false; if(document.documentElement&&document.documentElement.dataset) document.documentElement.dataset.workspace=store?store.kind:"waiting";
+    workspaceReady=true; markWorkspaceLoaded(); source.readOnly=false; if(document.documentElement&&document.documentElement.dataset) document.documentElement.dataset.workspace=store?store.kind:"waiting";
     switchTo(activeId,{capture:false}); if(message) toast(message);
   }
   function newerWorkspace(a,b) { const at=x=>x&&Number.isFinite(x.savedAt)?x.savedAt:0, usable=x=>x&&Array.isArray(x.files)&&x.files.length>0; if(!usable(b)) return a||b; if(!usable(a)) return b; return at(b)>at(a)?b:a; }

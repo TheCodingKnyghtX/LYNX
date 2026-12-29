@@ -267,5 +267,14 @@ function slowIndexedDB(saved) {
   leaving.document.visibilityState = "hidden"; for (const fn of leaving.document.listeners.visibilitychange || []) fn({});
   assert(inFlight.db.value.files[0].source.includes("hidden edit 2"), "hiding Studio saves the newest snapshot too");
 
+  // Tabs opened while the saved ones are still loading aren't wiped when they arrive.
+  const early = slowIndexedDB(storedTabs); const booting = bootStudio({ indexedDB: early });
+  booting.els.newTab.fire("click");
+  assert(/still loading/.test(booting.els.toast.textContent), "New waits for the saved tabs");
+  booting.els.fileInput.files = [{ name: "important.lynx", text: async () => 'page "Important"\nview:\n  title: "Important"\n' }];
+  booting.els.fileInput.fire("change"); for (let i = 0; i < 5; i++) await tick();
+  early.answer(); for (let i = 0; i < 20; i++) await tick();
+  assert.deepStrictEqual(names(booting), ["kept.lynx •", "important.lynx"], "a file opened during loading is added once the saved tabs are back");
+
   console.log("LYNX Studio workspace tests passed: tabs, new, rename, close, examples, open several files, save, Save all with a failure, ZIP, reload, 0.3.x migration, damaged storage.");
 })().catch(error => { console.error(error); process.exit(1); });
