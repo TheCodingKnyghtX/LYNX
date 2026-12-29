@@ -34,9 +34,22 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
 .subbar label { display:flex; align-items:center; gap:.35rem; }
 .workspace { display:grid; grid-template-columns:minmax(330px, 1fr) minmax(360px, 1.15fr); min-height:0; }
 .pane { min-width:0; min-height:0; background:var(--panel); }
-.editor-pane { display:grid; grid-template-rows:auto 1fr; border-right:1px solid var(--line); }
+.editor-pane { display:grid; grid-template-rows:auto 1fr; grid-template-columns:minmax(0,1fr); min-width:0; border-right:1px solid var(--line); }
+.editor-pane > .pane-head { min-width:0; }
 .pane-head, .tabs { display:flex; align-items:center; min-height:39px; border-bottom:1px solid var(--line); background:#101624; }
 .pane-title { padding:0 .8rem; color:#cbd5e7; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; }
+/* File tabs: one per open .lynx file. The dot after a name means changes that haven't been saved to a file yet. */
+.file-tabs { display:flex; align-items:stretch; align-self:stretch; flex:0 1 auto; min-width:0; overflow-x:auto; scrollbar-width:thin; }
+.file-tab { display:flex; align-items:center; flex:0 0 auto; max-width:15rem; border-right:1px solid var(--line); color:var(--muted); }
+.file-tab.active { color:var(--text); background:#171f31; box-shadow:inset 0 -2px var(--brand2); }
+.file-tab button { border:0; border-radius:0; background:transparent; color:inherit; }
+.file-tab-name { min-width:0; overflow:hidden; padding:.45rem .25rem .45rem .75rem; text-overflow:ellipsis; white-space:nowrap; }
+.file-tab-close { padding:.2rem .5rem; margin-right:.2rem; border-radius:.35rem !important; line-height:1; }
+.file-tab-close:hover { background:#26304a; }
+.head-button { flex:0 0 auto; margin-right:.4rem; padding:.25rem .55rem; font-size:12px; }
+.new-tab { flex:0 0 auto; align-self:stretch; padding:.3rem .75rem; border:0; border-radius:0; background:transparent; color:var(--muted); font-size:17px; line-height:1; }
+.file-name { padding:.2rem .5rem; border-color:transparent; background:transparent; color:var(--muted); white-space:nowrap; }
+.file-name:hover { color:var(--text); }
 .tabs button { align-self:stretch; border:0; border-right:1px solid transparent; border-radius:0; padding:0 .9rem; color:var(--muted); background:transparent; }
 .tabs button.active { color:white; background:#171f31; box-shadow:inset 0 -2px var(--brand2); }
 .editor-wrap { position:relative; display:grid; grid-template-columns:auto 1fr; min-height:0; overflow:hidden; background:#0b101b; }
@@ -108,7 +121,7 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
   .topbar .brand { order:0; margin-right:0; } .topbar .view-switch { order:1; } .topbar #run { order:2; } .topbar > :not(.brand):not(.view-switch):not(#run) { order:3; }
   .topbar .spacer { display:none; }
   #run kbd { display:none; }
-  .size-group, #focusPreview, .subbar > span:first-of-type { display:none; }
+  .size-group, #focusPreview, .subbar > span:first-of-type, #sourceStats { display:none; }
   #previewStatus { max-width:9rem; overflow:hidden; text-overflow:ellipsis; }
   .workspace { grid-template-columns:1fr; grid-template-rows:1fr; }
   .editor-pane { border-right:0; }
@@ -175,10 +188,10 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
     <div class="brand"><span class="logo">L</span><span>LYNX Studio</span><span class="version">__LYNX_VERSION__</span></div>
     <div class="view-switch" role="group" aria-label="Show code or output"><button id="showCode" type="button" aria-pressed="true">Code</button><button id="showOutput" type="button" aria-pressed="false">Output</button></div>
     <div class="toolbar-group">
-      <button id="newFile" title="New file">New</button>
-      <button id="openFile" title="Open a .lynx file">Open</button>
-      <button id="saveSource" title="Save LYNX source (Ctrl/Cmd+S)">Save .lynx</button>
-      <input id="fileInput" class="sr-only" type="file" accept=".lynx,.txt,text/plain">
+      <button id="newFile" title="New file in a new tab">New</button>
+      <button id="openFile" title="Open one or more .lynx files in tabs">Open</button>
+      <button id="saveSource" title="Save this file (Ctrl/Cmd+S)">Save .lynx</button>
+      <input id="fileInput" class="sr-only" type="file" accept=".lynx,.txt,text/plain" multiple>
     </div>
     <div class="toolbar-group">
       <select id="exampleSelect" aria-label="Load example"></select>
@@ -202,11 +215,11 @@ kbd { padding:.08rem .35rem; border:1px solid #48536a; border-bottom-width:2px; 
     <button id="openPreview" title="Open the compiled page in a new browser tab">Open in tab</button>
     <span id="previewStatus">Waiting</span>
     <span class="spacer"></span>
-    <span id="fileName">untitled.lynx</span>
+    <button id="fileName" class="file-name" type="button" title="Rename this file">untitled.lynx</button>
   </div>
   <main class="workspace">
     <section class="pane editor-pane">
-      <div class="pane-head"><span class="pane-title">LYNX source</span><span class="spacer"></span><span id="sourceStats" style="padding-right:.8rem;color:#718099;font-size:12px"></span></div>
+      <div class="pane-head"><nav id="fileTabs" class="file-tabs" aria-label="Open files"></nav><button id="newTab" class="new-tab" type="button" title="New file" aria-label="New file">+</button><span class="spacer"></span><button id="saveAll" class="head-button" type="button" title="Save every file with unsaved changes">Save all</button><button id="downloadZip" class="head-button" type="button" title="Download every open file in one ZIP" aria-label="Download all files as a ZIP">ZIP</button></div>
       <div class="editor-wrap"><div id="lineNumbers" class="line-numbers" aria-hidden="true">1</div><textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" enterkeyhint="enter" aria-label="LYNX source editor" aria-autocomplete="list" aria-controls="assist"></textarea><div id="assist" class="assist" role="listbox" aria-label="Suggestions" hidden></div></div>
     </section>
     <section class="pane output-pane">
@@ -242,11 +255,11 @@ view:
     prop title: "Hello"
     button: "Click"
       on click.prevent:
-        increment count</pre><h3>Shortcuts</h3><p><kbd>Ctrl/Cmd+Enter</kbd> Run · <kbd>Ctrl/Cmd+S</kbd> Save source · <kbd>Ctrl/Cmd+Shift+F</kbd> Format · <kbd>Tab</kbd> Indent · <kbd>Ctrl+Space</kbd> Suggestions (<kbd>Option+Esc</kbd> on a Mac).</p><h3>Suggestions and fixes</h3><p>Studio suggests code as you type. Use the arrow keys and <kbd>Enter</kbd> or <kbd>Tab</kbd> to insert, <kbd>Esc</kbd> to close. On a phone, tap a suggestion above the keyboard. When an error says "Did you mean…?", the <strong>Fix</strong> button in Diagnostics changes it for you.</p><h3>More</h3><p>For keyboard events, focus an input or use <strong>Focus preview</strong> before testing document/window listeners. Open the <strong>Docs</strong> tab for the embedded overview, language guide, code help guide, plugin guide, specification, migration guide, changelog, and debugging guide for complete syntax, components, events, binding modifiers, compiler API, CLI commands, security guidance, and limitations.</p></div>
+        increment count</pre><h3>Shortcuts</h3><p><kbd>Ctrl/Cmd+Enter</kbd> Run · <kbd>Ctrl/Cmd+S</kbd> Save this file · <kbd>Ctrl/Cmd+Shift+F</kbd> Format · <kbd>Tab</kbd> Indent · <kbd>Ctrl+Space</kbd> Suggestions (<kbd>Option+Esc</kbd> on a Mac).</p><h3>Files and tabs</h3><p>Each open file has a tab. <strong>New</strong> or <strong>+</strong> adds one, <strong>Open</strong> can pick several files at once, and × closes a tab. Double-click a tab, or click the file name above the editor, to rename it. A dot after a name means it has changes you haven't saved to a file yet. Your tabs stay in this browser after a reload. <strong>Save .lynx</strong> downloads this file. Next to the tabs, <strong>Save all</strong> downloads each changed file and <strong>ZIP</strong> downloads every open file in one ZIP. The preview shows the tab you're on; each file is its own page.</p><h3>Suggestions and fixes</h3><p>Studio suggests code as you type. Use the arrow keys and <kbd>Enter</kbd> or <kbd>Tab</kbd> to insert, <kbd>Esc</kbd> to close. On a phone, tap a suggestion above the keyboard. When an error says "Did you mean…?", the <strong>Fix</strong> button in Diagnostics changes it for you.</p><h3>More</h3><p>For keyboard events, focus an input or use <strong>Focus preview</strong> before testing document/window listeners. Open the <strong>Docs</strong> tab for the embedded overview, language guide, code help guide, plugin guide, specification, migration guide, changelog, and debugging guide for complete syntax, components, events, binding modifiers, compiler API, CLI commands, security guidance, and limitations.</p></div>
       </div>
     </section>
   </main>
-  <footer class="statusbar"><span id="compileStatus">Ready</span><span id="cursorStatus">Ln 1, Col 1</span><span id="versionStatus">Compiler __LYNX_VERSION__</span><span class="spacer"></span><span>Offline standalone IDE</span></footer>
+  <footer class="statusbar"><span id="compileStatus">Ready</span><span id="cursorStatus">Ln 1, Col 1</span><span id="sourceStats"></span><span id="versionStatus">Compiler __LYNX_VERSION__</span><span id="storageStatus" class="status-bad" hidden>Tabs aren't being kept in this browser. Save your files.</span><span class="spacer"></span><span>Offline standalone IDE</span></footer>
 </div>
 <div id="toast" class="toast" role="status"></div>
 <script>
@@ -261,8 +274,8 @@ view:
   const $ = id => document.getElementById(id);
   const source = $("source"), lines = $("lineNumbers"), preview = $("preview"), htmlOutput = $("htmlOutput"), diagnosticsPanel = $("diagnosticsPanel"), runtimePanel = $("runtimePanel");
   const STORAGE_KEY = "lynx-studio-source-v1", FILE_NAME_KEY = "lynx-studio-filename-v1", LEGACY_STORAGE_KEYS = ["lynx-studio-v021-source"];
-  let diagnosticsSource = null, latestHtml = "", compiledSource = "", latestDiagnostics = [], currentFileName = "untitled.lynx", runTimer = null;
-  let previewToken = 0, previewUrl = null, previewTimer = null, previewMode = "app", previewHadError = false, runtimeCount = 0, isDirty = false;
+  let diagnosticsSource = null, latestHtml = "", compiledSource = "", latestDiagnostics = [], runTimer = null;
+  let previewToken = 0, previewUrl = null, previewTimer = null, previewMode = "app", previewHadError = false, runtimeCount = 0;
   const docsSelect = $("docsSelect"), docsSearch = $("docsSearch"), docsOutline = $("docsOutline"), docsContent = $("docsContent"), docsResults = $("docsResults");
   let currentDoc = "readme";
   function renderDocument(key,targetId=null) {
@@ -303,8 +316,6 @@ view:
   function safeStorageGet(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
   function safeStorageSet(key,value) { try { localStorage.setItem(key,value); return true; } catch (_) { return false; } }
   function recoveredSource() { const current=safeStorageGet(STORAGE_KEY); if(current!==null)return current; for(const key of LEGACY_STORAGE_KEYS){const value=safeStorageGet(key);if(value!==null){safeStorageSet(STORAGE_KEY,value);return value;}} return null; }
-  function setFilename(name) { currentFileName = name || "untitled.lynx"; if (!/\.lynx$/i.test(currentFileName)) currentFileName += ".lynx"; safeStorageSet(FILE_NAME_KEY,currentFileName); $("fileName").textContent=currentFileName+(isDirty?" •":""); }
-  function setDirty(value) { isDirty=Boolean(value); setFilename(currentFileName); }
   function updateEditorChrome() { const count=source.value.split("\n").length; lines.textContent=Array.from({length:count},(_,i)=>i+1).join("\n"); lines.scrollTop=source.scrollTop; const before=source.value.slice(0,source.selectionStart), row=before.split("\n").length, col=before.length-before.lastIndexOf("\n"); $("cursorStatus").textContent=`Ln ${row}, Col ${col}`; $("sourceStats").textContent=`${count} lines · ${source.value.length} chars`; }
   function diagnosticFromError(error) { return error && error.toDiagnostic ? error.toDiagnostic() : { severity:"error", code:"LNX999", message:error && error.message ? error.message : String(error), line:1, column:1, hint:null }; }
   function showDiagnostics(items) { latestDiagnostics=items; diagnosticsSource=source.value; $("diagCount").textContent=String(items.length); diagnosticsPanel.innerHTML=""; if (!items.length) { diagnosticsPanel.innerHTML='<div class="empty"><div><strong>No compiler diagnostics</strong><br>The source compiled successfully.</div></div>'; return; } items.forEach(item=>{ const button=document.createElement("button"); button.className="diag "+(item.severity==="warning"?"warning":"error"); button.innerHTML=`<strong>${escapeHtml(item.code || "LYNX")}</strong> ${escapeHtml(item.message)}<small>Line ${item.line || 1}, column ${item.column || 1}${item.hint ? " · "+escapeHtml(item.hint) : ""}</small>`; button.addEventListener("click",()=>goTo(item.line||1,item.column||1)); diagnosticsPanel.appendChild(button); const entry=diagnosticEntry(item.code); if(entry){ const help=document.createElement("button"); help.type="button"; help.className="diag-help"; help.textContent="How to fix "+item.code; help.addEventListener("click",()=>openDiagnosticHelp(item.code)); diagnosticsPanel.appendChild(help); } if(item.fix&&item.fix.find&&typeof item.fix.replace==="string"){ const fix=document.createElement("button"); fix.type="button"; fix.className="diag-fix"; fix.textContent=`Fix: change “${item.fix.find}” to “${item.fix.replace}”`; fix.addEventListener("click",()=>applyQuickFix(item.fix)); diagnosticsPanel.appendChild(fix); } }); }
@@ -332,16 +343,20 @@ view:
   function displayPreview(html,mode="app") { const token=++previewToken; previewMode=mode; previewHadError=false; clearTimeout(previewTimer); clearRuntime(); setPreviewState("loading",mode==="compile-error"?"Loading compiler error…":"Loading preview…"); const documentText=bridgeDocument(html,token); const oldUrl=previewUrl; try { previewUrl=URL.createObjectURL(new Blob([documentText],{type:"text/html;charset=utf-8"})); preview.removeAttribute("srcdoc"); preview.src=previewUrl; releasePreviewUrl(oldUrl); } catch(error) { previewUrl=null; preview.srcdoc=documentText; addRuntime("warn","Blob preview was unavailable; Studio used srcdoc instead.",error.message); }
     previewTimer=setTimeout(()=>{ if(token===previewToken) { $("previewOverlay").hidden=true; $("previewStatus").textContent=mode==="compile-error"?"Compilation failed":"Preview loaded; readiness signal unavailable"; $("previewStatus").className=mode==="compile-error"?"status-bad":""; } },3500);
   }
-  function run({manual=true,showPreview=true}={}) { clearTimeout(runTimer); try { const result=LYNX.compileDetailed(source.value); latestHtml=result.html; compiledSource=source.value; htmlOutput.textContent=latestHtml; showDiagnostics(result.warnings); if(showPreview) displayPreview(latestHtml); $("compileStatus").textContent=result.warnings.length ? `Compiled with ${result.warnings.length} warning(s)` : "Compiled successfully"; $("compileStatus").className="status-good"; safeStorageSet(STORAGE_KEY,source.value); return true; } catch(error) { latestHtml=""; compiledSource=""; const diag=diagnosticFromError(error); showDiagnostics([diag]); htmlOutput.textContent=`Compilation failed\n\n${diag.code}: ${diag.message}\nLine ${diag.line||1}, column ${diag.column||1}${diag.hint?`\nHint: ${diag.hint}`:""}`; $("compileStatus").textContent=`${diag.code}: compile failed`; $("compileStatus").className="status-bad"; if(showPreview) displayPreview(errorPreview(diag),"compile-error"); if(manual) activateTab("diagnostics"); return false; } }
-  function scheduleRun() { safeStorageSet(STORAGE_KEY,source.value); setDirty(true); if (!$("autoRun").checked) { $("compileStatus").textContent="Source changed — run to update preview"; $("compileStatus").className=""; setPreviewState("warning","Preview is out of date"); return; } clearTimeout(runTimer); runTimer=setTimeout(()=>run({manual:false}),450); }
+  function run({manual=true,showPreview=true}={}) { clearTimeout(runTimer); captureEditor(); try { const result=LYNX.compileDetailed(source.value); latestHtml=result.html; compiledSource=source.value; htmlOutput.textContent=latestHtml; showDiagnostics(result.warnings); if(showPreview) displayPreview(latestHtml); $("compileStatus").textContent=result.warnings.length ? `Compiled with ${result.warnings.length} warning(s)` : "Compiled successfully"; $("compileStatus").className="status-good"; return true; } catch(error) { latestHtml=""; compiledSource=""; const diag=diagnosticFromError(error); showDiagnostics([diag]); htmlOutput.textContent=`Compilation failed\n\n${diag.code}: ${diag.message}\nLine ${diag.line||1}, column ${diag.column||1}${diag.hint?`\nHint: ${diag.hint}`:""}`; $("compileStatus").textContent=`${diag.code}: compile failed`; $("compileStatus").className="status-bad"; if(showPreview) displayPreview(errorPreview(diag),"compile-error"); if(manual) activateTab("diagnostics"); return false; } }
+  function scheduleRun() { captureEditor(); setDirty(true); persistWorkspace(); if (!$("autoRun").checked) { $("compileStatus").textContent="Source changed — run to update preview"; $("compileStatus").className=""; setPreviewState("warning","Preview is out of date"); return; } clearTimeout(runTimer); runTimer=setTimeout(()=>run({manual:false}),450); }
   function activateTab(name) { showView("output"); document.querySelectorAll(".tab").forEach(el=>el.classList.toggle("active",el.dataset.tab===name)); document.querySelectorAll(".panel").forEach(el=>el.classList.remove("active")); const panel=$(name+"Panel"); if(panel) panel.classList.add("active"); }
-  function download(name, content, type) { const blob=new Blob([content],{type}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
+  function download(name, content, type) { const blob=new Blob(Array.isArray(content)?content:[content],{type}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
   function insertText(text) { const start=source.selectionStart,end=source.selectionEnd; source.setRangeText(text,start,end,"end"); source.focus(); updateEditorChrome(); scheduleRun(); }
-  function loadExample(key) { if (!EXAMPLES[key]) return; if(isDirty && source.value.trim() && !confirm("Load this example and replace the current unsaved editor contents?")) return; source.value=EXAMPLES[key].source; setFilename(key+".lynx"); setDirty(true); updateEditorChrome(); run(); toast(`Loaded ${EXAMPLES[key].name}`); }
+  // An example opens in its own tab, or in its tab again if it's already open.
+  function loadExample(key) { if (!EXAMPLES[key]||workspaceBusy()) return; captureEditor(); const existing=findFile(key+".lynx");
+    if(existing){ if(existing.source!==EXAMPLES[key].source){ if(existing.dirty&&existing.source.trim()&&!confirm(`${existing.name} is already open with changes. Replace them with the original example?`)){ switchTo(existing.id,{capture:false}); return; } existing.source=EXAMPLES[key].source; existing.dirty=false; existing.selectionStart=existing.selectionEnd=existing.scrollTop=0; } switchTo(existing.id,{capture:false}); }
+    else if(!openTab(makeFile(key+".lynx",EXAMPLES[key].source,false))) return;
+    toast(`Loaded ${EXAMPLES[key].name}`); }
   function ensureCompiled() { return compiledSource===source.value && latestHtml ? true : run({manual:true}); }
   const exampleSelect=$("exampleSelect"); exampleSelect.innerHTML='<option value="">Load example…</option>'+Object.entries(EXAMPLES).map(([key,x])=>`<option value="${key}">${escapeHtml(x.name)}</option>`).join("");
   exampleSelect.addEventListener("change",()=>{ if(exampleSelect.value) loadExample(exampleSelect.value); exampleSelect.value=""; });
-  $("snippetSelect").addEventListener("change",event=>{ if(event.target.value) insertText(snippets[event.target.value]); event.target.value=""; });
+  $("snippetSelect").addEventListener("change",event=>{ if(event.target.value&&!workspaceBusy()) insertText(snippets[event.target.value]); event.target.value=""; });
   $("run").addEventListener("click",()=>{ run({manual:true}); if(phoneLayout.matches) showView("output"); });
   $("showCode").addEventListener("click",()=>showView("code"));
   $("showOutput").addEventListener("click",()=>showView("output"));
@@ -349,15 +364,198 @@ view:
   $("focusPreview").addEventListener("click",()=>{ activateTab("preview"); try { preview.contentWindow.focus(); $("previewStatus").textContent="Preview focused — press a key"; $("previewStatus").className="status-good"; } catch(error) { addRuntime("warn","Studio could not focus the preview.",error.message); } });
   $("openPreview").addEventListener("click",()=>{ if(!ensureCompiled())return; const url=URL.createObjectURL(new Blob([latestHtml],{type:"text/html;charset=utf-8"})); const a=document.createElement("a"); a.href=url; a.target="_blank"; a.rel="noopener noreferrer"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),60000); });
   $("clearRuntime").addEventListener("click",clearRuntime);
-  $("format").addEventListener("click",()=>{ try { source.value=LYNX.format(source.value); updateEditorChrome(); scheduleRun(); toast("Source formatted"); } catch(error) { showDiagnostics([diagnosticFromError(error)]); activateTab("diagnostics"); } });
-  $("newFile").addEventListener("click",()=>{ if(isDirty && source.value.trim() && !confirm("Start a new file and replace the current unsaved editor contents?")) return; source.value='page "New LYNX App"\n\nstate message = "Hello"\n\nstyles:\n  body:\n    font-family: system-ui, sans-serif\n    padding: 2rem\n\nview:\n  main:\n    title: "{message}"\n'; setFilename("untitled.lynx"); setDirty(true); updateEditorChrome(); run(); });
+  $("format").addEventListener("click",()=>{ if(workspaceBusy()) return; try { source.value=LYNX.format(source.value); updateEditorChrome(); scheduleRun(); toast("Source formatted"); } catch(error) { showDiagnostics([diagnosticFromError(error)]); activateTab("diagnostics"); } });
+  const newFile=()=>{ if(openTab(makeFile("untitled.lynx",NEW_FILE_SOURCE,false))) source.focus(); };
+  $("newFile").addEventListener("click",newFile); $("newTab").addEventListener("click",newFile);
+  $("fileName").addEventListener("click",()=>renameFile());
+  $("saveAll").addEventListener("click",saveAll);
+  $("downloadZip").addEventListener("click",downloadZip);
   $("openFile").addEventListener("click",()=>$("fileInput").click());
-  $("fileInput").addEventListener("change",async event=>{ const file=event.target.files[0]; if(!file)return; if(isDirty && source.value.trim() && !confirm("Open this file and replace the current unsaved editor contents?")){event.target.value="";return;} try { source.value=await file.text(); setFilename(file.name); setDirty(false); updateEditorChrome(); run(); } catch(error) { toast("Could not read that file"); addRuntime("error",error.message); } finally { event.target.value=""; } });
-  $("saveSource").addEventListener("click",()=>{ download(currentFileName,source.value,"text/plain;charset=utf-8"); setDirty(false); toast("LYNX source saved"); });
-  $("downloadHtml").addEventListener("click",()=>{ if(ensureCompiled()) download(currentFileName.replace(/\.lynx$/i,".html"),latestHtml,"text/html;charset=utf-8"); });
+  // Each picked file opens in its own tab. A file with the same name as an open tab replaces that tab (after asking, if the tab has changes).
+  // All files are read first and then applied in one step, so nothing done while they load (typing, New, switching tabs) can overwrite them.
+  $("fileInput").addEventListener("change",async event=>{ const picked=Array.from(event.target.files||[]); event.target.value=""; if(!picked.length) return; const read=[], failed=[];
+    for(const file of picked){ try { read.push({name:file.name,text:await file.text()}); } catch(error) { failed.push(file.name); addRuntime("error",`Could not read ${file.name}`,error&&error.message); } }
+    await workspaceLoaded; captureEditor(); let lastId=null, opened=0;
+    for(const {name,text} of read){ const existing=findFile(name);
+      if(existing){ if(existing.source!==text&&existing.dirty&&existing.source.trim()&&!confirm(`${existing.name} is already open with changes. Replace them with the file you opened?`)) continue; existing.source=text; existing.dirty=false; existing.selectionStart=existing.selectionEnd=existing.scrollTop=0; lastId=existing.id; }
+      else { if(files.length>=MAX_FILES){ failed.push(name); continue; } const f=makeFile(name,text,false); files.push(f); lastId=f.id; }
+      opened++; }
+    if(lastId) switchTo(lastId,{capture:false}); else refreshFiles();
+    if(failed.length) toast(`Couldn't open ${failed.join(", ")}${files.length>=MAX_FILES?` (Studio keeps at most ${MAX_FILES} tabs)`:""}`); else if(opened) toast(opened===1?`Opened ${currentName()}`:`Opened ${opened} files`); });
+  $("saveSource").addEventListener("click",()=>{ captureEditor(); const f=activeFile(); if(!f) return; if(downloadFile(f)){ refreshFiles(); toast(`Saved ${f.name}`); } else toast(`Couldn't save ${f.name}`); });
+  $("downloadHtml").addEventListener("click",()=>{ if(ensureCompiled()) download(currentName().replace(/\.lynx$/i,".html"),latestHtml,"text/html;charset=utf-8"); });
   $("autoRun").addEventListener("change",()=>{ if($("autoRun").checked && compiledSource!==source.value) run({manual:false}); else if(!$("autoRun").checked) $("compileStatus").textContent="Auto-run paused"; });
   document.querySelectorAll(".tab").forEach(tab=>tab.addEventListener("click",()=>activateTab(tab.dataset.tab)));
   document.querySelectorAll(".size").forEach(button=>button.addEventListener("click",()=>{ document.querySelectorAll(".size").forEach(x=>x.classList.remove("active")); button.classList.add("active"); preview.className="preview-frame "+(button.dataset.size==="desktop"?"":button.dataset.size); }));
+  // ---- Workspace: open files in tabs (TheCodingKnyghtX/LYNX#18 step 2) ----
+  // The editor shows the active file. Tabs are kept in IndexedDB so they survive a reload; where IndexedDB
+  // isn't available (some file:// and private windows) they fall back to one localStorage entry.
+  // "dirty" means the file has changes that haven't been saved to a file on disk (Save, Save all or ZIP).
+  const WORKSPACE_KEY = "lynx-studio-workspace-v1", WORKSPACE_DB = "lynx-studio", WORKSPACE_STORE = "workspace", MAX_FILES = 200, RESTORE_LIMIT = 2*MAX_FILES;
+  const NEW_FILE_SOURCE = 'page "New LYNX App"\n\nstate message = "Hello"\n\nstyles:\n  body:\n    font-family: system-ui, sans-serif\n    padding: 2rem\n\nview:\n  main:\n    title: "{message}"\n';
+  let files = [], activeId = null, fileSeq = 0, workspaceStore = null, workspaceReady = false, storageWarned = false, writing = false, writeAgain = false;
+  // Until the saved tabs are back (or Studio stops waiting for them), nothing may add or change tabs, or the restore would wipe it.
+  let markWorkspaceLoaded; const workspaceLoaded=new Promise(resolve=>{ markWorkspaceLoaded=resolve; });
+  function workspaceBusy() { if(workspaceReady) return false; toast("Studio is still loading your saved tabs. Try again in a moment."); return true; }
+  function activeFile() { return files.find(f=>f.id===activeId) || null; }
+  function currentName() { const f=activeFile(); return f ? f.name : "untitled.lynx"; }
+  // A plain file name: no folders, no characters that downloads or ZIP tools reject, always ending in .lynx.
+  function cleanFileName(name) { let clean=String(name==null?"":name).replace(/[\u0000-\u001f\u007f]/g,"").replace(/[\\/:*?"<>|]/g,"-").trim().replace(/^\.+/,"").slice(0,120).trim(); if(!clean||/^\.lynx$/i.test(clean)) clean="untitled.lynx"; if(!/\.lynx$/i.test(clean)) clean+=".lynx"; return clean; }
+  function uniqueFileName(name,exceptId=null) { const clean=cleanFileName(name), taken=new Set(files.filter(f=>f.id!==exceptId).map(f=>f.name.toLowerCase())); if(!taken.has(clean.toLowerCase())) return clean; const stem=clean.replace(/\.lynx$/i,""); for(let n=2;;n++){ const next=`${stem}-${n}.lynx`; if(!taken.has(next.toLowerCase())) return next; } }
+  function findFile(name) { const key=cleanFileName(name).toLowerCase(); return files.find(f=>f.name.toLowerCase()===key) || null; }
+  function makeFile(name,text,dirty) { return { id:"file-"+(++fileSeq), name:uniqueFileName(name), source:String(text), dirty:Boolean(dirty), selectionStart:0, selectionEnd:0, scrollTop:0 }; }
+  // Copy the editor's text and caret into the active file before anything reads or replaces it.
+  function captureEditor() { const f=activeFile(); if(!f||!workspaceReady) return; f.source=source.value; f.selectionStart=source.selectionStart; f.selectionEnd=source.selectionEnd; f.scrollTop=source.scrollTop; }
+  function updateFileName() { $("fileName").textContent=currentName()+(activeFile()&&activeFile().dirty?" •":""); }
+  function renderTabs() {
+    const bar=$("fileTabs"); if(!bar) return; bar.innerHTML=""; let activeTab=null;
+    files.forEach(f=>{ const active=f.id===activeId, tab=document.createElement("div"); tab.className="file-tab"+(active?" active":""); tab.dataset.file=f.name;
+      const name=document.createElement("button"); name.type="button"; name.className="file-tab-name"; name.textContent=f.name+(f.dirty?" •":""); name.title=f.name+(f.dirty?" (unsaved changes)":"")+" · double-click to rename"; if(active) name.setAttribute("aria-current","true");
+      name.addEventListener("click",()=>{ if(f.id!==activeId) switchTo(f.id); }); name.addEventListener("dblclick",()=>renameFile(f.id));
+      const close=document.createElement("button"); close.type="button"; close.className="file-tab-close"; close.textContent="×"; close.title="Close "+f.name; close.setAttribute("aria-label","Close "+f.name);
+      close.addEventListener("click",event=>{ if(event&&event.stopPropagation) event.stopPropagation(); closeFile(f.id); });
+      tab.appendChild(name); tab.appendChild(close); bar.appendChild(tab); if(active) activeTab=tab; });
+    // Scroll only the strip (not the page) so the active tab is in view.
+    if(activeTab&&activeTab.getBoundingClientRect&&bar.getBoundingClientRect){ const t=activeTab.getBoundingClientRect(), b=bar.getBoundingClientRect(); if(t.left<b.left) bar.scrollLeft-=b.left-t.left; else if(t.right>b.right) bar.scrollLeft+=t.right-b.right; }
+  }
+  function refreshFiles() { renderTabs(); updateFileName(); persistWorkspace(); }
+  function setDirty(value) { const f=activeFile(); if(!f) return; const next=Boolean(value); if(f.dirty===next) return; f.dirty=next; renderTabs(); updateFileName(); }
+  // Show another file. The preview follows the active tab; each file compiles as its own page.
+  function switchTo(id,{capture=true}={}) {
+    if(capture) captureEditor(); const f=files.find(x=>x.id===id); if(!f) return;
+    activeId=f.id; closeAssist();
+    source.value=f.source; const end=f.source.length; source.setSelectionRange(Math.min(f.selectionStart,end),Math.min(f.selectionEnd,end)); source.scrollTop=f.scrollTop||0;
+    updateEditorChrome(); refreshFiles(); run({manual:false});
+  }
+  function openTab(file) { if(workspaceBusy()) return false; if(files.length>=MAX_FILES){ toast(`Studio keeps at most ${MAX_FILES} tabs. Close one to open another.`); return false; } captureEditor(); files.push(file); switchTo(file.id,{capture:false}); return true; }
+  function closeFile(id) {
+    if(workspaceBusy()) return;
+    captureEditor(); const index=files.findIndex(f=>f.id===id); if(index<0) return; const f=files[index];
+    if(f.dirty&&f.source.trim()&&!confirm(`Close ${f.name}? Its changes haven't been saved to a file.`)) return;
+    files.splice(index,1);
+    if(!files.length) { const blank=makeFile("untitled.lynx",NEW_FILE_SOURCE,false); files.push(blank); switchTo(blank.id,{capture:false}); }
+    else if(id===activeId) switchTo(files[Math.min(index,files.length-1)].id,{capture:false});
+    else refreshFiles();
+    toast(`Closed ${f.name}`);
+  }
+  function renameFile(id=activeId) {
+    if(workspaceBusy()) return;
+    const f=files.find(x=>x.id===id); if(!f) return; const answer=prompt("Rename this file",f.name); if(answer===null||answer===undefined) return;
+    const asked=cleanFileName(answer), name=uniqueFileName(answer,f.id); if(name===f.name) return;
+    captureEditor(); f.name=name; f.dirty=true; refreshFiles();
+    toast(name.toLowerCase()===asked.toLowerCase()?`Renamed to ${name}`:`${asked} is already open, so this file is now ${name}`);
+  }
+  function downloadFile(f) { try { download(f.name,f.source,"text/plain;charset=utf-8"); f.dirty=false; return true; } catch(error) { addRuntime("error",`Could not save ${f.name}`,error&&error.message); return false; } }
+  function saveAll() {
+    captureEditor(); const pending=files.filter(f=>f.dirty);
+    if(!pending.length){ toast("Every file is already saved"); return; }
+    const failed=pending.filter(f=>!downloadFile(f)); refreshFiles();
+    if(failed.length) toast(`Couldn't save ${failed.map(f=>f.name).join(", ")}. ${failed.length===1?"It still shows":"They still show"} a dot.`);
+    else toast(pending.length===1?`Saved ${pending[0].name}`:`Saved ${pending.length} files. If the browser asks, allow several downloads, or use ZIP.`);
+  }
+  // A ZIP with no compression ("stored"), which every unzip tool opens. Names are UTF-8 (flag bit 11).
+  const CRC_TABLE=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+  function crc32(bytes) { let c=0xFFFFFFFF; for(let i=0;i<bytes.length;i++) c=CRC_TABLE[(c^bytes[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+  function zipParts(entries,now=new Date()) {
+    const enc=new TextEncoder(), year=Math.max(1980,now.getFullYear()), time=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1), date=((year-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
+    const parts=[], central=[]; let offset=0;
+    for(const entry of entries){ const name=enc.encode(entry.name), data=enc.encode(entry.text), crc=crc32(data);
+      const local=new Uint8Array(30+name.length), lv=new DataView(local.buffer); lv.setUint32(0,0x04034b50,true); lv.setUint16(4,20,true); lv.setUint16(6,0x0800,true); lv.setUint16(10,time,true); lv.setUint16(12,date,true); lv.setUint32(14,crc,true); lv.setUint32(18,data.length,true); lv.setUint32(22,data.length,true); lv.setUint16(26,name.length,true); local.set(name,30);
+      const head=new Uint8Array(46+name.length), cv=new DataView(head.buffer); cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true); cv.setUint16(8,0x0800,true); cv.setUint16(12,time,true); cv.setUint16(14,date,true); cv.setUint32(16,crc,true); cv.setUint32(20,data.length,true); cv.setUint32(24,data.length,true); cv.setUint16(28,name.length,true); cv.setUint32(42,offset,true); head.set(name,46);
+      parts.push(local,data); central.push(head); offset+=local.length+data.length; }
+    const size=central.reduce((n,c)=>n+c.length,0), end=new Uint8Array(22), ev=new DataView(end.buffer); ev.setUint32(0,0x06054b50,true); ev.setUint16(8,entries.length,true); ev.setUint16(10,entries.length,true); ev.setUint32(12,size,true); ev.setUint32(16,offset,true);
+    return [...parts,...central,end];
+  }
+  function downloadZip() {
+    captureEditor();
+    try { download("lynx-files.zip",zipParts(files.map(f=>({name:f.name,text:f.source}))),"application/zip"); } catch(error) { addRuntime("error","Could not make the ZIP",error&&error.message); toast("Couldn't make the ZIP. Your files are unchanged."); return; }
+    files.forEach(f=>{ f.dirty=false; }); refreshFiles(); toast(files.length===1?"Downloaded lynx-files.zip with 1 file":`Downloaded lynx-files.zip with ${files.length} files`);
+  }
+  // ---- Workspace storage ----
+  function workspaceSnapshot() { return { version:1, savedAt:Date.now(), active:Math.max(0,files.findIndex(f=>f.id===activeId)), files:files.map(f=>({ name:f.name, source:f.source, dirty:f.dirty, selectionStart:f.selectionStart, selectionEnd:f.selectionEnd, scrollTop:f.scrollTop })) }; }
+  // localReason says why tabs are in localStorage while IndexedDB exists: "write-failed" (a copy that moved on from the IndexedDB one)
+  // or "read-failed" (Studio couldn't read IndexedDB, so this copy started without it and must be merged with it, not replace it).
+  let localReason=null, clearLocalCopy=false, holdShape=null, holdNext=false;
+  function workspaceShape() { return JSON.stringify(files.map(f=>[f.name,f.source])); }
+  const localWorkspace = { kind:"localStorage", read() { const raw=safeStorageGet(WORKSPACE_KEY); if(!raw) return null; try { return JSON.parse(raw); } catch(_) { return null; } }, write(value) { if(localReason) value.fallback=localReason; return safeStorageSet(WORKSPACE_KEY,JSON.stringify(value)); }, clear() { try { localStorage.removeItem(WORKSPACE_KEY); } catch(_) {} } };
+  function idbRequest(request) { return new Promise((resolve,reject)=>{ request.onsuccess=()=>resolve(request.result); request.onerror=()=>reject(request.error||new Error("IndexedDB request failed")); }); }
+  function openIndexedWorkspace(factory) {
+    return new Promise((resolve,reject)=>{ const request=factory.open(WORKSPACE_DB,1); request.onupgradeneeded=()=>{ if(!request.result.objectStoreNames.contains(WORKSPACE_STORE)) request.result.createObjectStore(WORKSPACE_STORE); }; request.onblocked=()=>reject(new Error("IndexedDB is blocked by another Studio window")); request.onsuccess=()=>resolve(request.result); request.onerror=()=>reject(request.error||new Error("IndexedDB is unavailable")); })
+      .then(db=>({ kind:"indexeddb",
+        read:()=>idbRequest(db.transaction(WORKSPACE_STORE,"readonly").objectStore(WORKSPACE_STORE).get("current")),
+        write:value=>new Promise((resolve,reject)=>{ const tx=db.transaction(WORKSPACE_STORE,"readwrite"); tx.objectStore(WORKSPACE_STORE).put(value,"current"); tx.oncomplete=()=>resolve(true); tx.onerror=()=>reject(tx.error||new Error("IndexedDB write failed")); tx.onabort=()=>reject(tx.error||new Error("IndexedDB write was aborted")); }) }));
+  }
+  // The status bar keeps saying so (the Runtime panel is cleared on every run), so the warning isn't missed.
+  function warnStorage(detail) { if(storageWarned) return; storageWarned=true; const note=$("storageStatus"); if(note){ note.hidden=false; note.textContent="Tabs aren't being kept in this browser. Save your files."; note.title="Studio couldn't keep your open files in this browser's storage"+(detail?` (${detail})`:"")+". Use Save all or ZIP to keep them."; } toast("Studio couldn't keep your tabs in this browser. Save your files to keep them."); }
+  // Writes never overlap: while one is in flight, the next waits and then writes the newest snapshot.
+  function fallBackToLocal(error) { workspaceStore=localWorkspace; localReason=localReason||"write-failed"; clearLocalCopy=false; if(!localWorkspace.write(workspaceSnapshot())) warnStorage(error&&error.message); }
+  // now=true is for leaving the page: the newest snapshot goes in at once, without waiting for an earlier write to finish.
+  // IndexedDB commits readwrite transactions on one store in the order they were made, so this one still lands last.
+  function persistWorkspace({now=false}={}) {
+    if(!workspaceReady||!workspaceStore) return;
+    // Started without the saved tabs: write nothing until the person changes something, so an untouched stand-in never outlives them.
+    if(holdShape!==null){ if(workspaceShape()===holdShape) return; holdShape=null; }
+    if(workspaceStore.kind==="localStorage"){ if(!localWorkspace.write(workspaceSnapshot())) warnStorage(); return; }
+    if(writing&&now){ writeAgain=false; try { Promise.resolve(workspaceStore.write(workspaceSnapshot())).catch(fallBackToLocal); } catch(error) { fallBackToLocal(error); } return; }
+    if(writing){ writeAgain=true; return; } writing=true;
+    let pending; try { pending=Promise.resolve(workspaceStore.write(workspaceSnapshot())); } catch(error) { pending=Promise.reject(error); }
+    // Once IndexedDB holds the reconciled tabs, the localStorage copy has done its job.
+    pending.then(()=>{ if(clearLocalCopy&&workspaceStore.kind==="indexeddb"){ clearLocalCopy=false; localWorkspace.clear(); } },fallBackToLocal)
+      .then(()=>{ writing=false; if(writeAgain){ writeAgain=false; persistWorkspace(); } });
+  }
+  function restoreWorkspace(data) {
+    files=[]; if(!data||!Array.isArray(data.files)) return false; const num=v=>Number.isFinite(v)&&v>=0?v:0;
+    for(const item of data.files.slice(0,RESTORE_LIMIT)){ if(!item||typeof item.source!=="string") continue; const f=makeFile(item.name,item.source,item.dirty); f.selectionStart=num(item.selectionStart); f.selectionEnd=num(item.selectionEnd); f.scrollTop=num(item.scrollTop); files.push(f); }
+    if(!files.length) return false; activeId=files[Math.min(Math.max(0,Math.floor(Number(data.active))||0),files.length-1)].id; return true;
+  }
+  function startWorkspace(store,data) {
+    workspaceStore=store; files=[]; let message=null;
+    if(restoreWorkspace(data)) { if(files.length>1) message=`Restored ${files.length} open files`; else if(files[0].dirty) message="Recovered your last source"; }
+    else {
+      // First start with tabs: bring over the single-file recovery copy that Studio 0.3.x kept in localStorage. The old keys are left as they were.
+      const recovered=recoveredSource();
+      if(recovered!==null){ files=[makeFile(safeStorageGet(FILE_NAME_KEY)||"untitled.lynx",recovered,true)]; message="Recovered your last source"; }
+      else files=[makeFile("component-dashboard.lynx",EXAMPLES["component-dashboard"].source,false)];
+      activeId=files[0].id;
+    }
+    if(holdNext){ holdNext=false; holdShape=workspaceShape(); }
+    workspaceReady=true; markWorkspaceLoaded(); source.readOnly=false; if(document.documentElement&&document.documentElement.dataset) document.documentElement.dataset.workspace=store?store.kind:"waiting";
+    switchTo(activeId,{capture:false}); if(message) toast(message);
+  }
+  const usableWorkspace=x=>Boolean(x&&Array.isArray(x.files)&&x.files.length>0);
+  // Combine the IndexedDB copy with a localStorage copy. A copy made because IndexedDB couldn't be read is merged (its tabs first),
+  // so neither set is lost; otherwise the one saved last wins.
+  function reconcileWorkspaces(idb,local) {
+    if(!usableWorkspace(local)) return idb; clearLocalCopy=true; if(!usableWorkspace(idb)) return local;
+    if(local.fallback==="read-failed"){ const seen=new Set(local.files.map(f=>f&&String(f.name).toLowerCase()+"\u0000"+f.source)); return { ...local, files:[...local.files, ...idb.files.filter(f=>f&&!seen.has(String(f.name).toLowerCase()+"\u0000"+f.source))] }; }
+    const at=x=>Number.isFinite(x.savedAt)?x.savedAt:0; return at(local)>at(idb)?local:idb;
+  }
+  function loadWorkspace() {
+    let factory=null; try { factory=typeof indexedDB!=="undefined"?indexedDB:null; } catch(_) { factory=null; }
+    // Without IndexedDB this time, keep a copy's fallback marker so a later healthy start still reconciles it the same way.
+    if(!factory){ const local=localWorkspace.read(); if(local&&(local.fallback==="read-failed"||local.fallback==="write-failed")) localReason=local.fallback; startWorkspace(localWorkspace,local); return; }
+    // Keep the editor read-only until the saved tabs are back, so nothing typed in the meantime is lost.
+    source.readOnly=true; let settled=false, waiting=false, startShape="";
+    const shape=workspaceShape;
+    const finish=(store,data)=>{ if(settled) return; settled=true; clearTimeout(fallback);
+      if(!waiting){ startWorkspace(store,data); return; }
+      // The saved tabs arrived after Studio had started without them. Nothing was saved in the meantime.
+      waiting=false; const note=$("storageStatus"); if(note&&!storageWarned) note.hidden=true; captureEditor();
+      if(shape()===startShape){ startWorkspace(store,data); return; }
+      // The person already started working: keep their tabs and add the saved ones after them.
+      const mine=files, keepActive=activeId; restoreWorkspace(data); const saved=files; files=mine; activeId=keepActive;
+      // No cap here: dropping a saved tab would lose it. New tabs stay at MAX_FILES; restoring keeps up to RESTORE_LIMIT (both sets at full size).
+      for(const f of saved){ const same=files.find(x=>x.name.toLowerCase()===f.name.toLowerCase()); if(same&&same.source===f.source) continue; f.name=uniqueFileName(f.name); files.push(f); }
+      workspaceStore=store; if(document.documentElement&&document.documentElement.dataset) document.documentElement.dataset.workspace=store.kind; refreshFiles(); toast("Your saved tabs loaded late, so they were added after your open tabs"); };
+    // Storage is slow to answer: start anyway, but save nothing until the stored tabs arrive, so they can't be overwritten.
+    const fallback=setTimeout(()=>{ waiting=true; startWorkspace(null,localWorkspace.read()); startShape=shape(); const note=$("storageStatus"); if(note){ note.hidden=false; note.textContent="Still loading your saved tabs. Changes aren't kept yet."; } },4000);
+    let opening; try { opening=openIndexedWorkspace(factory); } catch(error) { opening=Promise.reject(error); }
+    // If an IndexedDB write once failed, the newer copy is in localStorage: start from whichever was saved last.
+    opening.then(store=>store.read().then(data=>finish(store,reconcileWorkspaces(data,localWorkspace.read()))))
+      .catch(()=>{ // IndexedDB couldn't be read this time. Its tabs may still be there, so this session's copy is kept apart and merged later.
+        localReason="read-failed"; const local=localWorkspace.read(); holdNext=!usableWorkspace(local); finish(localWorkspace,usableWorkspace(local)?local:null); });
+  }
+
   // ---- Autocomplete (LYNXAssist from compiler/lynx-assist.js) ----
   const assistBox=$("assist"), editorWrap=source.parentElement;
   let assistState=null, assistIndex=0, assistMuted=false, caretMirror=null;
@@ -431,10 +629,12 @@ view:
   document.addEventListener("keydown",event=>{ if(event.key==="F1"){event.preventDefault();activateTab("docs");docsSearch.focus();return;} if(event.key==="/" && $("docsPanel").classList.contains("active") && !/^(INPUT|TEXTAREA|SELECT)$/.test((event.target&&event.target.tagName)||"") && !(event.target&&event.target.isContentEditable) && document.activeElement!==docsSearch){event.preventDefault();docsSearch.focus();return;} const mod=event.ctrlKey||event.metaKey; if(mod&&event.key==="Enter"){event.preventDefault();run({manual:true});} if(mod&&event.key.toLowerCase()==="s"){event.preventDefault();$("saveSource").click();} if(mod&&event.shiftKey&&event.key.toLowerCase()==="f"){event.preventDefault();$("format").click();} });
   window.addEventListener("message",event=>{ const data=event.data; if(event.source!==preview.contentWindow || !data || data.channel!=="lynx-preview" || data.token!==previewToken)return; if(data.type==="ready"){clearTimeout(previewTimer);$("previewOverlay").hidden=true;if(previewMode==="compile-error"){ $("previewStatus").textContent="Compilation failed"; $("previewStatus").className="status-bad"; } else if(previewHadError || (data.payload&&data.payload.failed)){ $("previewStatus").textContent="Preview loaded with runtime errors"; $("previewStatus").className="status-bad"; } else { $("previewStatus").textContent=`Preview ready${data.payload&&data.payload.title?": "+data.payload.title:""}`; $("previewStatus").className="status-good"; }} else if(data.type==="console") addRuntime(data.payload.level,data.payload.message); else if(data.type==="error"){previewHadError=true;clearTimeout(previewTimer);addRuntime("error",data.payload.message,data.payload.detail);$("previewOverlay").hidden=true;$("previewStatus").textContent="Preview runtime error";$("previewStatus").className="status-bad";} });
   preview.addEventListener("load",()=>{ if($("previewStatus").textContent==="Loading preview…") $("previewStatus").textContent="Frame loaded — starting app…"; });
-  window.addEventListener("beforeunload",event=>{ if(!isDirty)return; event.preventDefault(); event.returnValue=""; });
+  window.addEventListener("beforeunload",event=>{ captureEditor(); persistWorkspace({now:true}); if(!files.some(f=>f.dirty))return; event.preventDefault(); event.returnValue=""; });
+  window.addEventListener("pagehide",()=>{ captureEditor(); persistWorkspace({now:true}); });
+  // Phones often close a tab in the background without pagehide, so also save when Studio is hidden.
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"){ captureEditor(); persistWorkspace({now:true}); } });
   clearRuntime();
-  const recoveredName=safeStorageGet(FILE_NAME_KEY)||"untitled.lynx", recovered=recoveredSource(); if(recovered!==null){source.value=recovered;setDirty(true);toast("Recovered your last source");} else {source.value=EXAMPLES["component-dashboard"].source;setDirty(false);}
-  setFilename(recovered!==null?recoveredName:"component-dashboard.lynx"); updateEditorChrome(); run({manual:false});
+  loadWorkspace();
 })();
 </script>
 </body>
