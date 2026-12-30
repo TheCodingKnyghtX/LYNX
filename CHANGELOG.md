@@ -19,6 +19,7 @@
 - Stage 6, writing the page (CSS, HTML and the runtime), now lives in `compiler/src/generate.js` with a written contract, and the version number in `compiler/src/version.js`. `compiler/src/index.js` is now only the entry point and public API. Output is unchanged.
 - The browser runtime, the script inside every compiled page, now lives in `compiler/src/runtime.js` with a written contract for the parts the generator fills in. This finishes the compiler split planned for 0.4.0. Output is unchanged.
 - New speed and size report: `npm run report:perf` prints compile time and HTML bytes (split into CSS, markup and script) for the seven examples and the starter project. Baseline numbers are in `docs/speed-and-size.md`.
+- New `docs/architecture.md` explains the compiler's six stages, the shared modules, how the bundle is built, and how to add an error, a word or an output change.
 
 ## 0.3.2 — 2026-12-22
 
